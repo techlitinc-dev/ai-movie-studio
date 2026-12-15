@@ -126,6 +126,7 @@ test('orders shots by scene and keeps the written order of long-scene parts', ()
     ['2.3', 'part two a'],
   ]);
   assert.deepEqual(ordered.map((item) => item.shotNumber), [1, 2, 3, 4]);
+  assert.deepEqual(ordered.map((item) => item.actNumber), [1, 2, 2, 2]);
 });
 
 const storyboardShot = (shot: number, sceneNumber?: number, imageUrl?: string): ShotPrompt => ({

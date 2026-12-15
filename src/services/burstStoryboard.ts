@@ -332,6 +332,7 @@ export function applyBurstStills(
     nextSceneShot += 1;
     const shot: ShotPrompt = withFrame({
       shot: nextNumber,
+      actNumber: template?.actNumber,
       sceneNumber,
       sceneShotNumber: nextSceneShot,
       shotLabel: `${sceneNumber}.${nextSceneShot}`,

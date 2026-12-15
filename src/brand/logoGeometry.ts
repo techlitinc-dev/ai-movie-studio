@@ -253,22 +253,22 @@ export function layoutTextLine(lineDef: TextLine, trackingScale = 1): LaidGlyph[
 export type Lockup = { mode: WordmarkMode; lines: TextLine[]; rule: { y: number; width: number; stroke: number }; bounds: { x0: number; y0: number; x1: number; y1: number } };
 
 /** Text lines and rule for a wordmark mode (reference positions for 'buckswood'). */
-export function lockupLayout(mode: WordmarkMode = DEFAULT_WORDMARK): Lockup {
+export function lockupLayout(mode: WordmarkMode = DEFAULT_WORDMARK, text?: Partial<Record<TextLineId, string>>): Lockup {
   const wordBase = 1432 - ARTBOARD.originY; // 615
   const lines: TextLine[] = [];
   let ruleY = 1501.5 - ARTBOARD.originY; // 684.5
   if (mode === 'product') {
-    lines.push(makeLine('wordmark', 'serif', PRODUCT_NAME, M.productOnlyCap, wordBase, 'green', { width: M.wordmarkWidth }));
+    lines.push(makeLine('wordmark', 'serif', text?.wordmark ?? PRODUCT_NAME, M.productOnlyCap, wordBase, 'green', { width: M.wordmarkWidth }));
   } else {
-    lines.push(makeLine('wordmark', 'serif', BRAND_NAME, M.wordmarkCap, wordBase, 'green', { width: M.wordmarkWidth }));
+    lines.push(makeLine('wordmark', 'serif', text?.wordmark ?? BRAND_NAME, M.wordmarkCap, wordBase, 'green', { width: M.wordmarkWidth }));
   }
   if (mode === 'buckswood+product') {
     const productBase = wordBase + 64;
-    lines.push(makeLine('product', 'sans', PRODUCT_NAME, M.productCap, productBase, 'green', { width: 780 }));
+    lines.push(makeLine('product', 'sans', text?.product ?? PRODUCT_NAME, M.productCap, productBase, 'green', { width: 780 }));
     ruleY = productBase + 46;
   }
   const claimBase = ruleY + (1579 - 1501.5);
-  lines.push(makeLine('claim', 'sans', CLAIM, M.claimCap, claimBase, 'goldDeep', { width: M.claimWidth }));
+  lines.push(makeLine('claim', 'sans', text?.claim ?? CLAIM, M.claimCap, claimBase, 'goldDeep', { width: M.claimWidth }));
   return {
     mode,
     lines,
@@ -315,8 +315,8 @@ export function logoMarkSvg(options: { background?: boolean; padding?: number } 
 }
 
 /** Mark + wordmark (+ product line) + rule + claim. */
-export function logoLockupSvg(mode: WordmarkMode = DEFAULT_WORDMARK, options: { background?: boolean; padding?: number } = {}): string {
-  const lock = lockupLayout(mode);
+export function logoLockupSvg(mode: WordmarkMode = DEFAULT_WORDMARK, options: { background?: boolean; padding?: number; text?: Partial<Record<TextLineId, string>> } = {}): string {
+  const lock = lockupLayout(mode, options.text);
   const pad = options.padding ?? 60;
   const x0 = lock.bounds.x0 - pad, y0 = lock.bounds.y0 - pad;
   const w = lock.bounds.x1 - lock.bounds.x0 + pad * 2, h = lock.bounds.y1 - lock.bounds.y0 + pad * 2;

@@ -5,7 +5,7 @@ import {
   buildLongFormPlan,
   normalizeLongFormSettings,
 } from './longFormProduction.ts';
-import { buildSceneWallFromProjectContext } from '../data/sceneWallTypes.ts';
+import { buildSceneWallFromProjectContext, normalizeSceneWallState } from '../data/sceneWallTypes.ts';
 import type { ShotPrompt } from '../types.ts';
 
 test('the default plan covers three hours with six production reels', () => {
@@ -17,8 +17,16 @@ test('the default plan covers three hours with six production reels', () => {
   assert.equal(plan.generatedSeconds, 32400);
   assert.equal(plan.sequenceCount, 18);
   assert.equal(plan.reels.length, 6);
+  assert.equal(plan.acts.length, 3);
+  assert.deepEqual(plan.acts.map((act) => act.sceneRange), [
+    { start: 1, end: 5 },
+    { start: 6, end: 14 },
+    { start: 15, end: 18 },
+  ]);
+  assert.deepEqual(plan.acts.map((act) => [act.shotStart, act.shotEnd]), [[1, 270], [271, 810], [811, 1080]]);
   assert.deepEqual(plan.reels[0], {
     index: 1,
+    actNumber: 1,
     name: 'Reel 1',
     startMinute: 0,
     endMinute: 30,
@@ -27,6 +35,7 @@ test('the default plan covers three hours with six production reels', () => {
   });
   assert.deepEqual(plan.reels.at(-1), {
     index: 6,
+    actNumber: 3,
     name: 'Reel 6',
     startMinute: 150,
     endMinute: 180,
@@ -90,6 +99,8 @@ test('reel building follows screenplay scenes and preserves existing cards and l
   });
   assert.equal(initial.scenes.length, 2);
   assert.equal(initial.reels.length, 2);
+  assert.equal(initial.acts?.length, 3);
+  assert.deepEqual(initial.scenes.map((scene) => scene.actId), ['act-1', 'act-2']);
   assert.deepEqual(initial.scenes.map((scene) => scene.slugline), ['INT. FIRST LOCATION - DAY', 'EXT. SECOND LOCATION - NIGHT']);
   assert.deepEqual(initial.scenes.map((scene) => scene.linkedShotNumbers), [[1, 2], [3, 4]]);
 
@@ -103,4 +114,20 @@ test('reel building follows screenplay scenes and preserves existing cards and l
   });
   assert.equal(rebuilt.scenes[0].notes, 'Keep this production note');
   assert.deepEqual(rebuilt.scenes.map((scene) => scene.linkedShotNumbers), [[1, 2], [3, 4]]);
+});
+
+
+test('legacy Scene Wall projects migrate to acts without losing reels or shots', () => {
+  const initial = buildSceneWallFromProjectContext({
+    scriptText: 'INT. FIRST LOCATION - DAY\n\nOpening.\n\nEXT. SECOND LOCATION - NIGHT\n\nConclusion.',
+    totalScenes: 2,
+    scenesPerReel: 1,
+  });
+  const legacy = { ...initial, acts: undefined };
+  legacy.scenes = legacy.scenes.map((scene) => ({ ...scene, actId: undefined }));
+  const migrated = normalizeSceneWallState(legacy);
+  assert.equal(migrated.acts?.length, 3);
+  assert.deepEqual(migrated.scenes.map((scene) => scene.actId), ['act-1', 'act-2']);
+  assert.deepEqual(migrated.scenes.map((scene) => scene.reelId), ['reel-1', 'reel-2']);
+  assert.equal(migrated.scenes[0].shotCards.length, initial.scenes[0].shotCards.length);
 });

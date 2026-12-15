@@ -1,4 +1,5 @@
 import type { PrevisAction, PrevisActor, PrevisActorBeat, PrevisCamera, PrevisLocation, PrevisProp, PrevisScene, PrevisShot, PrevisShotSize, PrevisState, PrevisVec3 } from './types.ts';
+import { formatActSceneShotLabel } from '../utils/movieHierarchy.ts';
 
 /**
  * Turns storyboard shots into blocked-out previs scenes: actors on a shared line of
@@ -9,6 +10,7 @@ import type { PrevisAction, PrevisActor, PrevisActorBeat, PrevisCamera, PrevisLo
 
 export type StoryboardShotLike = {
   shot: number;
+  actNumber?: number;
   sceneNumber?: number;
   sceneShotNumber?: number;
   sceneSlugline?: string;
@@ -257,7 +259,7 @@ export const buildPrevisFromStoryboard = (
       return {
         id: makeId('shot'),
         shotNumber: shot.shot,
-        label: shot.shotLabel || `${shot.sceneNumber ?? ''}${shot.sceneNumber !== undefined ? '.' : ''}${shot.sceneShotNumber ?? index + 1}`,
+        label: formatActSceneShotLabel(shot.actNumber, shot.sceneNumber, shot.sceneShotNumber ?? index + 1) || shot.shotLabel || String(shot.shot),
         description: shot.description || shot.prompt || '',
         durationS: estimateDuration(shot.voiceoverText, leadAction),
         size,

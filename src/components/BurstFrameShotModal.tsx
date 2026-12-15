@@ -8,6 +8,7 @@ import BurstFramePanel from './BurstFramePanel';
 import { BURST_FRAME_SETTINGS, checkBurstFramePrompt } from '../services/burstFrame';
 import { conceptReferenceToBurst, sceneConceptReferences, type BurstReference } from '../services/burstReferences';
 import type { ReferenceItem, ShotPrompt } from '../types';
+import { formatActSceneShotLabel } from '../utils/movieHierarchy';
 
 export type BurstSave = { prompt: string; aspectRatio?: string; references?: BurstReference[]; source?: 'start-frame' | 'references' };
 
@@ -31,7 +32,7 @@ type Props = {
   onClose: () => void;
 };
 
-const shotLabel = (shot: ShotPrompt) => shot.shotLabel || `Shot ${shot.shot}`;
+const shotLabel = (shot: ShotPrompt) => formatActSceneShotLabel(shot.actNumber, shot.sceneNumber, shot.sceneShotNumber) || shot.shotLabel || `Shot ${shot.shot}`;
 export const shotStartFrame = (shot: ShotPrompt | undefined) => shot?.startFrameUrl || shot?.imageUrl || null;
 
 const BurstFrameShotModal: React.FC<Props> = ({ shots, shotNumber, references, videoModelTakesReferences, onPickReferenceModel, onSelectShot, aspectOptions, videoModelLabel, videoModelTakesStartFrame, analysisReady, canFilm, onSave, onFilm, onPickImageModel, onClose }) => {

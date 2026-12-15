@@ -24,6 +24,9 @@ import { hermesWings } from './hermesWings.ts';
 import { add, lerp, mul, toD } from './shapeKit.ts';
 import { REDUCED_TIMELINE, SPLASH_TIMELINE } from './splashTimeline.ts';
 
+export type SplashLockupText = Partial<Record<'wordmark' | 'product' | 'claim', string>>;
+export const TECHLIT_SPLASH_TEXT = { wordmark: 'TECHLIT', product: 'AI STUDIO', claim: 'MAKE EVERYONE HAPPY' } as const;
+
 export type SplashVariant = 'A' | 'B' | 'C';
 export const SPLASH_VARIANTS: Array<{ id: SplashVariant; label: string; description: string }> = [
   { id: 'A', label: 'Gold line', description: 'Diana and the Hermes wings as fine gold line drawings.' },
@@ -44,6 +47,7 @@ export type SplashOptions = {
   height: number;
   variant?: SplashVariant;
   wordmark?: WordmarkMode;
+  lockup?: SplashLockupText;
   layers?: Partial<Record<SplashLayerId, boolean>>;
   /** prefers-reduced-motion: a short static logo fade, no flight. */
   reducedMotion?: boolean;
@@ -86,7 +90,7 @@ type Frame = {
 };
 
 const frameFor = (opts: SplashOptions, mode: WordmarkMode): Frame => {
-  const lock = lockupLayout(mode);
+  const lock = lockupLayout(mode, opts.lockup);
   const h = lock.bounds.y1 - lock.bounds.y0;
   const w = lock.bounds.x1 - lock.bounds.x0;
   const scale = Math.min((opts.height * 0.62) / h, (opts.width * 0.7) / w);
@@ -178,7 +182,7 @@ const subPathCenter = (sp: SubPath): Pt => {
 
 // ------------------------------------------------------------------ layers
 
-type LayerCtx = { ctx: Ctx; t: number; variant: SplashVariant; on: (id: SplashLayerId) => boolean; mode: WordmarkMode; unitPx: number };
+type LayerCtx = { ctx: Ctx; t: number; variant: SplashVariant; on: (id: SplashLayerId) => boolean; mode: WordmarkMode; lockup?: SplashLockupText; unitPx: number };
 
 /** Diana as line drawing (A), silhouette (B) or edge shadow (C). Fades by blending into the cream, so the outline knockout stays clean. */
 function drawDiana(L: LayerCtx): void {
@@ -419,7 +423,7 @@ function drawShimmer(L: LayerCtx): void {
 function drawType(L: LayerCtx): void {
   const { ctx, t, mode } = L;
   const T = SPLASH_TIMELINE;
-  const lock = lockupLayout(mode);
+  const lock = lockupLayout(mode, L.lockup);
   for (const line of lock.lines) {
     if (!L.on(line.id)) continue;
     const range = T[line.id];
@@ -482,12 +486,12 @@ function renderSplashFrameWith(ctx: Ctx, t: number, opts: SplashOptions): Splash
   if (opts.reducedMotion) {
     const fade = easeOutCubic(prog(t, REDUCED_TIMELINE.fadeIn));
     ctx.globalAlpha = alpha * fade;
-    staticLogo(ctx, mode, on);
+    staticLogo(ctx, mode, on, opts.lockup);
     ctx.restore();
     return { done: t >= duration, duration, contentAlpha: alpha * fade };
   }
 
-  const L: LayerCtx = { ctx, t, variant, on, mode, unitPx: frame.scale };
+  const L: LayerCtx = { ctx, t, variant, on, mode, lockup: opts.lockup, unitPx: frame.scale };
   const st = arrowState(t, variant);
   if (on('diana')) drawDiana(L);
   if (on('trail')) drawTrail(L, st);
@@ -501,11 +505,11 @@ function renderSplashFrameWith(ctx: Ctx, t: number, opts: SplashOptions): Splash
 }
 
 /** The finished logo, no animation (reduced motion, icons, tests). */
-export function staticLogo(ctx: Ctx, mode: WordmarkMode = DEFAULT_WORDMARK, on: (id: SplashLayerId) => boolean = () => true): void {
+export function staticLogo(ctx: Ctx, mode: WordmarkMode = DEFAULT_WORDMARK, on: (id: SplashLayerId) => boolean = () => true, lockup?: SplashLockupText): void {
   const P = parts();
   const order: Array<[SplashLayerId, LogoPart[]]> = [['antler', P.antler], ['ring', P.ring], ['eyes', P.eyes], ['smile', P.smile], ['leaves', P.leaves], ['loop', P.loop], ['arrow', P.arrow], ['fletching', P.fletching]];
   for (const [id, list] of order) if (on(id)) for (const part of list) drawPart(ctx, part);
-  const lock = lockupLayout(mode);
+  const lock = lockupLayout(mode, lockup);
   for (const line of lock.lines) if (on(line.id)) drawTextLine(ctx, line);
   if (on('rule')) for (const part of rule(mode)) drawPart(ctx, part);
 }

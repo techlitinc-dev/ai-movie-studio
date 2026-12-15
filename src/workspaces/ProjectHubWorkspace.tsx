@@ -2,6 +2,7 @@
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import BurstFrameShotModal, { shotStartFrame, type BurstSave } from '../components/BurstFrameShotModal';
 import LongFormPlanner from '../components/LongFormPlanner';
+import MovieHierarchyOutline from '../components/MovieHierarchyOutline';
 import { conceptReferenceToBurst, sceneConceptReferences, type BurstReference } from '../services/burstReferences';
 import { BURST_ASPECT_RATIOS, BURST_FRAME_SETTINGS, BURST_REFERENCE_VIDEO_MODELS, burstPromptFromArgs, checkBurstFramePrompt } from '../services/burstFrame';
 import { registerLiveCommands } from '../mcp/liveCommands';
@@ -110,6 +111,7 @@ import { parsePdfScript, extractPdfPageImages } from '../services/pdfParsingServ
 import { parseScriptDocument } from '../services/documentParsingService';
 import { getBase64FromUrl, fileToBase64, getVideoDuration } from '../utils/helpers';
 import { mergeShotsIntoScenes, shotsReplacedByMerge, splitScriptIntoScenes as splitScriptIntoSceneBlocks } from '../utils/directorScenes';
+import { actNumberForScene, createMovieActs, formatActSceneShotLabel } from '../utils/movieHierarchy';
 import { applyGeneratedWorldToEnvironmentReference, buildEnvironmentWorldPrompt, buildSetDesignAssetForEnvironmentBlockout, buildSetDesignAssetForEnvironmentWorld, MARBLE_VIEW_AZIMUTH, describeLocationView, environmentPeopleClause, pickEnvironmentViews, pickReferenceAngleForYaw, pickReferenceImageForYaw, yawDistance } from '../utils/environmentWorldModel';
 import type { EnvironmentViewSlot } from '../utils/environmentWorldModel';
 import { appendConceptReferenceToShotContext } from '../utils/shotContextComposer';
@@ -4873,6 +4875,23 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         });
         return map;
     }, [canUseSceneWall, sceneWallEnabled, sceneWallState]);
+    const sceneActNumberMap = useMemo(() => {
+        const map = new Map<number, number>();
+        const wallScenes = sceneWallState?.scenes || [];
+        const acts = sceneWallState?.acts?.length
+            ? sceneWallState.acts
+            : createMovieActs(Math.max(scriptSceneBlocks.length, wallScenes.length));
+        wallScenes.forEach((scene) => {
+            const act = acts.find((entry) => entry.id === scene.actId);
+            if (act) map.set(scene.sceneNumber, act.index);
+        });
+        scriptSceneBlocks.forEach((scene) => {
+            if (!map.has(scene.sceneNumber)) {
+                map.set(scene.sceneNumber, scene.actNumber || actNumberForScene(scene.sceneNumber, scriptSceneBlocks.length));
+            }
+        });
+        return map;
+    }, [sceneWallState, scriptSceneBlocks]);
     const storyboardCoveredSceneNumbers = useMemo(() => {
         const covered = new Set<number>();
         shotPrompts.forEach((shot) => {
@@ -4936,34 +4955,38 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     }, [sceneWallShotSceneMap, shotPrompts]);
     const formatShotLabel = useCallback((shot: {
         shot: number;
+        actNumber?: number;
         sceneNumber?: number;
         sceneShotNumber?: number;
         shotLabel?: string;
     }) => {
+        const sceneNumber = Number.isFinite(shot.sceneNumber)
+            ? Number(shot.sceneNumber)
+            : inferredSceneShotIndexByShotNumber.get(shot.shot)?.sceneNumber;
+        const sceneShotNumber = Number.isFinite(shot.sceneShotNumber)
+            ? Number(shot.sceneShotNumber)
+            : inferredSceneShotIndexByShotNumber.get(shot.shot)?.sceneShotNumber;
+        if (Number.isFinite(sceneNumber) && Number.isFinite(sceneShotNumber)) {
+            const actNumber = shot.actNumber ?? sceneActNumberMap.get(Number(sceneNumber));
+            return formatActSceneShotLabel(actNumber, Number(sceneNumber), Number(sceneShotNumber));
+        }
         if (shot.shotLabel && shot.shotLabel.trim()) return shot.shotLabel.trim();
-        if (Number.isFinite(shot.sceneNumber) && Number.isFinite(shot.sceneShotNumber)) {
-            return `${Number(shot.sceneNumber)}.${Number(shot.sceneShotNumber)}`;
-        }
-        const inferred = inferredSceneShotIndexByShotNumber.get(shot.shot);
-        if (inferred) {
-            return `${inferred.sceneNumber}.${inferred.sceneShotNumber}`;
-        }
         return String(shot.shot);
-    }, [inferredSceneShotIndexByShotNumber]);
+    }, [inferredSceneShotIndexByShotNumber, sceneActNumberMap]);
     /** Scenes for the chapter strip: Scene Wall cards when active, otherwise the script's scene headings, plus whatever the shots reference. */
     const projectScenes = useMemo(() => {
-        type SceneEntry = { sceneNumber: number; slugline: string; sceneId?: string; shotCount: number; frameCount: number; videoCount: number };
+        type SceneEntry = { sceneNumber: number; actNumber?: number; actId?: string; slugline: string; sceneId?: string; shotCount: number; frameCount: number; videoCount: number };
         const map = new Map<number, SceneEntry>();
-        const add = (sceneNumber: number, slugline: string, sceneId?: string) => {
+        const add = (sceneNumber: number, slugline: string, sceneId?: string, actId?: string) => {
             if (!Number.isFinite(sceneNumber)) return;
-            if (!map.has(sceneNumber)) map.set(sceneNumber, { sceneNumber, slugline, sceneId, shotCount: 0, frameCount: 0, videoCount: 0 });
+            if (!map.has(sceneNumber)) map.set(sceneNumber, { sceneNumber, actId, slugline, sceneId, shotCount: 0, frameCount: 0, videoCount: 0 });
         };
         const usingWall = Boolean(canUseSceneWall && sceneWallEnabled && sceneWallState?.scenes?.length);
         if (usingWall) {
             [...(sceneWallState?.scenes || [])]
                 .filter((scene) => !scene.parked)
                 .sort((a, b) => (a.order !== b.order ? a.order - b.order : a.sceneNumber - b.sceneNumber))
-                .forEach((scene) => add(scene.sceneNumber, scene.slugline || scene.sceneCode || `Scene ${scene.sceneNumber}`, scene.id));
+                .forEach((scene) => add(scene.sceneNumber, scene.slugline || scene.sceneCode || `Scene ${scene.sceneNumber}`, scene.id, scene.actId));
         } else {
             scriptSceneBlocks.forEach((block) => add(block.sceneNumber, block.slugline));
         }
@@ -4976,9 +4999,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             if (shot.imageUrl) entry.frameCount += 1;
             if (shot.videoUrl) entry.videoCount += 1;
         });
-        const list = Array.from(map.values());
-        return usingWall ? list : list.sort((a, b) => a.sceneNumber - b.sceneNumber);
-    }, [canUseSceneWall, sceneWallEnabled, sceneWallState, scriptSceneBlocks, shotPrompts, sceneWallShotSceneMap]);
+        const list = Array.from(map.values()).map((scene) => ({
+            ...scene,
+            actNumber: sceneActNumberMap.get(scene.sceneNumber) || actNumberForScene(scene.sceneNumber, Math.max(1, map.size)),
+        }));
+        return usingWall ? list : list.sort((a, b) => ((a.actNumber || 1) - (b.actNumber || 1)) || a.sceneNumber - b.sceneNumber);
+    }, [canUseSceneWall, sceneWallEnabled, sceneWallState, scriptSceneBlocks, shotPrompts, sceneWallShotSceneMap, sceneActNumberMap]);
     const sceneNavigationAvailable = projectScenes.length > 1;
     const unassignedShotCount = useMemo(
         () => shotPrompts.filter((shot) => !Number.isFinite(shot.sceneNumber) && !sceneWallShotSceneMap.has(shot.shot)).length,
@@ -9038,6 +9064,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             existing: sceneWallState ? { ...sceneWallState, reels: [] } : null,
             scenesPerReel: Math.max(1, Math.ceil(activeSceneCount / plan.reels.length)),
             totalScenes: activeSceneCount,
+            acts: createMovieActs(activeSceneCount, plan.settings.targetRuntimeMinutes),
             enabled: true,
             scriptSourceName: 'Long-form production plan',
         });
@@ -10854,6 +10881,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
             const newShot: ShotPrompt = {
                 shot: 0,
+                actNumber: afterShot?.actNumber ?? (Number.isFinite(inferredSceneNumber) ? sceneActNumberMap.get(Number(inferredSceneNumber)) : undefined),
                 sceneNumber: inferredSceneNumber,
                 sceneShotNumber: inferredSceneShotNumber,
                 shotLabel: Number.isFinite(inferredSceneNumber) && Number.isFinite(inferredSceneShotNumber)
@@ -11031,6 +11059,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 const resolvedEnvironment = aiMatch ? aiEnvironment : alignedShot.environment;
                 return {
                     ...normalizedShot,
+                    actNumber: sceneActNumberMap.get(Number(normalizedShot.sceneNumber ?? inferredSceneMeta?.sceneNumber)),
                     sceneNumber: Number.isFinite(normalizedShot.sceneNumber)
                         ? Number(normalizedShot.sceneNumber)
                         : inferredSceneMeta?.sceneNumber,
@@ -13714,6 +13743,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         return {
                             ...shot,
                             shotNumber: Number.isFinite(shot.shotNumber) ? Number(shot.shotNumber) : index + 1,
+                            actNumber: Number.isFinite(mappedSceneNumber) ? sceneActNumberMap.get(Number(mappedSceneNumber)) : undefined,
                             sceneNumber: mappedSceneNumber,
                             sceneShotNumber,
                             shotLabel: Number.isFinite(mappedSceneNumber) && Number.isFinite(sceneShotNumber)
@@ -13768,6 +13798,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         // Map director shots to project ShotPrompt structure
         const mappedShots: ShotPrompt[] = treatmentToApply.shots.map((shot) => ({
             shot: shot.shotNumber,
+            actNumber: shot.actNumber ?? (Number.isFinite(shot.sceneNumber) ? sceneActNumberMap.get(Number(shot.sceneNumber)) : undefined),
             sceneNumber: shot.sceneNumber,
             sceneShotNumber: shot.sceneShotNumber,
             shotLabel: shot.shotLabel || (Number.isFinite(shot.sceneNumber) && Number.isFinite(shot.sceneShotNumber)
@@ -14867,24 +14898,27 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         return (
             <nav className="scene-strip" aria-label="Scenes">
                 <button type="button" className={`scene-strip__chip ${all ? 'scene-strip__chip--active' : ''}`} onClick={() => selectScene(null)}>
-                    <span>All</span>
+                    <span>All acts</span>
                     <small>{shotPrompts.length} shots</small>
                 </button>
-                {projectScenes.map((scene) => {
+                {projectScenes.map((scene, index) => {
                     const active = !all && scene.sceneNumber === effectiveSceneNumber;
                     const progress = mode === 'storyboard' ? scene.frameCount : scene.videoCount;
                     const done = scene.shotCount > 0 && progress >= scene.shotCount;
+                    const startsAct = index === 0 || projectScenes[index - 1].actNumber !== scene.actNumber;
                     return (
-                        <button
-                            key={scene.sceneNumber}
-                            type="button"
-                            className={`scene-strip__chip ${active ? 'scene-strip__chip--active' : ''} ${done ? 'scene-strip__chip--done' : ''}`}
-                            title={scene.slugline}
-                            onClick={() => selectScene(scene.sceneNumber)}
-                        >
-                            <span>Sc {scene.sceneNumber}</span>
-                            <small>{scene.shotCount === 0 ? 'no shots' : `${progress}/${scene.shotCount}`}</small>
-                        </button>
+                        <React.Fragment key={scene.sceneNumber}>
+                            {startsAct && <span className="scene-strip__act">Act {scene.actNumber}</span>}
+                            <button
+                                type="button"
+                                className={`scene-strip__chip ${active ? 'scene-strip__chip--active' : ''} ${done ? 'scene-strip__chip--done' : ''}`}
+                                title={scene.slugline}
+                                onClick={() => selectScene(scene.sceneNumber)}
+                            >
+                                <span>Sc {scene.sceneNumber}</span>
+                                <small>{scene.shotCount === 0 ? 'no shots' : `${progress}/${scene.shotCount}`}</small>
+                            </button>
+                        </React.Fragment>
                     );
                 })}
                 {unassignedShotCount > 0 && <span className="scene-strip__note">{unassignedShotCount} without scene</span>}
@@ -15148,6 +15182,15 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                             </div>
                         )}
 
+                        {/* Script and Director follow the same Act → Scene → Shot structure. */}
+                        {(activePhase === 'script' || activePhase === 'director') && scriptSceneBlocks.length > 0 && (
+                            <MovieHierarchyOutline
+                                acts={sceneWallState?.acts?.length ? sceneWallState.acts : createMovieActs(scriptSceneBlocks.length)}
+                                scenes={projectScenes}
+                                shots={shotPrompts}
+                                onSelectScene={(sceneNumber) => selectScene(sceneNumber)}
+                            />
+                        )}
                         {/* Script Phase */}
                         {activePhase === 'script' && storyBible.productionFormat === 'epic-feature' && (
                             <div className="mb-6">
@@ -16746,9 +16789,11 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             <div key={shot.shotNumber} className="bg-gray-800 rounded-lg p-4 border border-gray-700 hover:border-indigo-500 transition-colors group">
                                                                 <div className="flex justify-between items-start mb-2">
                                                                     <span className="bg-indigo-900 text-indigo-200 text-[10px] font-bold px-2 py-0.5 rounded">
-                                                                        Shot {shot.shotLabel || (Number.isFinite(shot.sceneNumber) && Number.isFinite(shot.sceneShotNumber)
-                                                                            ? `${shot.sceneNumber}.${shot.sceneShotNumber}`
-                                                                            : shot.shotNumber)}
+                                                                        {formatActSceneShotLabel(
+                                                                            shot.actNumber ?? (Number.isFinite(shot.sceneNumber) ? sceneActNumberMap.get(Number(shot.sceneNumber)) : undefined),
+                                                                            shot.sceneNumber,
+                                                                            shot.sceneShotNumber || shot.shotNumber,
+                                                                        )}
                                                                     </span>
                                                                     <span className="text-[10px] text-gray-500 uppercase">{shot.shotTypePresetId}</span>
                                                                 </div>

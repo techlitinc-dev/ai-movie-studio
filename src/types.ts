@@ -1716,6 +1716,7 @@ export type CreativeDNAShotOverride = Partial<CreativeDNAProfile> & {
 
 export type ShotPrompt = {
   shot: number;
+  actNumber?: number;
   sceneNumber?: number;
   sceneShotNumber?: number;
   shotLabel?: string;
@@ -2162,6 +2163,7 @@ export interface ElectronProjectApi {
 
 export interface DirectorShot {
   shotNumber: number;
+  actNumber?: number;
   sceneNumber?: number;
   sceneShotNumber?: number;
   shotLabel?: string;
@@ -2259,6 +2261,20 @@ export type SceneMapState = {
 // Scene Wall Types (Editorial Story Wall)
 // ============================================
 
+export type MovieAct = {
+  id: string;
+  index: number;
+  name: string;
+  title: string;
+  sceneRange: {
+    start: number;
+    end: number;
+  };
+  startMinute?: number;
+  endMinute?: number;
+  color?: string;
+};
+
 export type SceneWallReel = {
   id: string;
   name: string;
@@ -2283,6 +2299,7 @@ export type SceneWallSceneCard = {
   id: string;
   sceneNumber: number;
   sceneCode: string;
+  actId?: string;
   reelId?: string;
   order: number;
   slugline: string;
@@ -2298,6 +2315,7 @@ export type SceneWallSceneCard = {
 };
 
 export type SceneWallState = {
+  acts?: MovieAct[];
   reels: SceneWallReel[];
   scenes: SceneWallSceneCard[];
   enabled?: boolean;

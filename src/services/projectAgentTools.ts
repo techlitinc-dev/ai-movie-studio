@@ -11,6 +11,7 @@ import { SHOT_VIDEO_PROMPT_GUIDE, isStructuredShotPrompt, lintShotVideoPrompt, t
 import { formatVideoReviewIssues, shotTakes, videoReviewFor } from '../utils/videoReview.ts';
 import { createDefaultWorldbuildingState } from '../data/worldbuildingTypes.ts';
 import { mergeShotsIntoScenes, shotsReplacedByMerge, splitScriptIntoScenes } from '../utils/directorScenes.ts';
+import { formatActSceneShotLabel } from '../utils/movieHierarchy.ts';
 import {
   buildSceneShots, DIRECTOR_CAMERA_MOVES, DIRECTOR_COUNT_RULE, DIRECTOR_COVERAGE_RULE, DIRECTOR_FORMAT_RULES, DIRECTOR_LIGHTING,
   DIRECTOR_MOVE_RULE, DIRECTOR_NAMES_RULE, DIRECTOR_PROMPT_RULE, DIRECTOR_SHOT_TYPES, DIRECTOR_TEXT_RULE, reviewScene, reviewStoryboard, summarizeDirectorScenes,
@@ -263,8 +264,9 @@ export const summarizeReference = (ref: ReferenceItem, full = false) => clean({
 
 export const summarizeShot = (shot: ShotPrompt, full = false) => clean({
   shot: shot.shot,
+  act: shot.actNumber,
   scene: shot.sceneNumber,
-  label: shot.shotLabel,
+  label: formatActSceneShotLabel(shot.actNumber, shot.sceneNumber, shot.sceneShotNumber) || shot.shotLabel,
   slugline: shot.sceneSlugline,
   prompt: full ? shot.prompt : shot.prompt?.slice(0, 280),
   description: full ? shot.description : undefined,

@@ -6,7 +6,7 @@
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { renderSplashFrame, splashDuration, type SplashVariant } from './renderSplashFrame.ts';
+import { renderSplashFrame, splashDuration, type SplashLockupText, type SplashVariant } from './renderSplashFrame.ts';
 import { playStartSound, type StartSoundHandle } from './startSoundPlayer.ts';
 import type { WordmarkMode } from '../brand/brandTokens.ts';
 
@@ -15,6 +15,7 @@ export type SplashOverlayProps = {
   sound: boolean;
   volume: number;
   wordmark?: WordmarkMode;
+  lockup?: SplashLockupText;
   /** Force reduced motion (otherwise read from the media query). */
   reducedMotion?: boolean;
   /** Resolved background: 'dark' (near-black) or 'light' (cream). */
@@ -33,7 +34,7 @@ const prefersReducedMotion = (): boolean => {
   }
 };
 
-export default function SplashOverlay({ variant, sound, volume, wordmark, reducedMotion, background, onDone }: SplashOverlayProps) {
+export default function SplashOverlay({ variant, sound, volume, wordmark, lockup, reducedMotion, background, onDone }: SplashOverlayProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [leaving, setLeaving] = useState(false);
   const doneRef = useRef(onDone);
@@ -93,7 +94,7 @@ export default function SplashOverlay({ variant, sound, volume, wordmark, reduce
       resize();
       const t = (performance.now() - start) / 1000;
       ctx.setTransform(size.dpr, 0, 0, size.dpr, 0, 0);
-      const info = renderSplashFrame(ctx, t, { width: size.w, height: size.h, variant, wordmark, reducedMotion: reduced, background });
+      const info = renderSplashFrame(ctx, t, { width: size.w, height: size.h, variant, wordmark, lockup, reducedMotion: reduced, background });
       if (info.done) { finish(false); return; }
       raf = requestAnimationFrame(frame);
     };
@@ -128,7 +129,7 @@ export default function SplashOverlay({ variant, sound, volume, wordmark, reduce
         canvas: offscreen,
         startEpoch: performance.timeOrigin + start,
         size: { w: window.innerWidth, h: window.innerHeight, dpr },
-        options: { variant, wordmark, reducedMotion: reduced, background },
+        options: { variant, wordmark, lockup, reducedMotion: reduced, background },
       }, [offscreen]);
       window.addEventListener('resize', onResize);
     };
@@ -151,7 +152,7 @@ export default function SplashOverlay({ variant, sound, volume, wordmark, reduce
       window.clearTimeout(safety);
       window.removeEventListener('keydown', onKey, true);
     };
-  }, [variant, sound, volume, wordmark, reduced, background]);
+  }, [variant, sound, volume, wordmark, lockup, reduced, background]);
 
   const skip = (event: React.MouseEvent) => {
     event.preventDefault();

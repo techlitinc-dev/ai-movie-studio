@@ -1,6 +1,8 @@
 import type { DirectorShot, ShotPrompt } from '../types';
+import { actNumberForScene } from './movieHierarchy.ts';
 
 export type ScriptSceneBlock = {
+    actNumber?: number;
     sceneNumber: number;
     slugline: string;
     text: string;
@@ -62,7 +64,8 @@ export const splitScriptIntoScenes = (scriptText: string): ScriptSceneBlock[] =>
     });
     flush();
 
-    return blocks.length > 0 ? blocks : [{ sceneNumber: 1, slugline: 'SCENE 1', text: scriptText.trim() }];
+    const scenes = blocks.length > 0 ? blocks : [{ sceneNumber: 1, slugline: 'SCENE 1', text: scriptText.trim() }];
+    return scenes.map((scene) => ({ ...scene, actNumber: actNumberForScene(scene.sceneNumber, scenes.length) }));
 };
 
 /** Splits scenes longer than maxChars at paragraph breaks; parts keep the scene number and their order. */
@@ -131,7 +134,8 @@ export const orderDirectorShots = (shots: DirectorShot[], sceneOrder: number[]):
     return ordered.map(({ shot, scene }, index) => {
         const sceneShotNumber = (perScene.get(scene) || 0) + 1;
         perScene.set(scene, sceneShotNumber);
-        return { ...shot, shotNumber: index + 1, sceneNumber: scene, sceneShotNumber, shotLabel: `${scene}.${sceneShotNumber}` };
+        const actNumber = actNumberForScene((rank.get(scene) ?? 0) + 1, sceneOrder.length);
+        return { ...shot, actNumber, shotNumber: index + 1, sceneNumber: scene, sceneShotNumber, shotLabel: `${scene}.${sceneShotNumber}` };
     });
 };
 

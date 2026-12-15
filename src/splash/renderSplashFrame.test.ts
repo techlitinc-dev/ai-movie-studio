@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 // Minimal Path2D stand-in (the renderer only constructs and passes them on).
 (globalThis as unknown as { Path2D: unknown }).Path2D = class { d: string; constructor(d?: string) { this.d = d ?? ''; } };
 
-const { renderSplashFrame, splashDuration, SPLASH_TIMELINE, SPLASH_LAYERS } = await import('./renderSplashFrame.ts');
+const { renderSplashFrame, splashDuration, SPLASH_TIMELINE, SPLASH_LAYERS, TECHLIT_SPLASH_TEXT } = await import('./renderSplashFrame.ts');
 const { encodeWav, measureLoudness, synthStartSound, START_SOUND } = await import('./startSound.ts');
-const { logoLockupSvg, logoMarkSvg } = await import('../brand/logoGeometry.ts');
+const { logoLockupSvg, logoMarkSvg, lockupLayout } = await import('../brand/logoGeometry.ts');
 
 /** Records every call and property write, so two renders can be compared exactly. */
 const recorder = () => {
@@ -71,6 +71,12 @@ test('logo SVGs are pure vector (no embedded bitmap, no text elements)', () => {
     for (const id of ['antler', 'ring', 'eyes', 'smile', 'arrow', 'leaves', 'loop', 'fletching']) assert.match(svg, new RegExp(`id="${id}"`));
   }
   for (const id of ['wordmark', 'product', 'rule', 'claim']) assert.match(logoLockupSvg(), new RegExp(`id="${id}"`));
+});
+
+test('the splash lockup can present Techlit AI Studio without changing app branding', () => {
+  const lockup = lockupLayout(undefined, TECHLIT_SPLASH_TEXT);
+  assert.equal(lockup.lines.find((line) => line.id === 'wordmark')?.text, 'TECHLIT');
+  assert.equal(lockup.lines.find((line) => line.id === 'product')?.text, 'AI STUDIO');
 });
 
 test('dark background draws the mark on near-black, light on cream', async () => {

@@ -1,4 +1,5 @@
 import type { MediaItem, ShotPrompt, TimelineClip, TimelineTrack } from '../types';
+import { formatActSceneShotLabel } from './movieHierarchy.ts';
 
 type FcpxmlClipEntry = {
   id: string;
@@ -208,7 +209,8 @@ export const buildFcpxmlFromShotPrompts = async ({
   for (const shot of shots.filter((entry) => Boolean(entry.videoUrl))) {
     const sourceUrl = String(shot.videoUrl || '').trim();
     if (!/^(file|https?):\/\//i.test(sourceUrl)) {
-      throw new Error(`XML export needs a file:// or http(s) source for Shot ${shot.shot}. Blob/data preview URLs cannot be relinked by Premiere or Resolve.`);
+      const shotLabel = formatActSceneShotLabel(shot.actNumber, shot.sceneNumber, shot.sceneShotNumber) || `Shot ${shot.shot}`;
+      throw new Error(`XML export needs a file:// or http(s) source for ${shotLabel}. Blob/data preview URLs cannot be relinked by Premiere or Resolve.`);
     }
 
     let duration = 5;
@@ -221,7 +223,8 @@ export const buildFcpxmlFromShotPrompts = async ({
       }
     }
 
-    const name = `Shot ${shot.shot}: ${String(shot.description || shot.prompt || 'Video').trim()}`.slice(0, 96);
+    const shotLabel = formatActSceneShotLabel(shot.actNumber, shot.sceneNumber, shot.sceneShotNumber) || `Shot ${shot.shot}`;
+    const name = `${shotLabel}: ${String(shot.description || shot.prompt || 'Video').trim()}`.slice(0, 96);
     entries.push({
       id: `shot-${shot.shot}`,
       name,

@@ -6,6 +6,7 @@ import type {
   SceneWallState,
   ShotPrompt,
 } from '../types';
+import { actForScene, createMovieActs, reconcileMovieActs } from '../utils/movieHierarchy.ts';
 
 const SCENE_WALL_COLORS = ['#1d4ed8', '#0f766e', '#6d28d9', '#9f1239', '#854d0e', '#155e75'];
 const SLUGLINE_REGEX = /^\s*(INT\.?|EXT\.?|INT\/EXT\.?|EXT\/INT\.?|I\/E\.?|E\/I\.?)[\w\s\-,'".()/:;!?]{3,}$/i;
@@ -183,15 +184,20 @@ export const createDefaultSceneWallState = (
   scenesPerReel = DEFAULT_SCENES_PER_REEL,
 ): SceneWallState => {
   const reels = createSceneWallReels(reelCount, scenesPerReel);
+  const acts = createMovieActs(totalScenes);
   const scenes: SceneWallSceneCard[] = [];
 
   for (let sceneNumber = 1; sceneNumber <= totalScenes; sceneNumber += 1) {
     const reel = getReelForSceneNumber(reels, sceneNumber);
-    scenes.push(createSceneWallSceneCard(sceneNumber, reel?.id, { order: sceneNumber }));
+    scenes.push(createSceneWallSceneCard(sceneNumber, reel?.id, {
+      actId: actForScene(acts, sceneNumber)?.id,
+      order: sceneNumber,
+    }));
   }
 
   return {
     enabled: true,
+    acts,
     reels,
     scenes,
     vfxPrefix: DEFAULT_VFX_PREFIX,
@@ -244,6 +250,7 @@ type BuildFromContextOptions = {
   autoSyncFromScriptContext?: boolean;
   scriptSourceName?: string;
   totalScenes?: number;
+  acts?: SceneWallState['acts'];
 };
 
 const extractReferenceLinksForScene = (
@@ -362,6 +369,7 @@ export const buildSceneWallFromProjectContext = ({
   autoSyncFromScriptContext,
   scriptSourceName,
   totalScenes: requestedTotalScenes,
+  acts: requestedActs,
 }: BuildFromContextOptions): SceneWallState => {
   const normalizedEntries = (sceneEntries || [])
     .map((entry) => ({
@@ -386,6 +394,9 @@ export const buildSceneWallFromProjectContext = ({
         inferredSceneCount > 0 ? 0 : DEFAULT_TOTAL_SCENES,
       );
   const reels = normalizeManualReels(existing?.reels || [], totalScenes, scenesPerReel);
+  const acts = reconcileMovieActs(requestedActs || existing?.acts, existingActiveScenes.length > 0
+    ? existingActiveScenes
+    : Array.from({ length: totalScenes }, (_, index) => ({ sceneNumber: index + 1 })));
   const prefix = sanitizeVfxPrefix(vfxPrefix || existing?.vfxPrefix || DEFAULT_VFX_PREFIX);
   const shouldLinkStoryboard = autoLinkStoryboard ?? existing?.autoLinkStoryboard ?? true;
   const shouldLinkConcept = autoLinkConcept ?? existing?.autoLinkConcept ?? true;
@@ -401,6 +412,8 @@ export const buildSceneWallFromProjectContext = ({
     const previous = existingBySceneNumber.get(sceneNumber);
     const previousReelStillExists = previous?.reelId && reels.some((item) => item.id === previous.reelId);
     const assignedReelId = previousReelStillExists ? previous?.reelId : reel?.id;
+    const previousActStillExists = previous?.actId && acts.some((act) => act.id === previous.actId);
+    const assignedActId = previousActStillExists ? previous?.actId : actForScene(acts, sceneNumber)?.id || acts[0]?.id;
     const entry = normalizedEntries[sceneNumber - 1];
     const generatedNotes = entry
       ? [
@@ -427,6 +440,7 @@ export const buildSceneWallFromProjectContext = ({
     nextActiveScenes.push(
       createSceneWallSceneCard(sceneNumber, assignedReelId, {
         id: previous?.id || `scene-wall-${sceneNumber}-${Math.random().toString(36).slice(2, 7)}`,
+        actId: assignedActId,
         order: sceneNumber,
         slugline: sluglines[sceneNumber - 1] || previous?.slugline || getDefaultSlugline(sceneNumber),
         imageUrl: previous?.imageUrl,
@@ -459,6 +473,7 @@ export const buildSceneWallFromProjectContext = ({
 
   return {
     enabled,
+    acts: reconcileMovieActs(acts, contextScenes),
     reels,
     scenes: contextScenes,
     vfxPrefix: prefix,
@@ -587,23 +602,33 @@ export const normalizeSceneWallState = (input: SceneWallState | null | undefined
     };
   }
 
+  const normalizedScenes = scenes.map((scene, index) => {
+    const safeSceneNumber = Number.isFinite(scene.sceneNumber) ? scene.sceneNumber : index + 1;
+    return {
+      ...scene,
+      sceneNumber: safeSceneNumber,
+      sceneCode: scene.sceneCode || buildSceneCode(safeSceneNumber),
+      slugline: scene.slugline || getDefaultSlugline(safeSceneNumber),
+      shotCards: Array.isArray(scene.shotCards) ? scene.shotCards : [],
+      linkedShotNumbers: Array.isArray(scene.linkedShotNumbers) ? scene.linkedShotNumbers : [],
+      linkedReferenceIds: Array.isArray(scene.linkedReferenceIds) ? scene.linkedReferenceIds : [],
+      parked: scene.parked === true,
+      order: Number.isFinite(scene.order) ? scene.order : index + 1,
+    };
+  });
+  const acts = reconcileMovieActs(input.acts, normalizedScenes);
+  const migratedScenes = normalizedScenes.map((scene) => ({
+    ...scene,
+    actId: scene.actId && acts.some((act) => act.id === scene.actId)
+      ? scene.actId
+      : actForScene(acts, scene.sceneNumber)?.id || acts[0]?.id,
+  }));
+
   return {
     enabled: input.enabled !== false,
+    acts,
     reels,
-    scenes: scenes.map((scene, index) => {
-      const safeSceneNumber = Number.isFinite(scene.sceneNumber) ? scene.sceneNumber : index + 1;
-      return {
-        ...scene,
-        sceneNumber: safeSceneNumber,
-        sceneCode: scene.sceneCode || buildSceneCode(safeSceneNumber),
-        slugline: scene.slugline || getDefaultSlugline(safeSceneNumber),
-        shotCards: Array.isArray(scene.shotCards) ? scene.shotCards : [],
-        linkedShotNumbers: Array.isArray(scene.linkedShotNumbers) ? scene.linkedShotNumbers : [],
-        linkedReferenceIds: Array.isArray(scene.linkedReferenceIds) ? scene.linkedReferenceIds : [],
-        parked: scene.parked === true,
-        order: Number.isFinite(scene.order) ? scene.order : index + 1,
-      };
-    }),
+    scenes: migratedScenes,
     vfxPrefix: sanitizeVfxPrefix(input.vfxPrefix || DEFAULT_VFX_PREFIX),
     autoLinkStoryboard: input.autoLinkStoryboard !== false,
     autoLinkConcept: input.autoLinkConcept !== false,

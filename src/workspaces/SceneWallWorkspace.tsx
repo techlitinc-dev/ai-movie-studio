@@ -16,6 +16,7 @@ import {
   sanitizeVfxPrefix,
   syncSceneWallWithProjectContext,
 } from '../data/sceneWallTypes';
+import { createMovieActs, formatActSceneShotLabel, reconcileMovieActs } from '../utils/movieHierarchy';
 
 interface SceneWallWorkspaceProps {
   sceneWall: SceneWallState | null;
@@ -55,9 +56,11 @@ const SceneWallWorkspace: React.FC<SceneWallWorkspaceProps> = ({
   const [pendingShotImageTargetId, setPendingShotImageTargetId] = useState<string | null>(null);
 
   const normalizeAndUpdate = (patch: Partial<SceneWallState>) => {
+    const nextScenes = patch.scenes || state.scenes;
     onChange({
       ...state,
       ...patch,
+      acts: reconcileMovieActs(patch.acts || state.acts, nextScenes),
       updatedAt: new Date().toISOString(),
     });
   };
@@ -103,16 +106,21 @@ const SceneWallWorkspace: React.FC<SceneWallWorkspaceProps> = ({
     );
   }, [search, state.scenes]);
 
-  const activeScenesByReel = useMemo(() => {
+  const orderedActs = useMemo(() => {
+    const acts = state.acts?.length ? state.acts : createMovieActs(state.scenes.length);
+    return [...acts].sort((a, b) => a.index - b.index);
+  }, [state.acts, state.scenes.length]);
+
+  const activeScenesByAct = useMemo(() => {
     const map = new Map<string, SceneWallSceneCard[]>();
-    state.reels.forEach((reel) => map.set(reel.id, []));
+    orderedActs.forEach((act) => map.set(act.id, []));
     sortedScenes.forEach((scene) => {
-      if (scene.parked || !scene.reelId || !map.has(scene.reelId)) return;
+      if (scene.parked || !scene.actId || !map.has(scene.actId)) return;
       if (!filteredSceneIds.has(scene.id)) return;
-      map.get(scene.reelId)?.push(scene);
+      map.get(scene.actId)?.push(scene);
     });
     return map;
-  }, [filteredSceneIds, sortedScenes, state.reels]);
+  }, [filteredSceneIds, orderedActs, sortedScenes]);
 
   const orderedReels = useMemo(
     () => [...state.reels].sort((a, b) => (a.index || 0) - (b.index || 0)),
@@ -122,6 +130,7 @@ const SceneWallWorkspace: React.FC<SceneWallWorkspaceProps> = ({
   const parkedScenes = useMemo(() => {
     return sortedScenes.filter((scene) => scene.parked && filteredSceneIds.has(scene.id));
   }, [filteredSceneIds, sortedScenes]);
+  const selectedAct = orderedActs.find((act) => act.id === selectedScene?.actId);
 
   const rebalanceOrders = (scenes: SceneWallSceneCard[]) => {
     const groups = new Map<string, SceneWallSceneCard[]>();
@@ -195,7 +204,7 @@ const SceneWallWorkspace: React.FC<SceneWallWorkspaceProps> = ({
     normalizeAndUpdate({ scenes: nextScenes, selectedSceneId: clone.id });
   };
 
-  const addScene = (reelId?: string) => {
+  const addScene = (reelId?: string, actId?: string) => {
     const nextSceneNumber = state.scenes.reduce((max, scene) => Math.max(max, scene.sceneNumber), 0) + 1;
     const targetReelId = reelId || orderedReels[0]?.id;
     const order =
@@ -204,6 +213,7 @@ const SceneWallWorkspace: React.FC<SceneWallWorkspaceProps> = ({
         .reduce((max, scene) => Math.max(max, scene.order), 0) + 1;
 
     const nextScene = createSceneWallSceneCard(nextSceneNumber, targetReelId, {
+      actId: actId || orderedActs[0]?.id,
       order,
       slugline: `INT. NEW SCENE ${nextSceneNumber} - DAY`,
     });
@@ -227,6 +237,26 @@ const SceneWallWorkspace: React.FC<SceneWallWorkspaceProps> = ({
     };
     normalizeAndUpdate({ reels: [...orderedReels, nextReel] });
     setScriptStatus(`${nextReel.name} added.`);
+  };
+
+  const addAct = () => {
+    const nextIndex = orderedActs.length + 1;
+    const lastScene = state.scenes.reduce((max, scene) => Math.max(max, scene.sceneNumber), 0);
+    normalizeAndUpdate({
+      acts: [...orderedActs, {
+        id: `act-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        name: `Act ${nextIndex}`,
+        title: 'Story',
+        index: nextIndex,
+        sceneRange: { start: lastScene + 1, end: lastScene },
+        color: ['#1d4ed8', '#6d28d9', '#0f766e', '#9f1239'][(nextIndex - 1) % 4],
+      }],
+    });
+    setScriptStatus(`Act ${nextIndex} added.`);
+  };
+
+  const updateAct = (actId: string, patch: Partial<NonNullable<SceneWallState['acts']>[number]>) => {
+    normalizeAndUpdate({ acts: orderedActs.map((act) => act.id === actId ? { ...act, ...patch } : act) });
   };
 
   const updateReel = (reelId: string, patch: Partial<SceneWallState['reels'][number]>) => {
@@ -258,7 +288,7 @@ const SceneWallWorkspace: React.FC<SceneWallWorkspaceProps> = ({
 
   const moveSceneToBucket = (
     sceneId: string,
-    destination: { reelId?: string; parked: boolean; targetSceneId?: string | null },
+    destination: { reelId?: string; actId?: string; parked: boolean; targetSceneId?: string | null },
   ) => {
     const moving = state.scenes.find((scene) => scene.id === sceneId);
     if (!moving) return;
@@ -283,7 +313,8 @@ const SceneWallWorkspace: React.FC<SceneWallWorkspaceProps> = ({
 
     const nextMoving: SceneWallSceneCard = {
       ...moving,
-      reelId: destination.parked ? undefined : destination.reelId,
+      reelId: destination.parked ? undefined : destination.reelId || moving.reelId,
+      actId: destination.parked ? moving.actId : destination.actId || moving.actId,
       parked: destination.parked,
       originalReelId: destination.parked ? moving.reelId || moving.originalReelId : moving.originalReelId,
       order: targetIndex + 1,
@@ -303,11 +334,11 @@ const SceneWallWorkspace: React.FC<SceneWallWorkspaceProps> = ({
     normalizeAndUpdate({ scenes: rebalanceOrders(nextScenes), selectedSceneId: nextMoving.id });
   };
 
-  const handleDropOnReel = (event: React.DragEvent, reelId: string, targetSceneId?: string) => {
+  const handleDropOnAct = (event: React.DragEvent, actId: string, targetSceneId?: string) => {
     event.preventDefault();
     const sceneId = getDraggedId(event);
     if (!sceneId) return;
-    moveSceneToBucket(sceneId, { reelId, parked: false, targetSceneId: targetSceneId || null });
+    moveSceneToBucket(sceneId, { actId, parked: false, targetSceneId: targetSceneId || null });
     setDraggedSceneId(null);
   };
 
@@ -421,11 +452,11 @@ const SceneWallWorkspace: React.FC<SceneWallWorkspaceProps> = ({
   const handleGenerateVfxCodes = () => {
     const next = generateSceneWallVfxCodes(state, state.vfxPrefix);
     onChange(next);
-    setScriptStatus('VFX Shot Codes neu generiert.');
+    setScriptStatus('VFX shot codes regenerated.');
   };
 
   const resetBoard = () => {
-    if (!window.confirm('Reset Scene Wall to the default layout (6 reels / 120 scenes)?')) return;
+    if (!window.confirm('Reset Scene Wall to the default layout (3 acts / 6 reels / 120 scenes)?')) return;
     onChange(createDefaultSceneWallState());
     setScriptStatus('Scene Wall reset.');
   };
@@ -435,14 +466,15 @@ const SceneWallWorkspace: React.FC<SceneWallWorkspaceProps> = ({
       <div className="flex items-center justify-between gap-3 border-b border-[var(--shell-hairline)] px-4 py-3">
         <div>
           <h2 className="text-lg font-semibold tracking-wide">Scene Wall Pro</h2>
-          <p className="text-xs text-[var(--app-muted)]">A scene wall for reels, story flow and editorial discussions.</p>
+          <p className="text-xs text-[var(--app-muted)]">Act → Scene → Shot structure with production reels, story flow and editorial discussions.</p>
         </div>
         <div className="flex items-center gap-2">
           <button onClick={handleApplyFromStoryBible} className="app-button app-secondary text-xs">Apply Story Bible Sluglines</button>
           <button onClick={handleSyncFromProjectContext} className="app-button app-secondary text-xs">Sync Storyboard + Concept</button>
           <button onClick={renumberByBoardOrder} className="app-button app-secondary text-xs">Renumber</button>
+          <button onClick={addAct} className="app-button app-secondary text-xs" data-automation-id="scene-wall-add-act">+ Act</button>
           <button onClick={addReel} className="app-button app-secondary text-xs">+ Reel</button>
-          <button onClick={resetBoard} className="app-button app-secondary text-xs">Reset 6x20</button>
+          <button onClick={resetBoard} className="app-button app-secondary text-xs">Reset 3×6×20</button>
         </div>
       </div>
 
@@ -454,7 +486,7 @@ const SceneWallWorkspace: React.FC<SceneWallWorkspaceProps> = ({
           className="app-input app-input--compact w-[420px] max-w-full"
         />
         <span className="text-xs text-[var(--app-muted)]">
-          {state.scenes.filter((scene) => !scene.parked).length} active scenes · {state.scenes.filter((scene) => scene.parked).length} parked
+          {orderedActs.length} acts · {state.scenes.filter((scene) => !scene.parked).length} active scenes · {shotPrompts.length} linked shots · {state.scenes.filter((scene) => scene.parked).length} parked
         </span>
         <label className="text-xs text-[var(--app-muted)] flex items-center gap-2">
           VFX Prefix
@@ -482,28 +514,31 @@ const SceneWallWorkspace: React.FC<SceneWallWorkspaceProps> = ({
 
       <div className="flex-1 min-h-0 flex">
         <div className="flex-1 min-w-0 overflow-x-auto overflow-y-auto p-3">
-          <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${orderedReels.length + 1}, minmax(260px, 1fr))` }}>
-            {orderedReels.map((reel) => {
-              const reelScenes = activeScenesByReel.get(reel.id) || [];
+          <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${orderedActs.length + 1}, minmax(290px, 1fr))` }} data-automation-id="scene-wall-acts">
+            {orderedActs.map((act) => {
+              const actScenes = activeScenesByAct.get(act.id) || [];
+              const actShotCount = actScenes.reduce((total, scene) => total + Math.max(scene.shotCards.length, (scene.linkedShotNumbers || []).length), 0);
               return (
                 <div
-                  key={reel.id}
+                  key={act.id}
                   className="rounded-lg border border-gray-800 bg-gray-900/60 flex flex-col min-h-[260px]"
                   onDragOver={(event) => event.preventDefault()}
-                  onDrop={(event) => handleDropOnReel(event, reel.id)}
+                  onDrop={(event) => handleDropOnAct(event, act.id)}
+                  data-automation-id={`scene-wall-act-${act.index}`}
                 >
-                  <div className="border-b border-gray-800 px-3 py-2" style={{ borderTop: `2px solid ${reel.color || '#334155'}` }}>
+                  <div className="border-b border-gray-800 px-3 py-2" style={{ borderTop: `2px solid ${act.color || '#334155'}` }}>
                     <div className="flex items-center justify-between gap-2">
-                      <div>
+                      <div className="min-w-0 flex-1">
                         <input
-                          value={reel.name}
-                          onChange={(event) => updateReel(reel.id, { name: event.target.value })}
+                          value={act.name}
+                          onChange={(event) => updateAct(act.id, { name: event.target.value })}
+                          aria-label={`Act ${act.index} name`}
                           className="w-full bg-transparent text-xs uppercase tracking-widest text-gray-300 outline-none focus:text-white"
                         />
-                        <p className="text-[11px] text-gray-500">Sc {String(reel.sceneRange.start).padStart(3, '0')} - {String(reel.sceneRange.end).padStart(3, '0')}</p>
+                        <p className="text-[11px] text-gray-500">{act.title} · Sc {String(act.sceneRange.start).padStart(3, '0')}–{String(act.sceneRange.end).padStart(3, '0')} · {actShotCount} shots</p>
                       </div>
                       <button
-                        onClick={() => addScene(reel.id)}
+                        onClick={() => addScene(undefined, act.id)}
                         className="rounded border border-gray-700 bg-gray-900 px-2 py-0.5 text-[11px] text-gray-300 hover:border-indigo-500"
                       >
                         + Scene
@@ -512,47 +547,67 @@ const SceneWallWorkspace: React.FC<SceneWallWorkspaceProps> = ({
                   </div>
 
                   <div className="p-2 space-y-2">
-                    {reelScenes.length === 0 && (
+                    {actScenes.length === 0 && (
                       <div className="rounded border border-dashed border-gray-700 bg-gray-900/30 p-3 text-center text-xs text-gray-600">
-                        Drop a scene here
+                        Drop a scene into this act
                       </div>
                     )}
-                    {reelScenes.map((scene) => (
-                      <div
-                        key={scene.id}
-                        draggable
-                        onDragStart={(event) => {
-                          setDraggedSceneId(scene.id);
-                          event.dataTransfer.setData('application/x-scene-wall-id', scene.id);
-                          event.dataTransfer.effectAllowed = 'move';
-                        }}
-                        onDragEnd={() => setDraggedSceneId(null)}
-                        onDragOver={(event) => event.preventDefault()}
-                        onDrop={(event) => handleDropOnReel(event, reel.id, scene.id)}
-                        onClick={() => normalizeAndUpdate({ selectedSceneId: scene.id })}
-                        onDoubleClick={() => onOpenSceneInStoryboard?.(scene.id)}
-                        className={`rounded border bg-gray-950/90 p-2 cursor-grab active:cursor-grabbing ${selectedScene?.id === scene.id ? 'border-indigo-500' : 'border-gray-800 hover:border-gray-600'}`}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <p className="text-[11px] font-semibold text-indigo-300">{scene.sceneCode} · {String(scene.sceneNumber).padStart(3, '0')}</p>
-                            <p className="text-[11px] text-gray-400 truncate max-w-[190px]">{scene.slugline}</p>
+                    {actScenes.map((scene) => {
+                      const linkedProjectShots = shotPrompts.filter((shot) => (scene.linkedShotNumbers || []).includes(shot.shot));
+                      const shotCount = Math.max(scene.shotCards.length, linkedProjectShots.length);
+                      const reel = state.reels.find((item) => item.id === scene.reelId);
+                      return (
+                        <div
+                          key={scene.id}
+                          draggable
+                          onDragStart={(event) => {
+                            setDraggedSceneId(scene.id);
+                            event.dataTransfer.setData('application/x-scene-wall-id', scene.id);
+                            event.dataTransfer.effectAllowed = 'move';
+                          }}
+                          onDragEnd={() => setDraggedSceneId(null)}
+                          onDragOver={(event) => event.preventDefault()}
+                          onDrop={(event) => handleDropOnAct(event, act.id, scene.id)}
+                          onClick={() => normalizeAndUpdate({ selectedSceneId: scene.id })}
+                          onDoubleClick={() => onOpenSceneInStoryboard?.(scene.id)}
+                          className={`rounded border bg-gray-950/90 p-2 cursor-grab active:cursor-grabbing ${selectedScene?.id === scene.id ? 'border-indigo-500' : 'border-gray-800 hover:border-gray-600'}`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <p className="text-[11px] font-semibold text-indigo-300">{scene.sceneCode} · Scene {String(scene.sceneNumber).padStart(3, '0')}</p>
+                              <p className="text-[11px] text-gray-400 truncate max-w-[220px]">{scene.slugline}</p>
+                            </div>
+                            {scene.vfxLabel && <span className="rounded bg-amber-600/20 px-1.5 py-0.5 text-[10px] text-amber-200">{scene.vfxLabel}</span>}
                           </div>
-                          {scene.vfxLabel && <span className="rounded bg-amber-600/20 px-1.5 py-0.5 text-[10px] text-amber-200">{scene.vfxLabel}</span>}
-                        </div>
-                        <div className="mt-2 h-16 rounded border border-gray-800 bg-gray-900 overflow-hidden">
-                          {scene.imageUrl ? (
-                            <img src={scene.imageUrl} className="h-full w-full object-cover" alt={scene.slugline} />
-                          ) : (
-                            <div className="h-full w-full flex items-center justify-center text-[11px] text-gray-600">Still Placeholder</div>
+                          <div className="mt-2 h-16 rounded border border-gray-800 bg-gray-900 overflow-hidden">
+                            {scene.imageUrl ? (
+                              <img src={scene.imageUrl} className="h-full w-full object-cover" alt={scene.slugline} />
+                            ) : (
+                              <div className="h-full w-full flex items-center justify-center text-[11px] text-gray-600">Still Placeholder</div>
+                            )}
+                          </div>
+                          <div className="mt-1 flex items-center justify-between text-[10px] text-gray-500">
+                            <span>{shotCount} {shotCount === 1 ? 'shot' : 'shots'}</span>
+                            <span>{reel?.name || 'No reel'}</span>
+                          </div>
+                          {shotCount > 0 && (
+                            <div className="mt-2 space-y-1 border-t border-gray-800 pt-2">
+                              {scene.shotCards.slice(0, 4).map((shot, index) => (
+                                <div key={shot.id} className="rounded bg-gray-900/80 px-1.5 py-1 text-[10px] text-gray-400" title={shot.notes || shot.title}>
+                                  <span className="text-indigo-300">{formatActSceneShotLabel(act.index, scene.sceneNumber, index + 1)}</span> · {shot.title}
+                                </div>
+                              ))}
+                              {scene.shotCards.length === 0 && linkedProjectShots.slice(0, 4).map((shot, index) => (
+                                <div key={shot.shot} className="rounded bg-gray-900/80 px-1.5 py-1 text-[10px] text-gray-400" title={shot.prompt}>
+                                  <span className="text-indigo-300">{formatActSceneShotLabel(act.index, scene.sceneNumber, shot.sceneShotNumber || index + 1)}</span> · {shot.description || `Shot ${shot.shot}`}
+                                </div>
+                              ))}
+                              {shotCount > 4 && <div className="px-1.5 text-[10px] text-gray-600">+ {shotCount - 4} more shots</div>}
+                            </div>
                           )}
                         </div>
-                        <div className="mt-1 flex items-center justify-between text-[10px] text-gray-500">
-                          <span>{scene.shotCards.length} Shots</span>
-                          <span>{(scene.linkedShotNumbers || []).length} Links</span>
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               );
@@ -616,7 +671,7 @@ const SceneWallWorkspace: React.FC<SceneWallWorkspaceProps> = ({
                     </button>
                   )}
                 </div>
-                <p className="text-xs text-[var(--app-muted)]">Storyboards, shots and metadata for each scene.</p>
+                <p className="text-xs text-[var(--app-muted)]">{selectedAct ? `${selectedAct.name} · ${selectedAct.title} · ` : ''}Scene {selectedScene.sceneNumber} · {Math.max(selectedScene.shotCards.length, (selectedScene.linkedShotNumbers || []).length)} shots</p>
               </div>
 
               <div className="grid grid-cols-2 gap-2">
@@ -721,7 +776,7 @@ const SceneWallWorkspace: React.FC<SceneWallWorkspaceProps> = ({
                         className={`rounded border px-1.5 py-0.5 text-[10px] ${linked ? 'border-emerald-500/50 bg-emerald-700/20 text-emerald-200' : 'border-gray-700 text-gray-400 hover:text-white'}`}
                         title={shot.description}
                       >
-                        {shot.shot}
+                        {formatActSceneShotLabel(selectedAct?.index, selectedScene.sceneNumber, shot.sceneShotNumber || shot.shot) || shot.shot}
                       </button>
                     );
                   })}

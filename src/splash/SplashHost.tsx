@@ -7,7 +7,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { registerLiveCommands } from '../mcp/liveCommands.ts';
 import SplashOverlay from './SplashOverlay.tsx';
-import { SPLASH_VARIANTS, splashDuration, type SplashVariant } from './renderSplashFrame.ts';
+import { SPLASH_VARIANTS, TECHLIT_SPLASH_TEXT, splashDuration, type SplashVariant } from './renderSplashFrame.ts';
 import { SPLASH_BACKGROUNDS, loadSplashSettings, markSplashPlayed, resolveSplashBackground, splashAlreadyPlayed, type SplashBackground } from './splashSettings.ts';
 import { playStartSound, warmStartSound } from './startSoundPlayer.ts';
 
@@ -63,6 +63,7 @@ export default function SplashHost() {
       variant={run.variant}
       sound={run.sound}
       volume={run.volume}
+      lockup={TECHLIT_SPLASH_TEXT}
       reducedMotion={run.reducedMotion}
       background={run.background}
       onDone={() => setRun(null)}

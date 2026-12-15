@@ -15,6 +15,7 @@ import { renderFrameUrl } from '../exportService.ts';
 import { syncStoryboard } from '../storyboardLink.ts';
 import { dispatchBatch, getBridge, getHost, setTime, updateSession, type SceneMapSession } from '../session.ts';
 import type { CommandResult } from '../commands.ts';
+import { formatActSceneShotLabel } from '../../utils/movieHierarchy.ts';
 
 type Run = (id: string, params?: Record<string, unknown>) => CommandResult;
 type PanelProps = { host: StageHost & { stage: StageState }; session: SceneMapSession; run: Run; flash: (text: string, error?: boolean) => void; shotPrompts: ShotPrompt[] };
@@ -410,7 +411,7 @@ const ShotList: React.FC<PanelProps> = ({ host, session, run, flash, shotPrompts
               <td onClick={(e) => e.stopPropagation()}>
                 <select className="sp-select" value={r.storyboardShot ?? ''} data-automation-id={`scene-plan-shot-link-${r.code}`} onChange={(e) => run('shot.link', { id: r.id, storyboardShot: e.target.value ? Number(e.target.value) : 0 })}>
                   <option value="">– link –</option>
-                  {shotPrompts.map((sp) => <option key={sp.shot} value={sp.shot}>Shot {sp.shot}{sp.shotLabel ? ` (${sp.shotLabel})` : ''}</option>)}
+                  {shotPrompts.map((sp) => <option key={sp.shot} value={sp.shot}>{formatActSceneShotLabel(sp.actNumber, sp.sceneNumber, sp.sceneShotNumber) || `Shot ${sp.shot}`}{sp.shotLabel ? ` (${sp.shotLabel})` : ''}</option>)}
                 </select>
                 {r.storyboardShot && <span className="sp-badge"><Link className="sp-icon" style={{ width: 11, height: 11, verticalAlign: -2 }} /> {r.storyboardShot}</span>}
               </td>

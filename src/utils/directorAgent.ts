@@ -263,6 +263,7 @@ export const buildSceneShots = (scene: ScriptSceneBlock, inputs: Array<Record<st
     const move = str(input.cameraMovement);
     return {
       shot: index + 1,
+      actNumber: scene.actNumber,
       sceneNumber: scene.sceneNumber,
       sceneShotNumber: index + 1,
       shotLabel: `${scene.sceneNumber}.${index + 1}`,

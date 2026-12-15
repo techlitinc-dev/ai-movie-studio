@@ -1,3 +1,6 @@
+import type { MovieAct } from '../types';
+import { createMovieActs } from './movieHierarchy.ts';
+
 export type LongFormSettings = {
   targetRuntimeMinutes: number;
   averageShotSeconds: number;
@@ -7,8 +10,14 @@ export type LongFormSettings = {
   proofOfConceptMinutes: number;
 };
 
+export type LongFormActPlan = MovieAct & {
+  shotStart: number;
+  shotEnd: number;
+};
+
 export type LongFormReelPlan = {
   index: number;
+  actNumber: number;
   name: string;
   startMinute: number;
   endMinute: number;
@@ -23,6 +32,7 @@ export type LongFormPlan = {
   plannedGenerations: number;
   generatedSeconds: number;
   sequenceCount: number;
+  acts: LongFormActPlan[];
   reels: LongFormReelPlan[];
 };
 
@@ -53,15 +63,27 @@ export const buildLongFormPlan = (input?: Partial<LongFormSettings> | null): Lon
   const settings = normalizeLongFormSettings(input);
   const runtimeSeconds = settings.targetRuntimeMinutes * 60;
   const estimatedShots = Math.ceil(runtimeSeconds / settings.averageShotSeconds);
-  const reelCount = Math.ceil(settings.targetRuntimeMinutes / settings.reelMinutes);
-  const reels = Array.from({ length: reelCount }, (_, index): LongFormReelPlan => ({
-    index: index + 1,
-    name: `Reel ${index + 1}`,
-    startMinute: index * settings.reelMinutes,
-    endMinute: Math.min(settings.targetRuntimeMinutes, (index + 1) * settings.reelMinutes),
-    shotStart: Math.floor((index * estimatedShots) / reelCount) + 1,
-    shotEnd: Math.floor(((index + 1) * estimatedShots) / reelCount),
+  const sequenceCount = Math.ceil(settings.targetRuntimeMinutes / settings.sequenceMinutes);
+  const acts: LongFormActPlan[] = createMovieActs(sequenceCount, settings.targetRuntimeMinutes).map((act) => ({
+    ...act,
+    shotStart: Math.floor(((act.startMinute ?? 0) / settings.targetRuntimeMinutes) * estimatedShots) + 1,
+    shotEnd: Math.floor(((act.endMinute ?? settings.targetRuntimeMinutes) / settings.targetRuntimeMinutes) * estimatedShots),
   }));
+  const reelCount = Math.ceil(settings.targetRuntimeMinutes / settings.reelMinutes);
+  const reels = Array.from({ length: reelCount }, (_, index): LongFormReelPlan => {
+    const startMinute = index * settings.reelMinutes;
+    const endMinute = Math.min(settings.targetRuntimeMinutes, (index + 1) * settings.reelMinutes);
+    const midpoint = (startMinute + endMinute) / 2;
+    return {
+      index: index + 1,
+      actNumber: acts.find((act) => midpoint >= (act.startMinute ?? 0) && midpoint < (act.endMinute ?? settings.targetRuntimeMinutes))?.index ?? acts.length,
+      name: `Reel ${index + 1}`,
+      startMinute,
+      endMinute,
+      shotStart: Math.floor((index * estimatedShots) / reelCount) + 1,
+      shotEnd: Math.floor(((index + 1) * estimatedShots) / reelCount),
+    };
+  });
 
   return {
     settings,
@@ -69,7 +91,8 @@ export const buildLongFormPlan = (input?: Partial<LongFormSettings> | null): Lon
     estimatedShots,
     plannedGenerations: estimatedShots * settings.takesPerShot,
     generatedSeconds: estimatedShots * settings.takesPerShot * settings.averageShotSeconds,
-    sequenceCount: Math.ceil(settings.targetRuntimeMinutes / settings.sequenceMinutes),
+    sequenceCount,
+    acts,
     reels,
   };
 };

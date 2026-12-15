@@ -13,6 +13,7 @@ import { mediaInputSchema, pickMediaUrl } from '../mediaInput.ts';
 import { createServiceLoader } from '../serviceLoader.ts';
 import { numArg, registerStudioToolModule, type JsonSchema, type StudioToolContext, type StudioToolModule } from '../toolModules.ts';
 import { splitScriptIntoScenes } from '../../utils/directorScenes.ts';
+import { formatActSceneShotLabel } from '../../utils/movieHierarchy.ts';
 import { BURST_MODELS, DEFAULT_BURST_MODEL_ID, getBurstModel, nearestBurstDuration, type BurstModelProfile } from '../../services/burstModels.ts';
 import {
   applyBurstStills,
@@ -197,7 +198,7 @@ export const STORYBOARD_BURST_TOOL_MODULE: StudioToolModule = guardPaidTools({
             return {
               ...scene,
               defaultSourceShot: source?.shot ?? null,
-              shots: sceneShots(shots, scene.sceneNumber).map((shot) => ({ shot: shot.shot, label: shot.shotLabel ?? null, hasFrame: shotHasFrame(shot), description: shot.description?.slice(0, 120) ?? '' })),
+              shots: sceneShots(shots, scene.sceneNumber).map((shot) => ({ shot: shot.shot, act: shot.actNumber ?? null, label: formatActSceneShotLabel(shot.actNumber, shot.sceneNumber, shot.sceneShotNumber) || shot.shotLabel || null, hasFrame: shotHasFrame(shot), description: shot.description?.slice(0, 120) ?? '' })),
             };
           }),
         };
