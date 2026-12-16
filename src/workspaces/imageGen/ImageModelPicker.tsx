@@ -104,7 +104,7 @@ export function ImageModelPicker<T extends ImageModelPickerOption>({ options, va
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               onKeyDown={onKeyDown}
-              placeholder={`Search ${options.length} models… (e.g. "seedream edit", "flux", "local")`}
+              placeholder={`Search ${options.length} models…`}
               className="app-input w-full"
               data-automation-id="image-gen.model-picker.search"
             />

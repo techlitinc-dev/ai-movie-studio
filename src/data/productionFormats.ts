@@ -31,6 +31,8 @@ export type ProductionFormat = {
   tips: string[];
 };
 
+const DEFAULT_PREFERRED_IMAGE_MODELS = ['z-turbo', 'gpt-image-2-fal', 'gpt-image-2-fal-t2i', 'qwen'];
+
 export const PRODUCTION_FORMATS: ProductionFormat[] = [
   {
     id: 'feature',
@@ -43,7 +45,7 @@ export const PRODUCTION_FORMATS: ProductionFormat[] = [
     lookSuffix: 'anamorphic 2.39:1 widescreen, cinematic film look, ARRI Alexa colour science, natural skin tones, shallow depth of field',
     characterSuffix: 'cinematic character portrait, natural skin texture, motivated lighting, ARRI Alexa look',
     colorPresetId: 'warm-film',
-    preferredImageModels: ['seedream-v5-pro-fal', 'gpt-image-2-fal', 'seedream'],
+    preferredImageModels: DEFAULT_PREFERRED_IMAGE_MODELS,
     preferredVideoModels: ['seedance-25-i2v-fal', 'kling-v3-pro-i2v-fal', 'veo'],
     emphasisPhases: ['script', 'director', 'storyboard', 'filming', 'review'],
     tips: ['Lock the script and director treatment before generating shots.', 'Use the Scene Wall for anything longer than 20 scenes.'],
@@ -59,7 +61,7 @@ export const PRODUCTION_FORMATS: ProductionFormat[] = [
     lookSuffix: 'anamorphic 2.39:1 widescreen, cinematic film look, ARRI Alexa colour science, natural skin tones, consistent production design',
     characterSuffix: 'cinematic character reference, natural skin texture, consistent wardrobe and facial identity, motivated lighting',
     colorPresetId: 'warm-film',
-    preferredImageModels: ['seedream-v5-pro-fal', 'gpt-image-2-fal', 'seedream'],
+    preferredImageModels: DEFAULT_PREFERRED_IMAGE_MODELS,
     preferredVideoModels: ['seedance-25-i2v-fal', 'kling-v3-pro-i2v-fal', 'veo'],
     emphasisPhases: ['script', 'director', 'concept', 'storyboard', 'filming', 'review'],
     tips: ['Approve a 3–5 minute proof of concept before scaling.', 'Build the script into time-labelled reels in the Project hub.', 'Generate one scene at a time and review continuity before starting the next.'],
@@ -75,7 +77,7 @@ export const PRODUCTION_FORMATS: ProductionFormat[] = [
     lookSuffix: '16:9 cinematic, filmic contrast, 35mm lens, natural skin tones',
     characterSuffix: 'cinematic character portrait, natural skin texture, 35mm lens',
     colorPresetId: 'punchy',
-    preferredImageModels: ['seedream-v5-pro-fal', 'seedream', 'gpt-image-2-fal'],
+    preferredImageModels: DEFAULT_PREFERRED_IMAGE_MODELS,
     preferredVideoModels: ['seedance-25-i2v-fal', 'kling-v3-pro-i2v-fal', 'veo'],
     emphasisPhases: ['script', 'concept', 'storyboard', 'filming'],
     tips: ['Keep to one look preset for the whole film.'],
@@ -91,7 +93,7 @@ export const PRODUCTION_FORMATS: ProductionFormat[] = [
     lookSuffix: 'vertical 9:16 framing for mobile, glossy microdrama look, ARRI Alexa skin tones, soft beauty lighting, high production value, crisp modern styling',
     characterSuffix: 'attractive lead in glossy microdrama style, flattering soft beauty lighting, polished styling, ARRI Alexa skin tones, vertical 9:16 portrait framing',
     colorPresetId: 'warm-film',
-    preferredImageModels: ['seedream-v5-pro-fal', 'nano-banana-2-fal', 'gpt-image-2-fal'],
+    preferredImageModels: DEFAULT_PREFERRED_IMAGE_MODELS,
     preferredVideoModels: ['seedance-25-i2v-fal', 'kling-v3-pro-i2v-fal', 'seedance-2-fal'],
     emphasisPhases: ['script', 'concept', 'storyboard', 'filming', 'marketing'],
     tips: ['Open every episode with a hook in the first three seconds and end on a cliffhanger.', 'Cast with the character suffix so leads stay consistent across episodes.', 'Storyboard in 9:16; the Video page defaults to vertical for this format.'],
@@ -107,10 +109,10 @@ export const PRODUCTION_FORMATS: ProductionFormat[] = [
     lookSuffix: 'polished commercial look, studio-grade product lighting, clean highlights, crisp detail',
     characterSuffix: 'commercial casting, friendly natural expression, clean beauty lighting',
     colorPresetId: 'punchy',
-    preferredImageModels: ['gpt-image-2-fal', 'seedream-v5-pro-fal', 'ideogram-v4-fal'],
+    preferredImageModels: DEFAULT_PREFERRED_IMAGE_MODELS,
     preferredVideoModels: ['veo', 'seedance-25-i2v-fal', 'kling-v3-pro-i2v-fal'],
     emphasisPhases: ['concept', 'storyboard', 'filming', 'marketing'],
-    tips: ['Generate the end card with Ideogram or GPT Image for clean typography.'],
+    tips: ['Generate the end card with GPT Image for clean typography.'],
   },
   {
     id: 'music-video',
@@ -123,7 +125,7 @@ export const PRODUCTION_FORMATS: ProductionFormat[] = [
     lookSuffix: 'stylised music video look, bold colour, dynamic camera, high contrast',
     characterSuffix: 'performer portrait, stylised lighting, fashion-forward styling',
     colorPresetId: 'teal-orange',
-    preferredImageModels: ['krea-2-large-fal', 'seedream-v5-pro-fal'],
+    preferredImageModels: DEFAULT_PREFERRED_IMAGE_MODELS,
     preferredVideoModels: ['seedance-25-ref-fal', 'kling-o3-pro-fal'],
     emphasisPhases: ['concept', 'storyboard', 'filming'],
     tips: ['Use Auto Cut with beat detection once the track is on the timeline.'],
@@ -139,7 +141,7 @@ export const PRODUCTION_FORMATS: ProductionFormat[] = [
     lookSuffix: 'documentary realism, available light, handheld feel, natural colour',
     characterSuffix: 'documentary portrait, natural light, candid expression',
     colorPresetId: 'lifted-matte',
-    preferredImageModels: ['nano-banana-2-fal', 'seedream-v5-pro-fal'],
+    preferredImageModels: DEFAULT_PREFERRED_IMAGE_MODELS,
     preferredVideoModels: ['veo', 'wan-v27-i2v-fal'],
     emphasisPhases: ['script', 'storyboard', 'filming', 'review'],
     tips: ['Silence removal in Auto Cut is tuned for interviews.'],
@@ -155,7 +157,7 @@ export const PRODUCTION_FORMATS: ProductionFormat[] = [
     lookSuffix: 'social-first vertical framing, bright punchy look, crisp detail',
     characterSuffix: 'social creator portrait, bright soft lighting, vertical framing',
     colorPresetId: 'punchy',
-    preferredImageModels: ['nano-banana-2-fal', 'krea-2-turbo-fal'],
+    preferredImageModels: DEFAULT_PREFERRED_IMAGE_MODELS,
     preferredVideoModels: ['seedance-25-t2v-fal', 'happy-horse-i2v-fal'],
     emphasisPhases: ['concept', 'filming', 'marketing'],
     tips: ['Export in 9:16 from Deliver; captions come from the Titles panel.'],

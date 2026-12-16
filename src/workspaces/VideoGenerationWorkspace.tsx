@@ -61,7 +61,12 @@ const MACHGEN_VIDEO_IDS: Partial<Record<VideoModelId, MachgenVideoModelId>> = {
 };
 import { getProductionFormat, type ProductionFormatId } from '../data/productionFormats';
 import { adaptPromptForModel } from '../services/promptStyle';
+import { isStructuredShotPrompt } from '../utils/shotVideoPrompt';
 import PromptPreview from '../components/PromptPreview';
+import WorkflowGraphModal from '../components/comfy/WorkflowGraphModal';
+import { useComfyModelOptions } from '../hooks/useComfyWorkflows';
+import { getComfyWorkflow, parseComfyModelId } from '../services/comfyWorkflowStore';
+import { runSavedComfyWorkflow } from '../services/comfyWorkflowRunner';
 import BurstFramePanel from '../components/BurstFramePanel';
 import { useLivePage } from '../mcp/livePage';
 import { analyzeImage } from '../services/geminiService';
@@ -634,12 +639,20 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
     recentProjects,
   });
 
-  const modelOption = useMemo(() => MODEL_OPTIONS.find((option) => option.id === modelId), [modelId]);
-  const readyForGeneration = apiKeyReady !== false;
+  const comfyVideoOptions = useComfyModelOptions('video');
+  const [comfyModalOpen, setComfyModalOpen] = useState(false);
+  const allVideoModelOptions = useMemo<ModelOption[]>(() => [
+    ...MODEL_OPTIONS,
+    ...comfyVideoOptions.map((option) => ({ ...option, id: option.id as VideoModelId, supportsImage: true })),
+    { id: 'comfyui-add' as VideoModelId, label: 'ComfyUI — Add workflow…', provider: 'ComfyUI', supportsImage: true },
+  ], [comfyVideoOptions]);
+  const modelOption = useMemo(() => allVideoModelOptions.find((option) => option.id === modelId), [allVideoModelOptions, modelId]);
+  const isComfyWorkflowSelected = Boolean(parseComfyModelId(modelId));
+  const readyForGeneration = isComfyWorkflowSelected ? true : apiKeyReady !== false;
   const availableAspectRatios = MODEL_ASPECT_RATIOS[modelId] || ASPECT_RATIOS;
   const supportsVeoElements = modelId === 'veo-fast' || modelId === 'veo';
   const supportsKlingAdvanced = modelId === 'kling-o3-pro-fal' || modelId === 'kling-v3-pro-i2v-fal' || modelId === 'kling-v3-pro-t2v-fal';
-  const supportsStoryboardRefs = modelId === 'seedance' || isSeedanceI2V(modelId) || isSeedanceOmni(modelId) || modelId === 'pixverse-c1-ref-fal';
+  const supportsStoryboardRefs = modelId === 'seedance' || isSeedanceI2V(modelId) || isSeedanceOmni(modelId) || modelId === 'pixverse-c1-ref-fal' || isComfyWorkflowSelected;
   const usesStoryboardCollageFallback = modelId === 'seedance' || isSeedanceI2V(modelId);
   const supportsElements = supportsVeoElements || supportsKlingAdvanced;
   const needsMotionRef = modelId === 'kling-motion' || (modelId === 'kling-o3-pro-fal' && klingUseReferenceVideoForO3);
@@ -1148,11 +1161,12 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
         ? 'End frame reference provided; match the ending composition and lighting.'
         : '';
       const activeFormat = productionFormatId ? getProductionFormat(productionFormatId) : null;
-      const structured = !burstMode && smartPromptStructure && prompt.trim()
+      const keepStructured = isStructuredShotPrompt(prompt);
+      const structured = !burstMode && !keepStructured && smartPromptStructure && prompt.trim()
         ? structurePromptForModel(`${modelId} ${modelOption?.label || ''}`, prompt.trim(), 'video', { formatSuffix: activeFormat?.lookSuffix, appendDefaultStyle: !activeFormat })
         : null;
-      // Burst Frame prompts carry their own numbered shot list: never append or reshape.
-      const finalPrompt = burstMode
+      // Burst Frame and block-structured CINEDANCE/ACTING prompts carry their own structure: never append or reshape.
+      const finalPrompt = burstMode || keepStructured
         ? prompt.trim()
         : [structured ? structured.prompt : [prompt.trim(), activeFormat?.lookSuffix].filter(Boolean).join('. '), elementHint, elementReferenceHint, endFrameHint].filter(Boolean).join(' ');
       if (structured && structured.notes.length > 0) setStatus(structured.notes.join(' '));
@@ -1169,9 +1183,17 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
         : null;
       const resolvedModelId: VideoModelId = autoPick ? autoPick.model : modelId;
       // Per-model shaping happens last, once the model is known (see PromptPreview under the prompt box).
-      const shapedPrompt = burstMode ? finalPrompt : adaptPromptForModel(resolvedModelId, finalPrompt, { kind: 'video', aspectRatio, hasReferences: Boolean(reference || seedanceStoryboardReference), durationSeconds: normalizedDurationSeconds });
+      const shapedPrompt = burstMode || keepStructured ? finalPrompt : adaptPromptForModel(resolvedModelId, finalPrompt, { kind: 'video', aspectRatio, hasReferences: Boolean(reference || seedanceStoryboardReference), durationSeconds: normalizedDurationSeconds });
       if (autoPick) setStatus(`Auto picked ${MODEL_OPTIONS.find((option) => option.id === resolvedModelId)?.label || resolvedModelId}: ${autoPick.reason}`);
-      switch (resolvedModelId) {
+      const comfyWorkflowId = parseComfyModelId(resolvedModelId);
+      if (comfyWorkflowId) {
+        const workflow = getComfyWorkflow(comfyWorkflowId);
+        if (!workflow) throw new Error('Saved ComfyUI workflow not found. Use "ComfyUI — Add workflow…" to re-import it.');
+        setStatus(`Running ComfyUI — ${workflow.name}…`);
+        item = await runSavedComfyWorkflow(workflow, shapedPrompt, {
+          referenceImages: storyboardReferencePayloads.map((ref) => ({ base64: ref.base64, mimeType: ref.mimeType })),
+        });
+      } else switch (resolvedModelId) {
         case 'veo-fast':
           item = await generateVideoWithVeo(
             shapedPrompt,
@@ -1807,7 +1829,11 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                 <label className="text-xs uppercase tracking-[0.12em] text-gray-500">Video Engine</label>
                 <select
                   value={modelId}
-                  onChange={(event) => setModelId(event.target.value as VideoModelId)}
+                  onChange={(event) => {
+                    const next = event.target.value;
+                    if (next === 'comfyui-add') { setComfyModalOpen(true); return; }
+                    setModelId(next as VideoModelId);
+                  }}
                   className="app-select mt-2"
                 >
                   <option value="auto">✨ Auto (best for the shot)</option>
@@ -1860,7 +1886,16 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                     <option value="ltx-audio">LTX Audio-to-Video</option>
                     <option value="p-video">P-Video</option>
                   </optgroup>
+                  <optgroup label="ComfyUI">
+                    {comfyVideoOptions.map((option) => (
+                      <option key={option.id} value={option.id}>{option.label}</option>
+                    ))}
+                    <option value="comfyui-add">ComfyUI — Add workflow…</option>
+                  </optgroup>
                 </select>
+                <button type="button" className="app-button app-secondary text-[11px] mt-2" onClick={() => setComfyModalOpen(true)}>
+                  Manage ComfyUI workflows…
+                </button>
               </div>
               <div className="video-model-summary">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2816,6 +2851,14 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
           </div>
         )}
       </div>
+      <WorkflowGraphModal
+        open={comfyModalOpen}
+        onClose={() => setComfyModalOpen(false)}
+        onSaved={(workflow) => {
+          setComfyModalOpen(false);
+          setModelId(`comfyui:${workflow.id}` as VideoModelId);
+        }}
+      />
     </div>
   );
 };

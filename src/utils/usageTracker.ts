@@ -1,4 +1,4 @@
-import { UsageEntry } from '../types';
+import type { UsageEntry } from '../types.ts';
 
 type UsageListener = (entry: UsageEntry) => void;
 

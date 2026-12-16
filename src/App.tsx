@@ -887,6 +887,7 @@ const hasAnyLocalApiKey = () => {
         localStorage.getItem('replicate_api_key') ||
         localStorage.getItem('elevenlabs_api_key') ||
         localStorage.getItem('fal_api_key') ||
+        localStorage.getItem('runpod_api_key') ||
         localStorage.getItem('ltx_api_key') ||
         localStorage.getItem('xai_api_key') ||
         localStorage.getItem('worldlabs_api_key') ||
@@ -6463,6 +6464,7 @@ function App() {
         gemini: 'https://aistudio.google.com/app/apikey',
         replicate: 'https://replicate.com/account/api-tokens',
         fal: 'https://fal.ai/dashboard/api-keys',
+        runpod: 'https://www.runpod.io/console/user/settings',
         ltx: 'https://console.ltx.video',
         xai: 'https://console.x.ai/',
         elevenlabs: 'https://elevenlabs.io/app/settings/api-keys',
@@ -7407,6 +7409,7 @@ function App() {
                 gemini: Boolean(localStorage.getItem('gemini_api_key')),
                 replicate: Boolean(localStorage.getItem('replicate_api_key')),
                 fal: Boolean(localStorage.getItem('fal_api_key')),
+                runpod: Boolean(localStorage.getItem('runpod_api_key')),
                 ltx: Boolean(localStorage.getItem('ltx_api_key')),
                 xai: Boolean(localStorage.getItem('xai_api_key')),
                 elevenlabs: Boolean(localStorage.getItem('elevenlabs_api_key')),
@@ -7437,6 +7440,7 @@ function App() {
                     gemini: Boolean(localStorage.getItem('gemini_api_key')),
                     replicate: Boolean(localStorage.getItem('replicate_api_key')),
                     fal: Boolean(localStorage.getItem('fal_api_key')),
+                    runpod: Boolean(localStorage.getItem('runpod_api_key')),
                     ltx: Boolean(localStorage.getItem('ltx_api_key')),
                     xai: Boolean(localStorage.getItem('xai_api_key')),
                     elevenlabs: Boolean(localStorage.getItem('elevenlabs_api_key')),

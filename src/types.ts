@@ -1801,6 +1801,35 @@ export type ShotPrompt = {
     /** Reference images sent with the start frame (models that take several images); names are locked in the prompt. */
     references?: Array<{ id: string; name: string; imageUrl: string; kind?: string; source: 'concept' | 'upload' | 'shot' }>;
   };
+  /** Per-shot ComfyUI workflow (`comfyui:<id>` or raw id), render target, and take count for the Render Queue. */
+  workflowId?: string;
+  renderTarget?: 'local' | 'runpod-pod' | 'hosted-endpoint' | 'existing-local';
+  takeCount?: number;
+  workflowSettingsOverride?: Record<string, unknown>;
+  loraOverrides?: Array<{ path: string; scale: number; triggerPhrase?: string }>;
+  durationSeconds?: number;
+  direction?: {
+    goal?: string;
+    task?: string;
+    dramaturgy?: string;
+    blocking?: string;
+    acting?: string;
+    firstFrame?: string;
+  };
+  editPlan?: {
+    cutType?: 'hard' | 'smash' | 'match' | 'insert' | 'reverse' | 'whip';
+    pace?: 'auto' | 'chaotic' | 'dynamic' | 'calm' | 'single-shot';
+    finalFrame?: string;
+    nextShotHook?: string;
+  };
+  /** Section-preserving prompt revision history (v001, v002…). */
+  promptRevisions?: Array<{
+    version: number;
+    prompt: string;
+    sections: Record<string, string>;
+    note?: string;
+    createdAt: string;
+  }>;
 };
 
 export type RecentProject = {
@@ -2068,7 +2097,7 @@ export type ShotAnnotation = {
   updatedAt?: string;
 };
 
-export type UsageProvider = 'gemini' | 'replicate' | 'fal' | 'higgsfield' | 'byteplus' | 'ltx' | 'elevenlabs' | 'worldlabs' | 'xai' | 'sonauto' | 'sonilo' | 'local' | 'runway' | 'machgen' | 'sandai' | 'wavespeed';
+export type UsageProvider = 'gemini' | 'replicate' | 'fal' | 'higgsfield' | 'byteplus' | 'ltx' | 'elevenlabs' | 'worldlabs' | 'xai' | 'sonauto' | 'sonilo' | 'local' | 'runway' | 'machgen' | 'sandai' | 'wavespeed' | 'runpod';
 export type UsageKind = 'image' | 'video' | 'audio' | 'edit' | 'analysis' | '3d-world' | 'other';
 export type UsageUnit = 'image' | 'second' | 'minute' | 'request' | 'clip' | 'stem';
 

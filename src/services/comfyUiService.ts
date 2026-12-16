@@ -595,3 +595,69 @@ export const generateComfyImage = async (
     generatedBy: 'ComfyUI (local)',
   };
 };
+
+export type ComfyMediaOutput = {
+  filename: string;
+  subfolder?: string;
+  type?: string;
+  mediaKind: 'image' | 'video' | 'audio';
+};
+
+export const collectComfyMediaOutputs = (outputs: Record<string, unknown>): ComfyMediaOutput[] => {
+  const found: ComfyMediaOutput[] = [];
+  const push = (item: unknown, fallbackKind: ComfyMediaOutput['mediaKind']) => {
+    if (!item || typeof item !== 'object') return;
+    const entry = item as { filename?: string; subfolder?: string; type?: string; format?: string };
+    if (!entry.filename) return;
+    const name = entry.filename.toLowerCase();
+    const mediaKind: ComfyMediaOutput['mediaKind'] = /\.(mp4|webm|mov|mkv|gif|webp)$/.test(name) || /video|gif/.test(String(entry.format || ''))
+      ? 'video'
+      : /\.(wav|mp3|flac|ogg|m4a)$/.test(name) || /audio/.test(String(entry.format || ''))
+        ? 'audio'
+        : fallbackKind;
+    found.push({ filename: entry.filename, subfolder: entry.subfolder, type: entry.type, mediaKind });
+  };
+  Object.values(outputs || {}).forEach((output) => {
+    const o = output as { images?: unknown[]; gifs?: unknown[]; videos?: unknown[]; audio?: unknown[] } | null;
+    if (!o) return;
+    if (Array.isArray(o.images)) o.images.forEach((item) => push(item, 'image'));
+    if (Array.isArray(o.gifs)) o.gifs.forEach((item) => push(item, 'video'));
+    if (Array.isArray(o.videos)) o.videos.forEach((item) => push(item, 'video'));
+    if (Array.isArray(o.audio)) o.audio.forEach((item) => push(item, 'audio'));
+  });
+  return found;
+};
+
+export const buildComfyViewUrl = (baseUrl: string, file: Pick<ComfyMediaOutput, 'filename' | 'subfolder' | 'type'>): string => {
+  const url = new URL('/view', normalizeBaseUrl(baseUrl));
+  url.searchParams.set('filename', file.filename);
+  if (file.subfolder) url.searchParams.set('subfolder', file.subfolder);
+  if (file.type) url.searchParams.set('type', file.type);
+  return url.toString();
+};
+
+/** Submits an already-patched API workflow to any reachable ComfyUI server (existing local server or RunPod pod proxy). */
+export const submitComfyWorkflow = async (
+  baseUrl: string,
+  workflow: Record<string, unknown>,
+  opts?: { timeoutMs?: number; preferredKind?: 'image' | 'video'; onStatus?: (message: string) => void },
+): Promise<{ outputs: ComfyMediaOutput[]; primaryUrl: string; primaryKind: 'image' | 'video' | 'audio'; history: unknown }> => {
+  const promptResult = await fetchJson(baseUrl, '/prompt', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ prompt: workflow, client_id: `aims-${Date.now()}` }),
+  });
+  const promptId = promptResult?.prompt_id || promptResult?.promptId;
+  if (!promptId) throw new Error(promptResult?.error?.message || 'ComfyUI did not return a prompt id.');
+  opts?.onStatus?.(`ComfyUI job ${promptId} queued…`);
+  const history = await waitForHistory(baseUrl, String(promptId), opts?.timeoutMs ?? 30 * 60 * 1000);
+  const outputs = collectComfyMediaOutputs(history?.outputs || {});
+  if (outputs.length === 0) throw new Error('ComfyUI finished without producing image or video outputs.');
+  const primary = (opts?.preferredKind ? outputs.find((o) => o.mediaKind === opts.preferredKind) : undefined) || outputs[0];
+  return {
+    outputs,
+    primaryUrl: buildComfyViewUrl(baseUrl, primary),
+    primaryKind: primary.mediaKind,
+    history,
+  };
+};

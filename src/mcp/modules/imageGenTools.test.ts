@@ -22,7 +22,7 @@ test('image_gen: references can come from the media bin and switch to the edit v
     const addReference = byName.get('image_gen_add_reference')!;
     assert.ok(addReference, 'image_gen_add_reference missing');
     assert.ok('mediaId' in ((addReference.inputSchema as { properties?: Record<string, unknown> }).properties ?? {}), 'mediaId parameter missing');
-    assert.match(addReference.description, /edit variant/);
+    assert.match(addReference.description, /RunPod Qwen Image Edit 2511/);
     assert.ok(byName.has('image_gen_switch_to_edit_variant'), 'image_gen_switch_to_edit_variant missing');
     assert.doesNotMatch(byName.get('image_gen_switch_to_edit_variant')!.description, /KOSTET/);
 

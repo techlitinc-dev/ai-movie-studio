@@ -116,6 +116,35 @@ test('hailuo puts bracketed camera commands first', () => {
   assert.match(out, /^\[Push in, Tilt up\]/);
 });
 
+test('minimax h3 and singularity use the omni family, not hailuo brackets', () => {
+  assert.equal(resolvePromptFamily('minimax-h3-fal', 'video'), 'minimax-h3');
+  assert.equal(resolvePromptFamily('machgen-minimax-h3', 'video'), 'minimax-h3');
+  assert.equal(resolvePromptFamily('comfyui:h3-singularity', 'video'), 'minimax-h3');
+  const out = adaptPromptForModel('minimax-h3-fal', 'Ava turns to the window. The camera pushes in slowly. Rain on glass audio.', { kind: 'video' });
+  assert.doesNotMatch(out, /\[Push in/);
+  assert.match(out, /camera pushes in slowly/i);
+});
+
+test('structured CINEDANCE/ACTING prompts pass through every video shaper unchanged', () => {
+  const structured = [
+    'SCENE CONTEXT:',
+    'Mara faces Jonas across the table.',
+    'OPTICS:',
+    '47° diagonal field of view.',
+    'ACTING TASK — MARA:',
+    'GOAL: make him stay.',
+    'Final frame: her hand on the key, holding 1s.',
+  ].join('\n');
+  for (const model of ['seedance-2.5-i2v-fal', 'minimax-h3-fal', 'kling-v3-pro-i2v-fal']) {
+    assert.equal(adaptPromptForModel(model, structured, { kind: 'video', durationSeconds: 8 }), structured);
+  }
+});
+
+test('seedance loose prompts no longer append Avoid tails', () => {
+  const out = adaptPromptForModel('seedance-2.5-i2v-fal', 'Ava turns to the window. No blur.', { kind: 'video', durationSeconds: 5 });
+  assert.doesNotMatch(out, /Avoid:/);
+});
+
 test('style guides differ per family', () => {
   assert.notEqual(promptStyleGuide('midjourney', 'image'), promptStyleGuide('nano', 'image'));
   assert.match(promptStyleGuide('veo-3.1-fast-generate-preview', 'video'), /says: "exact line"/);

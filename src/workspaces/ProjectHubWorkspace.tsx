@@ -59,11 +59,20 @@ import { getMidjourneyConcurrency, generateImagesWithMidjourney, type Midjourney
 import type { StyleReference, CharacterAgeVariant } from '../types';
 import { getLocalModel, runLocalModel, sizeForAspect } from '../services/localModelService';
 import { generateImageWithDrawThings, isDrawThingsEditModel, probeDrawThings } from '../services/drawThingsService';
+import {
+  generateImageWithRunPodQwenImageEdit2511,
+  generateImageWithRunPodZImageTurbo,
+} from '../services/runpodImageService';
 import { generateImageWithMachgen } from '../services/machgenService';
 import { MAGI2_DURATIONS, generateVideoWithMagi2 } from '../services/magi2Editor';
 import { getPreferredImageModel } from '../services/localSetupService';
 import { adaptPromptForModel, promptStyleGuide } from '../services/promptStyle';
 import PromptPreview from '../components/PromptPreview';
+import WorkflowGraphModal from '../components/comfy/WorkflowGraphModal';
+import RenderQueuePanel from '../components/RenderQueuePanel';
+import { useComfyModelOptions } from '../hooks/useComfyWorkflows';
+import { getComfyWorkflow, parseComfyModelId } from '../services/comfyWorkflowStore';
+import { runSavedComfyWorkflow } from '../services/comfyWorkflowRunner';
 import { FAL_VIDEO_CATALOG, getFalVideoCatalogEntry, isFalCatalogVideoModel, pickCatalogAspect } from '../services/falVideoCatalog';
 import { generateCatalogVideo } from '../services/videoCatalogRouter';
 import { startTask } from '../services/taskCenter';
@@ -305,7 +314,7 @@ type OutfitImageModel =
     | 'flux-2-klein-4b-local'
     | 'draw-things';
 
-const OUTFIT_MODEL_OPTIONS: Array<{ id: OutfitImageModel; label: string; group: 'Cloud' | 'Local' | '' }> = [
+const ALL_OUTFIT_MODEL_OPTIONS: Array<{ id: OutfitImageModel; label: string; group: 'Cloud' | 'Local' | '' }> = [
     { id: 'same', label: 'Same as image model', group: '' },
     { id: 'seedream', label: 'Seedream 4.5 (Replicate)', group: 'Cloud' },
     { id: 'seedream-v55-edit-fal', label: 'Seedream 5.5 Edit', group: 'Cloud' },
@@ -326,7 +335,7 @@ const OUTFIT_MODEL_OPTIONS: Array<{ id: OutfitImageModel; label: string; group: 
     { id: 'wan-2.7-pro-fal', label: 'WAN 2.7 Pro Edit (FAL)', group: 'Cloud' },
     { id: 'firered', label: 'FireRed Edit (Replicate)', group: 'Cloud' },
     { id: 'qwen-multiangle-fal', label: 'Qwen Image Max Edit (FAL)', group: 'Cloud' },
-    { id: 'qwen-image-21-fal', label: 'Qwen Image 2.1 Edit (FAL) · up to 10 refs', group: 'Cloud' },
+    { id: 'qwen-image-21-fal', label: 'Qwen Image Edit 2511 (RunPod)', group: 'Cloud' },
     { id: 'machgen-flux2-dev', label: 'FLUX.2 dev Edit (MachGen) · up to 4 refs', group: 'Cloud' },
     { id: 'flux-3-klein-local', label: 'FLUX.3 Klein (Local)', group: 'Local' },
     { id: 'qwen-image-21-local', label: 'Qwen Image 2.1 (Local)', group: 'Local' },
@@ -334,6 +343,8 @@ const OUTFIT_MODEL_OPTIONS: Array<{ id: OutfitImageModel; label: string; group: 
     { id: 'flux-2-klein-4b-local', label: 'FLUX.2 Klein 4B (Local)', group: 'Local' },
     { id: 'draw-things', label: 'Draw Things (Local, img2img)', group: 'Local' },
 ];
+
+const OUTFIT_MODEL_OPTIONS = ALL_OUTFIT_MODEL_OPTIONS.filter((option) => ['same', 'qwen-image-21-fal', 'gpt-image-2-fal'].includes(option.id));
 
 const OUTFIT_MODEL_STORAGE_KEY = 'outfit_image_model_v1';
 /** Text-to-image models whose edit sibling can dress a character from references. */
@@ -346,7 +357,7 @@ const OUTFIT_EDIT_SIBLINGS: Record<string, Exclude<OutfitImageModel, 'same'>> = 
     'gpt-image-2-fal-t2i': 'gpt-image-2-fal',
     'qwen-max-fal': 'qwen-multiangle-fal',
 };
-const OUTFIT_FALLBACK_MODEL: Exclude<OutfitImageModel, 'same'> = 'seedream';
+const OUTFIT_FALLBACK_MODEL: Exclude<OutfitImageModel, 'same'> = 'qwen-image-21-fal';
 
 /** The reference-capable edit model behind an image model: itself or its edit sibling. */
 const editModelForImageModel = (imageModel: string): Exclude<OutfitImageModel, 'same'> | null => {
@@ -361,13 +372,14 @@ const outfitModelLabel = (model: OutfitImageModel) => OUTFIT_MODEL_OPTIONS.find(
 
 /** Models for angles and coverage: the camera-aware Qwen Multi-Angle plus every reference edit model. */
 type AngleImageModel = OutfitImageModel | 'qwen-multiangle';
-const ANGLE_MODEL_OPTIONS: Array<{ id: AngleImageModel; label: string; group: 'Cloud' | 'Local' | '' }> = [
+const ALL_ANGLE_MODEL_OPTIONS: Array<{ id: AngleImageModel; label: string; group: 'Cloud' | 'Local' | '' }> = [
     { id: 'qwen-multiangle', label: 'Qwen Multi-Angle (Replicate) · camera-aware', group: 'Cloud' },
     ...OUTFIT_MODEL_OPTIONS.filter((option) => option.id !== 'same'),
 ];
+const ANGLE_MODEL_OPTIONS = ALL_ANGLE_MODEL_OPTIONS.filter((option) => option.id === 'qwen-image-21-fal' || option.id === 'gpt-image-2-fal');
 const ANGLE_MODEL_STORAGE_KEY = 'angle_image_model_v1';
 const angleModelForImageModel = (imageModel: string): Exclude<AngleImageModel, 'same'> =>
-    imageModel === 'qwen-multiangle' ? 'qwen-multiangle' : editModelForImageModel(imageModel) || 'qwen-multiangle';
+    imageModel === 'qwen-image-21-fal' ? 'qwen-image-21-fal' : editModelForImageModel(imageModel) || 'qwen-image-21-fal';
 const angleModelLabel = (model: AngleImageModel) => ANGLE_MODEL_OPTIONS.find((option) => option.id === model)?.label || model;
 const isQwenAngleModel = (model: AngleImageModel) => model === 'qwen-multiangle' || model === 'qwen-multiangle-fal';
 
@@ -841,11 +853,11 @@ const REFERENCE_MODEL_LABELS: Record<ReferenceImageModel, string> = {
     'flux-2-klein-4b-local': 'FLUX.2 Klein 4B (Local)',
     firered: 'FireRed Edit',
     'z-image': 'Z-Image',
-    'z-turbo': 'Z-Turbo',
+    'z-turbo': 'Z Image Turbo (RunPod)',
     flux: 'Flux 1.1 Pro',
     'flux-klein': 'Flux 2 Klein',
     'flux-2-turbo': 'Flux 2 Turbo',
-    'gpt-image-2-fal-t2i': 'GPT Image 2 (FAL)',
+    'gpt-image-2-fal-t2i': 'GPT Image 2',
     'gpt-image-2-fal': 'GPT Image 2 Edit (FAL)',
     'gpt-image-1.5': 'GPT Image 1.5',
     seedream: 'Seedream 4.5',
@@ -865,12 +877,12 @@ const REFERENCE_MODEL_LABELS: Record<ReferenceImageModel, string> = {
     'soul-standard-hf': 'Higgsfield Soul (Higgsfield)',
     'soul-2-hf': 'Higgsfield Soul 2 (Higgsfield)',
     'soul-cinema-hf': 'Higgsfield Soul Cinema (Higgsfield)',
-    qwen: 'Qwen 2511',
+    qwen: 'Qwen Image Edit 2511 (RunPod)',
     'qwen-2512': 'Qwen 2512',
     'qwen-max-fal': 'Qwen Image Max (FAL)',
     'qwen-multiangle': 'Qwen Multi-Angle',
     'qwen-multiangle-fal': 'Qwen Image Max Edit (FAL)',
-    'qwen-image-21-fal': 'Qwen Image 2.1 (FAL)',
+    'qwen-image-21-fal': 'Qwen Image Edit 2511 (RunPod)',
     'machgen-flux2-dev': 'FLUX.2 dev (MachGen)',
     'machgen-hidream-o1': 'HiDream O1 (MachGen)',
 };
@@ -879,8 +891,8 @@ const MARKETING_MODEL_LABELS: Record<MarketingImageModel, string> = {
     'nano-banana-pro': 'Nano Banana Pro',
 };
 
-const REFERENCE_MODEL_OPTIONS: Array<{ id: ReferenceImageModel; label: string; provider: string; icon?: string; goodFor?: string; badge?: string }> = [
-    { id: 'auto', label: 'Auto (best for the shot)', provider: 'Studio', goodFor: 'Picks Nano Banana / GPT Image 2 for people, Krea 2 for creatures and stylised art, Seedream 5 Pro for environments, Ideogram for typography', badge: '✨ Auto' },
+const ALL_REFERENCE_MODEL_OPTIONS: Array<{ id: ReferenceImageModel; label: string; provider: string; icon?: string; goodFor?: string; badge?: string }> = [
+    { id: 'auto', label: 'Auto (Z / Qwen Edit / GPT Image)', provider: 'Studio', goodFor: 'Uses RunPod Z Image Turbo for fast text-to-image, RunPod Qwen Image Edit 2511 when a base/reference image is available, and GPT Image 2 for typography-heavy hero frames', badge: '✨ Auto' },
     { id: 'imagen', label: 'Imagen 4', provider: 'Google', icon: logoGemini, goodFor: 'Cinematic quality and stylized artistic renders' },
     { id: 'gemini-pro', label: 'Gemini 3 Pro', provider: 'Google', icon: logoGemini, goodFor: 'Prompt adherence and complex reasoning' },
     { id: 'nano-21', label: 'Nano Banana 2.1', provider: 'Google', icon: logoNanabanana, goodFor: 'Newest Nano Banana: conversational editing, up to 14 references, up to 4K', badge: '🆕 New' },
@@ -892,12 +904,12 @@ const REFERENCE_MODEL_OPTIONS: Array<{ id: ReferenceImageModel; label: string; p
     { id: 'grok-image', label: 'Grok Image', provider: 'xAI', icon: logoGrok, goodFor: 'Creative and diverse artistic generations' },
     { id: 'grok-image-fal', label: 'Grok Imagine (FAL)', provider: 'FAL', icon: logoGrok, goodFor: 'Creative rendering through FAL' },
     { id: 'z-image', label: 'Z-Image', provider: 'Replicate', goodFor: 'Fast and general-purpose', badge: '⭐ Recommended' },
-    { id: 'z-turbo', label: 'Z-Turbo', provider: 'Replicate', goodFor: 'Maximum speed lightweight generation', badge: '⚡ Fastest' },
+    { id: 'z-turbo', label: 'Z Image Turbo', provider: 'RunPod / Tongyi-MAI', goodFor: 'Fast Tongyi-MAI text-to-image generation hosted on RunPod', badge: '⚡ Fastest' },
     { id: 'flux', label: 'Flux 1.1 Pro', provider: 'Replicate', goodFor: 'High fidelity and prompt adherence' },
     { id: 'flux-klein', label: 'Flux 2 Klein', provider: 'Replicate', goodFor: 'Fast and reliable standard generation' },
     { id: 'flux-2-turbo', label: 'Flux 2 Turbo', provider: 'Replicate', goodFor: 'Extremely fast real-time image generation', badge: '⚡ Fast' },
     { id: 'firered', label: 'FireRed Edit', provider: 'Replicate', goodFor: 'Multi-reference contextual editing and continuity-preserving redraws' },
-    { id: 'gpt-image-2-fal-t2i', label: 'GPT Image 2 (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'High-end text rendering, prompt adherence, and detailed photoreal generation' },
+    { id: 'gpt-image-2-fal-t2i', label: 'GPT Image 2', provider: 'FAL', icon: logoOpenai, goodFor: 'High-end text rendering, prompt adherence, and detailed photoreal generation' },
     { id: 'gpt-image-2-fal', label: 'GPT Image 2 Edit (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'Reference-aware concept art and storyboard continuity with strong prompt adherence' },
     { id: 'gpt-image-1.5', label: 'GPT Image 1.5', provider: 'OpenAI', icon: logoOpenai, goodFor: 'Versatile and highly detailed artistic styles' },
     { id: 'seedream', label: 'Seedream 4.5', provider: 'Seedream', icon: logoSeedream, goodFor: 'Exceptional cinematic realism and depth' },
@@ -921,7 +933,7 @@ const REFERENCE_MODEL_OPTIONS: Array<{ id: ReferenceImageModel; label: string; p
     { id: 'qwen-image-21-turbo-local', label: 'Qwen Image 2.1 Turbo (Local)', provider: 'Local', goodFor: 'Fast local Qwen passes through ComfyUI (download in Local AI)' },
     { id: 'z-image-turbo-local', label: 'Z-Image Turbo (Local)', provider: 'Local', goodFor: 'Fast local text-to-image through ComfyUI (download in Local AI)' },
     { id: 'flux-2-klein-4b-local', label: 'FLUX.2 Klein 4B (Local)', provider: 'Local', goodFor: 'Lightweight local FLUX through ComfyUI (download in Local AI)' },
-    { id: 'qwen', label: 'Qwen 2511', provider: 'Qwen', icon: logoQwen, goodFor: 'Strong multilingual support and diverse aesthetic styles' },
+    { id: 'qwen', label: 'Qwen Image Edit 2511', provider: 'RunPod', icon: logoQwen, goodFor: 'Reference-driven image editing hosted on RunPod; requires a base or reference image' },
     { id: 'qwen-2512', label: 'Qwen 2512', provider: 'Qwen', icon: logoQwen, goodFor: 'Improved aesthetic logic and detailed composition' },
     { id: 'qwen-max-fal', label: 'Qwen Image Max (FAL)', provider: 'FAL', icon: logoQwen, goodFor: 'Maximum quality multilingual generation' },
     { id: 'qwen-multiangle', label: 'Qwen Multi-Angle', provider: 'Qwen', icon: logoQwen, goodFor: 'Consistent character generation across angles' },
@@ -930,6 +942,13 @@ const REFERENCE_MODEL_OPTIONS: Array<{ id: ReferenceImageModel; label: string; p
     { id: 'machgen-flux2-dev', label: 'FLUX.2 dev (MachGen)', provider: 'MachGen', goodFor: 'Open-weights FLUX.2 on your MachGen key; edits from up to 4 concept refs' },
     { id: 'machgen-hidream-o1', label: 'HiDream O1 (MachGen)', provider: 'MachGen', goodFor: 'Open-weights HiDream O1 on your MachGen key; text-to-image only' },
 ];
+
+const AVAILABLE_REFERENCE_MODEL_IDS = new Set<string>([
+    'auto', 'z-turbo', 'qwen',
+    'gpt-image-2-fal-t2i', 'gpt-image-2-fal', 'gpt-image-1.5',
+    'nano', 'nano-21', 'nano-banana-2-fal', 'gemini-pro',
+]);
+const REFERENCE_MODEL_OPTIONS = ALL_REFERENCE_MODEL_OPTIONS.filter((option) => AVAILABLE_REFERENCE_MODEL_IDS.has(option.id));
 
 /**
  * Steps are the production order shown in the navigation. Tools open from a step
@@ -1077,10 +1096,11 @@ const isConceptBrandingSubtab = (value: string): value is ConceptBrandingSubtab 
     value === 'base_ref' || value === 'variations';
 
 const isReferenceImageModel = (value: string): value is ReferenceImageModel =>
-    Object.prototype.hasOwnProperty.call(REFERENCE_MODEL_LABELS, value);
+    REFERENCE_MODEL_OPTIONS.some((option) => option.id === value);
 
+const MARKETING_IMAGE_MODEL_IDS = new Set<string>(['z-turbo', 'qwen', 'gpt-image-2-fal-t2i']);
 const isMarketingImageModel = (value: string): value is MarketingImageModel =>
-    Object.prototype.hasOwnProperty.call(MARKETING_MODEL_LABELS, value);
+    MARKETING_IMAGE_MODEL_IDS.has(value);
 
 const isFilmingVideoModel = (value: string): value is FilmingVideoModel =>
     FILMING_VIDEO_MODELS.includes(value as FilmingVideoModel);
@@ -1365,8 +1385,20 @@ const CAMERA_MOVEMENT_PRESETS = [
     { id: 'truck-left', label: 'Truck Left', prompt: 'camera truck left' },
     { id: 'truck-right', label: 'Truck Right', prompt: 'camera truck right' },
     { id: 'orbit', label: 'Orbit', prompt: 'slow orbital move around subject' },
-    { id: 'handheld', label: 'Handheld', prompt: 'handheld camera, subtle micro jitters' },
+    { id: 'handheld', label: 'Handheld', prompt: 'shoulder-mounted handheld camera with operator breath, subtle weight shifts, micro-settling and organic human correction' },
     { id: 'camera-shake', label: 'Camera Shake', prompt: 'noticeable camera shake, impact vibration' },
+    { id: 'static', label: 'Static / Locked Off', prompt: 'locked-off static camera on a tripod, zero drift' },
+    { id: 'rack-focus', label: 'Rack Focus', prompt: 'smooth rack focus shifting sharpness from foreground to background subject' },
+    { id: 'dolly-zoom', label: 'Dolly Zoom', prompt: 'dolly zoom: camera dollies backward while focal reach tightens, background stretches behind a steady subject' },
+    { id: 'crane-up', label: 'Crane Up', prompt: 'smooth crane rise from eye level to a high overhead angle' },
+    { id: 'crane-down', label: 'Crane Down', prompt: 'smooth crane descent from a high angle down to eye level' },
+    { id: 'pedestal-up', label: 'Pedestal Up', prompt: 'vertical pedestal move straight up keeping lens height level' },
+    { id: 'pedestal-down', label: 'Pedestal Down', prompt: 'vertical pedestal move straight down keeping lens height level' },
+    { id: 'whip-pan', label: 'Whip Pan', prompt: 'fast whip pan with brief horizontal motion blur settling sharply on the new subject' },
+    { id: 'snorricam', label: 'Snorricam', prompt: 'body-mounted Snorricam locked to the subject\'s face while the background moves around them' },
+    { id: 'slider-left', label: 'Slider Left', prompt: 'short lateral slider move left with subtle parallax' },
+    { id: 'slider-right', label: 'Slider Right', prompt: 'short lateral slider move right with subtle parallax' },
+    { id: 'drone-pullback', label: 'Aerial Pullback', prompt: 'smooth aerial pullback rising and widening to reveal the full environment' },
 ];
 
 type PosePreset = {
@@ -4365,8 +4397,21 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const [isReferenceModelDropdownOpen, setIsReferenceModelDropdownOpen] = useState(false);
     const [isStoryboardModelDropdownOpen, setIsStoryboardModelDropdownOpen] = useState(false);
     const [isFilmingModelDropdownOpen, setIsFilmingModelDropdownOpen] = useState(false);
-    const [marketingImageModel, setMarketingImageModel] = useState<MarketingImageModel>(() => storedUiPrefs.marketingImageModel || 'nano-banana-pro');
+    const [marketingImageModel, setMarketingImageModel] = useState<MarketingImageModel>(() => storedUiPrefs.marketingImageModel || 'gpt-image-2-fal-t2i');
     const [videoModel, setVideoModel] = useState<FilmingVideoModel>(() => storedUiPrefs.videoModel || 'veo-3.1-fast-generate-preview');
+    const comfyImageOptions = useComfyModelOptions('image');
+    const comfyVideoOptions = useComfyModelOptions('video');
+    const [comfyModalOpen, setComfyModalOpen] = useState(false);
+    const referenceModelOptions = useMemo(() => [
+        ...REFERENCE_MODEL_OPTIONS,
+        ...comfyImageOptions,
+        { id: 'comfyui-add', label: 'ComfyUI — Add workflow…', provider: 'ComfyUI', goodFor: 'Upload and review a ComfyUI workflow JSON' },
+    ] as unknown as typeof REFERENCE_MODEL_OPTIONS, [comfyImageOptions]);
+    const filmingVideoModelOptions = useMemo(() => [
+        ...FILMING_VIDEO_MODEL_OPTIONS,
+        ...comfyVideoOptions,
+        { id: 'comfyui-add', label: 'ComfyUI — Add workflow…', provider: 'ComfyUI', goodFor: 'Upload and review a ComfyUI workflow JSON' },
+    ] as unknown as typeof FILMING_VIDEO_MODEL_OPTIONS, [comfyVideoOptions]);
     const [videoDurationSeconds, setVideoDurationSeconds] = useState<number>(5);
     const [ltxAspectRatio, setLtxAspectRatio] = useState<'16:9' | '9:16'>('16:9');
     const [ltxResolution, setLtxResolution] = useState<'1080p' | '2k' | '4k'>('1080p');
@@ -5071,14 +5116,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         return fallback ? [{ url: fallback, name: 'moodboard.png', role: 'style' }] : [];
     };
     const useFalMultiAngle = referenceImageModel === 'qwen-multiangle-fal';
-    const referenceModelLabel = REFERENCE_MODEL_LABELS[referenceImageModel] || referenceImageModel;
+    const referenceModelLabel = referenceModelOptions.find((option) => option.id === referenceImageModel)?.label || REFERENCE_MODEL_LABELS[referenceImageModel] || referenceImageModel;
     const isReferenceModelMultiAngleMode = useCallback((model: ReferenceImageModel) => (
         model === 'qwen-multiangle' || model === 'qwen-multiangle-fal'
     ), []);
     const isReferenceModelBaseImageOnly = useCallback((model: ReferenceImageModel) => (
         model === 'qwen' || isReferenceModelMultiAngleMode(model)
     ), [isReferenceModelMultiAngleMode]);
-    const getAgentConceptFallbackModel = useCallback((): ReferenceImageModel => 'nano', []);
+    const getAgentConceptFallbackModel = useCallback((): ReferenceImageModel => 'z-turbo', []);
     const KLING_MULTI_FRAME_SLOT_COUNT = 4;
     const getShotFrameGuideSourceUrl = useCallback((shot?: Pick<ShotPrompt, 'imageUrl' | 'startFrameUrl' | 'sketchUrl'> | null) => {
         if (!shot) return undefined;
@@ -7163,7 +7208,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const requestedReferenceModel = modelOverride || referenceImageModel;
         // Auto picks a model per prompt, like the Storyboard render.
         const selectedReferenceModel = requestedReferenceModel === 'auto'
-            ? pickImageModel({ prompt, hasReferences: Boolean(baseImageUrl) }, REFERENCE_MODEL_OPTIONS.map((option) => option.id).filter((id) => id !== 'auto'), 'seedream-v5-pro-fal').model
+            ? pickImageModel({ prompt, hasReferences: Boolean(baseImageUrl) }, REFERENCE_MODEL_OPTIONS.map((option) => option.id).filter((id) => id !== 'auto' && (Boolean(baseImageUrl) || id !== 'qwen')), baseImageUrl ? 'qwen' : 'z-turbo').model
             : requestedReferenceModel;
         if (requestedReferenceModel === 'auto') console.info(`Auto model: ${selectedReferenceModel}`);
         const selectedIsMultiAngleModel = isReferenceModelMultiAngleMode(selectedReferenceModel);
@@ -7173,7 +7218,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             ? { loraUrl: referenceLoraUrl.trim(), loraScale: Number.isFinite(referenceLoraScale) ? referenceLoraScale : 0.75 }
             : undefined;
         let image: MediaItem;
-        if (selectedReferenceModel === 'midjourney') {
+        const referenceComfyId = parseComfyModelId(selectedReferenceModel);
+        if (referenceComfyId) {
+            const workflow = getComfyWorkflow(referenceComfyId);
+            if (!workflow) throw new Error('Saved ComfyUI workflow not found. Use "ComfyUI — Add workflow…" to re-import it.');
+            const refs = baseImageUrl ? [await getBase64FromUrl(baseImageUrl)] : [];
+            image = await runSavedComfyWorkflow(workflow, prompt, { referenceImages: refs });
+        } else if (selectedReferenceModel === 'midjourney') {
             // Concept renders are fresh takes: only the style references go along — unless the caller derives from the base (ages, outfits).
             const mjRefs: MidjourneyReference[] = [
                 ...(opts?.keepBaseAsIdentity && baseImageUrl ? [{ url: baseImageUrl, name: 'identity.png', role: 'character' as const }] : []),
@@ -7285,12 +7336,20 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             image = images[0];
         } else if (selectedReferenceModel === 'qwen') {
             if (!baseImageUrl) {
-                throw new Error('Qwen 2511 requires a base image. Upload or generate an image first.');
+                throw new Error('RunPod Qwen Image Edit 2511 requires a base or reference image. Upload or generate an image first.');
             }
             const baseImage = await getBase64FromUrl(baseImageUrl);
-            image = await editImageWithQwen(prompt, baseImage, { aspectRatio: modelAspectRatio });
+            image = await generateImageWithRunPodQwenImageEdit2511(prompt, [baseImage], {
+                aspectRatio: modelAspectRatio,
+                outputFormat: 'png',
+            });
         } else if (selectedReferenceModel === 'z-turbo') {
-            image = await generateImageWithZTurbo(prompt, modelAspectRatio, loraOptions);
+            image = baseImageUrl
+                ? await generateImageWithRunPodQwenImageEdit2511(prompt, [await getBase64FromUrl(baseImageUrl)], {
+                    aspectRatio: modelAspectRatio,
+                    outputFormat: 'png',
+                })
+                : await generateImageWithRunPodZImageTurbo(prompt, { aspectRatio: modelAspectRatio });
         } else if (selectedReferenceModel === 'flux') {
             image = await generateImageWithFlux(prompt, modelAspectRatio, loraOptions);
         } else if (selectedReferenceModel === 'flux-klein') {
@@ -7597,14 +7656,22 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
         if (marketingImageModel === 'qwen') {
             if (!baseImageUrl) {
-                throw new Error('Qwen 2511 requires a base image. Upload an image first.');
+                throw new Error('RunPod Qwen Image Edit 2511 requires a base or reference image. Upload an image first.');
             }
             const baseImage = await getBase64FromUrl(baseImageUrl);
-            return editImageWithQwen(enrichedPrompt, baseImage, { aspectRatio: modelAspectRatio });
+            return generateImageWithRunPodQwenImageEdit2511(enrichedPrompt, [baseImage], {
+                aspectRatio: modelAspectRatio,
+                outputFormat: 'png',
+            });
         }
 
         if (marketingImageModel === 'z-turbo') {
-            return generateImageWithZTurbo(enrichedPrompt, modelAspectRatio);
+            return baseImageUrl
+                ? generateImageWithRunPodQwenImageEdit2511(enrichedPrompt, [await getBase64FromUrl(baseImageUrl)], {
+                    aspectRatio: modelAspectRatio,
+                    outputFormat: 'png',
+                })
+                : generateImageWithRunPodZImageTurbo(enrichedPrompt, { aspectRatio: modelAspectRatio });
         }
 
         if (marketingImageModel === 'flux') {
@@ -10185,7 +10252,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             case 'qwen-multiangle-fal':
                 return firstEdit(await editImageWithFalQwenMultiAngle(prompt, refs, { numOutputs: 1 }), 'FAL Qwen Image Max Edit');
             case 'qwen-image-21-fal':
-                return renderQwenImage21(prompt, refs, modelAspectRatio);
+                return generateImageWithRunPodQwenImageEdit2511(prompt, refs.slice(0, 4), {
+                    aspectRatio: modelAspectRatio,
+                    outputFormat: 'png',
+                });
             case 'machgen-flux2-dev':
                 return renderMachgenImage(model, prompt, refs, modelAspectRatio);
             case 'seedream-v55-edit-fal':
@@ -11983,9 +12053,19 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
             const renderStoryboardAttempt = async (rawPrompt: string) => {
                 const activeReferenceModel = referenceImageModel === 'auto'
-                    ? pickImageModel({ prompt: rawPrompt, hasReferences: gptInputs.length > 0 }, REFERENCE_MODEL_OPTIONS.map((option) => option.id).filter((id) => id !== 'auto'), 'seedream-v5-pro-fal').model
+                    ? pickImageModel({ prompt: rawPrompt, hasReferences: gptInputs.length > 0 }, REFERENCE_MODEL_OPTIONS.map((option) => option.id).filter((id) => id !== 'auto' && (gptInputs.length > 0 || id !== 'qwen')), gptInputs.length > 0 ? 'qwen' : 'z-turbo').model
                     : referenceImageModel;
                 if (referenceImageModel === 'auto') console.info(`Auto model: ${activeReferenceModel}`);
+                const storyboardComfyId = parseComfyModelId(activeReferenceModel);
+                if (storyboardComfyId) {
+                    const workflow = getComfyWorkflow(storyboardComfyId);
+                    if (!workflow) throw new Error(`Saved ComfyUI workflow not found for shot ${shot.shot}.`);
+                    const rendered = await runSavedComfyWorkflow(workflow, rawPrompt, { referenceImages: gptInputs });
+                    return {
+                        promptText: rawPrompt,
+                        image: await applyCinemascopeCrop(rendered, effectiveAspectRatio),
+                    };
+                }
                 const fullPrompt = adaptPromptForModel(activeReferenceModel, rawPrompt, { kind: 'image', aspectRatio: effectiveAspectRatio, hasReferences: supplementalReferences.length > 0 });
                 const seedreamInputs = compositionData ? [compositionData, ...supplementalReferences] : supplementalReferences;
                 const seedreamPrompt = compositionData
@@ -12077,20 +12157,31 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     imageMedia = images[0];
                 } else if (activeReferenceModel === 'qwen') {
                     if (qwenInputs.length === 0) {
-                        throw new Error('Qwen 2511 requires at least one reference or sketch image for storyboards.');
+                        throw new Error('RunPod Qwen Image Edit 2511 requires at least one reference or sketch image for storyboards.');
                     }
-                    const [baseImage, ...extraImages] = qwenInputs;
-                    imageMedia = await editImageWithQwen(qwenPrompt, baseImage, {
+                    imageMedia = await generateImageWithRunPodQwenImageEdit2511(qwenPrompt, qwenInputs.slice(0, 4), {
                         aspectRatio: modelAspectRatio,
-                        extraImages,
-                    });
-                } else if (activeReferenceModel === 'gpt-image-2-fal-t2i') {
-                    imageMedia = await generateImageWithFalGptImage2(fullPrompt, {
-                        aspectRatio: modelAspectRatio,
-                        numOutputs: 1,
-                        quality: 'high',
                         outputFormat: 'png',
                     });
+                } else if (activeReferenceModel === 'z-turbo') {
+                    imageMedia = qwenInputs.length > 0
+                        ? await generateImageWithRunPodQwenImageEdit2511(qwenPrompt, qwenInputs.slice(0, 4), {
+                            aspectRatio: modelAspectRatio,
+                            outputFormat: 'png',
+                        })
+                        : await generateImageWithRunPodZImageTurbo(fullPrompt, { aspectRatio: modelAspectRatio });
+                } else if (activeReferenceModel === 'gpt-image-2-fal-t2i') {
+                    imageMedia = qwenInputs.length > 0
+                        ? await generateImageWithRunPodQwenImageEdit2511(gptImage2Prompt, qwenInputs.slice(0, 4), {
+                            aspectRatio: modelAspectRatio,
+                            outputFormat: 'png',
+                        })
+                        : await generateImageWithFalGptImage2(fullPrompt, {
+                            aspectRatio: modelAspectRatio,
+                            numOutputs: 1,
+                            quality: 'high',
+                            outputFormat: 'png',
+                        });
                 } else if (activeReferenceModel === 'gpt-image-2-fal') {
                     if (gptInputs.length === 0) {
                         throw new Error('GPT Image 2 needs at least one reference, sketch, pose, or previous-shot image for storyboard generation.');
@@ -12922,7 +13013,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         // A references-only burst has no start frame: the reference images carry the scene.
         const referenceImageUrl = shot?.burstFrame?.source === 'references' && burstReferences.length ? undefined : (shot?.startFrameUrl || shot?.imageUrl);
         const burstFromReferences = !referenceImageUrl && burstReferences.length > 0;
-        const needsStoryboardFrame = !(isTextOnlyVideoModel || videoModel === 'ltx-audio-to-video');
+        const filmingComfyWorkflow = parseComfyModelId(videoModel) ? getComfyWorkflow(parseComfyModelId(videoModel)!) : null;
+        const needsStoryboardFrame = !(isTextOnlyVideoModel || videoModel === 'ltx-audio-to-video' || (filmingComfyWorkflow && filmingComfyWorkflow.review.slots.images.length === 0));
         if (!shot) return;
         if (burstFromReferences && !BURST_REFERENCE_VIDEO_MODELS.includes(videoModel)) {
             const message = `Burst Frame for shot ${shot.shot} has no start frame: pick a model that films from references (Seedance 2.5 Omni, MiniMax H3 Reference, PixVerse C1 Reference).`;
@@ -13121,6 +13213,20 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     }, FILMING_VIDEO_MODELS.filter((id) => id !== 'auto'), 'seedance-2.5-i2v-fal').model
                     : videoModel;
                 if (videoModel === 'auto') console.info(`Auto video model for shot ${shot.shot}: ${activeVideoModel}`);
+                const filmingComfyId = parseComfyModelId(activeVideoModel);
+                if (filmingComfyId) {
+                    const workflow = getComfyWorkflow(filmingComfyId);
+                    if (!workflow) throw new Error(`Saved ComfyUI workflow not found for shot ${shot.shot}.`);
+                    const refs = [
+                        ...(referencePayload ? [referencePayload] : []),
+                        ...(shot.contextReferences || []).slice(0, 6).map((ref) => ({ url: ref.imageUrl! })),
+                    ];
+                    const payloads = await Promise.all(refs.map(async (ref) => ('base64' in ref ? ref : getBase64FromUrl(ref.url))));
+                    return runSavedComfyWorkflow(workflow, candidateMotionPrompt, {
+                        referenceImages: payloads.map((p) => ({ base64: p.base64, mimeType: p.mimeType })),
+                        ...(shot.workflowSettingsOverride ? { overrides: shot.workflowSettingsOverride } : {}),
+                    });
+                }
                 if (activeVideoModel === 'grok-imagine-video') {
                     const publicImageUrl = referenceImageUrl && /^https?:\/\//.test(referenceImageUrl) ? referenceImageUrl : undefined;
                     return generateVideoWithGrok({
@@ -13921,8 +14027,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 await handleGenerateShotVideo(shot.shot);
                 generatedCount += 1;
             } catch (e) {
-                console.error("Batch filming interrupted", e);
-                break;
+                console.error(`Batch filming failed on shot ${shot.shot}; continuing with remaining shots.`, e);
+                continue;
             }
         }
         setIsLoading(false);
@@ -13956,8 +14062,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 await handleGenerateShotVideo(shot.shot);
                 generatedCount += 1;
             } catch (error) {
-                console.error('Continuity re-film queue interrupted', error);
-                break;
+                console.error(`Continuity re-film failed on shot ${shot.shot}; continuing with remaining shots.`, error);
+                continue;
             }
         }
         setIsLoading(false);
@@ -14027,8 +14133,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const toOption = (option: { id: string; label: string; provider: string; goodFor?: string }) => ({ id: option.id, label: option.label, provider: option.provider, goodFor: option.goodFor });
         onBindStudioAutomation({
             getModels: () => ({
-                image: { current: agentHandlersRef.current.referenceImageModel, options: REFERENCE_MODEL_OPTIONS.map(toOption) },
-                video: { current: agentHandlersRef.current.videoModel, options: FILMING_VIDEO_MODEL_OPTIONS.map(toOption) },
+                image: { current: agentHandlersRef.current.referenceImageModel, options: referenceModelOptions.map(toOption) },
+                video: { current: agentHandlersRef.current.videoModel, options: filmingVideoModelOptions.map(toOption) },
                 aspectRatio: { current: agentHandlersRef.current.referenceAspectRatio, options: ASPECT_RATIO_VALUES },
             }),
             setModels: ({ imageModel, videoModel: nextVideoModel, aspectRatio }) => {
@@ -16876,24 +16982,25 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     onClick={() => setIsReferenceModelDropdownOpen(!isReferenceModelDropdownOpen)}
                                                 >
                                                     <div className="flex items-center gap-2">
-                                                        {REFERENCE_MODEL_OPTIONS.find(o => o.id === referenceImageModel)?.icon ? (
-                                                            <img src={REFERENCE_MODEL_OPTIONS.find(o => o.id === referenceImageModel)?.icon} className="w-4 h-4 rounded object-contain bg-black/40" alt="" />
+                                                        {referenceModelOptions.find(o => o.id === referenceImageModel)?.icon ? (
+                                                            <img src={referenceModelOptions.find(o => o.id === referenceImageModel)?.icon} className="w-4 h-4 rounded object-contain bg-black/40" alt="" />
                                                         ) : (
                                                             <div className="w-4 h-4 rounded bg-gray-800 flex items-center justify-center border border-gray-700">
-                                                                <span className="text-[9px] uppercase font-bold text-gray-400">{REFERENCE_MODEL_OPTIONS.find(o => o.id === referenceImageModel)?.provider[0]}</span>
+                                                                <span className="text-[9px] uppercase font-bold text-gray-400">{referenceModelOptions.find(o => o.id === referenceImageModel)?.provider[0]}</span>
                                                             </div>
                                                         )}
-                                                        <span className="text-gray-200 text-xs font-bold">{REFERENCE_MODEL_OPTIONS.find(o => o.id === referenceImageModel)?.label}</span>
+                                                        <span className="text-gray-200 text-xs font-bold">{referenceModelOptions.find(o => o.id === referenceImageModel)?.label}</span>
                                                     </div>
                                                     <span className="text-gray-500 text-[10px] text-opacity-70 ml-2">▼</span>
                                                 </div>
                                                 {isReferenceModelDropdownOpen && (
                                                     <div className="absolute top-full left-0 mt-1 w-[300px] max-h-[300px] overflow-y-auto bg-gray-900 border border-indigo-500/30 rounded shadow-2xl shadow-indigo-900/10">
-                                                        {REFERENCE_MODEL_OPTIONS.map((option) => (
+                                                        {referenceModelOptions.map((option) => (
                                                             <div
                                                                 key={option.id}
                                                                 className={`p-2 cursor-pointer hover:bg-indigo-900/40 border-b border-gray-800/80 last:border-0 flex items-start gap-2 transition-colors ${referenceImageModel === option.id ? 'bg-indigo-950/40' : ''}`}
                                                                 onClick={() => {
+                                                                    if ((option.id as string) === 'comfyui-add') { setComfyModalOpen(true); setIsReferenceModelDropdownOpen(false); return; }
                                                                     if (option.id === 'seedream' && imageSize === '1K') setImageSize('2K');
                                                                     setReferenceImageModel(option.id);
                                                                     setIsReferenceModelDropdownOpen(false);
@@ -18594,24 +18701,25 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     onClick={() => setIsStoryboardModelDropdownOpen(!isStoryboardModelDropdownOpen)}
                                                 >
                                                     <div className="flex items-center gap-2">
-                                                        {REFERENCE_MODEL_OPTIONS.find(o => o.id === referenceImageModel)?.icon ? (
-                                                            <img src={REFERENCE_MODEL_OPTIONS.find(o => o.id === referenceImageModel)?.icon} className="w-4 h-4 rounded object-contain bg-black/40" alt="" />
+                                                        {referenceModelOptions.find(o => o.id === referenceImageModel)?.icon ? (
+                                                            <img src={referenceModelOptions.find(o => o.id === referenceImageModel)?.icon} className="w-4 h-4 rounded object-contain bg-black/40" alt="" />
                                                         ) : (
                                                             <div className="w-4 h-4 rounded bg-gray-800 flex items-center justify-center border border-gray-700">
-                                                                <span className="text-[9px] uppercase font-bold text-gray-400">{REFERENCE_MODEL_OPTIONS.find(o => o.id === referenceImageModel)?.provider[0]}</span>
+                                                                <span className="text-[9px] uppercase font-bold text-gray-400">{referenceModelOptions.find(o => o.id === referenceImageModel)?.provider[0]}</span>
                                                             </div>
                                                         )}
-                                                        <span className="text-gray-200 text-xs font-bold">{REFERENCE_MODEL_OPTIONS.find(o => o.id === referenceImageModel)?.label}</span>
+                                                        <span className="text-gray-200 text-xs font-bold">{referenceModelOptions.find(o => o.id === referenceImageModel)?.label}</span>
                                                     </div>
                                                     <span className="text-gray-500 text-[10px] text-opacity-70 ml-2">▼</span>
                                                 </div>
                                                 {isStoryboardModelDropdownOpen && (
                                                     <div className="absolute top-full left-0 mt-1 w-[320px] max-h-[340px] overflow-y-auto bg-gray-900 border border-indigo-500/30 rounded-lg shadow-2xl shadow-indigo-900/10">
-                                                        {REFERENCE_MODEL_OPTIONS.map((option) => (
+                                                        {referenceModelOptions.map((option) => (
                                                             <div
                                                                 key={option.id}
                                                                 className={`p-2.5 cursor-pointer hover:bg-indigo-900/40 border-b border-gray-800/80 last:border-0 flex items-start gap-2.5 transition-colors ${referenceImageModel === option.id ? 'bg-indigo-950/40' : ''}`}
                                                                 onClick={() => {
+                                                                    if ((option.id as string) === 'comfyui-add') { setComfyModalOpen(true); setIsStoryboardModelDropdownOpen(false); return; }
                                                                     if (option.id === 'seedream' && imageSize === '1K') setImageSize('2K');
                                                                     setReferenceImageModel(option.id);
                                                                     setIsStoryboardModelDropdownOpen(false);
@@ -19988,24 +20096,25 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     onClick={() => setIsFilmingModelDropdownOpen(!isFilmingModelDropdownOpen)}
                                                 >
                                                     <div className="flex items-center gap-2">
-                                                        {FILMING_VIDEO_MODEL_OPTIONS.find(o => o.id === videoModel)?.icon ? (
-                                                            <img src={FILMING_VIDEO_MODEL_OPTIONS.find(o => o.id === videoModel)?.icon} className="w-4 h-4 rounded object-contain bg-black/40" alt="" />
+                                                        {filmingVideoModelOptions.find(o => o.id === videoModel)?.icon ? (
+                                                            <img src={filmingVideoModelOptions.find(o => o.id === videoModel)?.icon} className="w-4 h-4 rounded object-contain bg-black/40" alt="" />
                                                         ) : (
                                                             <div className="w-4 h-4 rounded bg-gray-800 flex items-center justify-center border border-gray-700">
-                                                                <span className="text-[9px] uppercase font-bold text-gray-400">{FILMING_VIDEO_MODEL_OPTIONS.find(o => o.id === videoModel)?.provider[0]}</span>
+                                                                <span className="text-[9px] uppercase font-bold text-gray-400">{filmingVideoModelOptions.find(o => o.id === videoModel)?.provider[0]}</span>
                                                             </div>
                                                         )}
-                                                        <span className="text-gray-200 text-xs font-bold">{FILMING_VIDEO_MODEL_OPTIONS.find(o => o.id === videoModel)?.label}</span>
+                                                        <span className="text-gray-200 text-xs font-bold">{filmingVideoModelOptions.find(o => o.id === videoModel)?.label}</span>
                                                     </div>
                                                     <span className="text-gray-500 text-[10px] text-opacity-70 ml-2">▼</span>
                                                 </div>
                                                 {isFilmingModelDropdownOpen && (
                                                     <div className="absolute top-full left-0 mt-1 w-[340px] max-h-[340px] overflow-y-auto bg-gray-900 border border-indigo-500/30 rounded shadow-2xl shadow-indigo-900/10">
-                                                        {FILMING_VIDEO_MODEL_OPTIONS.map((option) => (
+                                                        {filmingVideoModelOptions.map((option) => (
                                                             <div
                                                                 key={option.id}
                                                                 className={`p-2 cursor-pointer hover:bg-indigo-900/40 border-b border-gray-800/80 last:border-0 flex items-start gap-2 transition-colors ${videoModel === option.id ? 'bg-indigo-950/40' : ''}`}
                                                                 onClick={() => {
+                                                                    if ((option.id as string) === 'comfyui-add') { setComfyModalOpen(true); setIsFilmingModelDropdownOpen(false); return; }
                                                                     setVideoModel(option.id);
                                                                     setIsFilmingModelDropdownOpen(false);
                                                                 }}
@@ -20375,6 +20484,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         </div>
                                     </details>
                                 </div>
+
+                                <RenderQueuePanel
+                                    shots={filmingVisibleShots}
+                                    defaultVideoModel={videoModel}
+                                    onAddGeneratedMedia={(item) => setMediaItems((prev) => [...prev, item])}
+                                />
 
                                 <div className="shot-page">
                                     {shotPrompts.length > 0 ? (
@@ -21058,31 +21173,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                     <div className="mt-3 flex flex-wrap gap-1.5 max-h-[80px] overflow-y-auto scrollbar-none">
                                         {(
                                             [
-                                                'nano-banana-pro',
-                                                'nano-21',
-                                                'nano-banana-21-fal',
-                                                'imagen',
-                                                'gemini-pro',
-                                                'grok-image',
-                                                'grok-image-fal',
-                                                'nano-banana-2-fal',
-                                                'z-image',
-                                                'qwen-2512',
-                                                'qwen-max-fal',
-                                                'qwen-image-21-fal',
-                                                'qwen-multiangle',
-                                                'qwen-multiangle-fal',
-                                                'qwen',
-                                                'machgen-flux2-dev',
-                                                'machgen-hidream-o1',
-                                                'nano',
                                                 'z-turbo',
-                                                'flux',
-                                                'flux-klein',
-                                                'flux-2-turbo',
-                                                'gpt-image-1.5',
-                                                'seedream-v5-lite-fal',
-                                                'seedream',
+                                                'qwen',
+                                                'gpt-image-2-fal-t2i',
                                             ] as MarketingImageModel[]
                                         ).map((model) => (
                                             <button
@@ -21101,7 +21194,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                             Gemini API key required for Google-hosted models.
                                         </div>
                                     )}
-                                    {(marketingImageModel === 'qwen' || marketingImageModel === 'qwen-multiangle' || marketingImageModel === 'qwen-multiangle-fal') && (
+                                    {(marketingImageModel === 'qwen') && (
                                         <div className="mt-2 text-[11px] text-gray-400">
                                             Tip: Upload a base image first to unlock edit/multi-angle models.
                                         </div>
@@ -21559,6 +21652,15 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     systemInstruction={directorLiveSystemInstruction}
                 />
             )}
+            <WorkflowGraphModal
+                open={comfyModalOpen}
+                onClose={() => setComfyModalOpen(false)}
+                onSaved={(workflow) => {
+                    setComfyModalOpen(false);
+                    if (workflow.kind === 'image') setReferenceImageModel(`comfyui:${workflow.id}` as ReferenceImageModel);
+                    else setVideoModel(`comfyui:${workflow.id}` as FilmingVideoModel);
+                }}
+            />
         </div>
     );
 };

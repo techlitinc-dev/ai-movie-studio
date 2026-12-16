@@ -56,6 +56,24 @@ test('fight shots need the style lock', () => {
   assert.ok(issues.some((issue) => /martial-arts/.test(issue.message)));
 });
 
+test('physiological acting tells are allowed while mugging is flagged', () => {
+  const tells = lintShotVideoPrompt('He swallows hard, his lip trembles once and his jaw tightens before he exhales. Final frame: stillness.');
+  assert.equal(tells.some((issue) => issue.rule === 'acting'), false);
+  const mugging = lintShotVideoPrompt('He arches his eyebrows and grimaces. Final frame: stillness.');
+  assert.equal(mugging.some((issue) => issue.rule === 'acting'), true);
+});
+
+test('weak spatial wording and unrequested transitions are flagged', () => {
+  const issues = lintShotVideoPrompt('Mara stands near the car, then a crossfade to black. Final frame: black.');
+  assert.ok(issues.some((issue) => issue.rule === 'blocking'));
+  assert.ok(issues.some((issue) => issue.rule === 'transition'));
+});
+
+test('FOV steps match the CINEDANCE lens decision tree', async () => {
+  const { FOV_STEPS } = await import('./shotVideoPrompt.ts');
+  assert.deepEqual([...FOV_STEPS], [135, 107, 84, 47, 29, 18, 8]);
+});
+
 test('structured prompts are recognised so the app sends them unchanged', async () => {
   const { isStructuredShotPrompt } = await import('./shotVideoPrompt.ts');
   assert.equal(isStructuredShotPrompt(CLEAN), true);

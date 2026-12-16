@@ -18,6 +18,8 @@
  * LLM prompt writers so they draft in the right voice from the start.
  */
 
+import { isStructuredShotPrompt } from '../utils/shotVideoPrompt.ts';
+
 export type PromptKind = 'image' | 'video';
 
 export type PromptFamily =
@@ -36,6 +38,7 @@ export type PromptFamily =
   | 'seedance'
   | 'wan-video'
   | 'ltx'
+  | 'minimax-h3'
   | 'hailuo'
   | 'generic-video';
 
@@ -70,6 +73,7 @@ export const resolvePromptFamily = (modelId: string | null | undefined, kind: Pr
     if (id.includes('seedance')) return 'seedance';
     if (id.includes('wan')) return 'wan-video';
     if (id.includes('ltx')) return 'ltx';
+    if (id.includes('singularity') || id.includes('minimax-h3') || id.includes('minimax/h3')) return 'minimax-h3';
     if (id.includes('hailuo') || id.includes('minimax')) return 'hailuo';
     return 'generic-video';
   }
@@ -246,13 +250,20 @@ const RECIPES: Record<PromptFamily, Recipe> = {
     order: ['camera', 'subject', 'lighting', 'style', 'reference', 'continuity', 'aspect'],
     join: 'sentences',
     keepAspectText: 'cinemascope',
-    negatives: 'avoid-sentence',
+    negatives: 'drop',
     finish: (body, b, ctx) => {
       if (/\bshot\s*1\b/i.test(body)) return body;
       const sound = b.audio.length ? ` Sound: ${joinSentences(b.audio)}` : '';
       const seconds = ctx.durationSeconds ? `, ${ctx.durationSeconds}s` : '';
       return `1 shot${seconds}. Shot 1: ${body}${sound}`;
     },
+  },
+  // MiniMax H3 / Singularity: omni encoder reads full natural-language relationships, references, timed beats and audio.
+  'minimax-h3': {
+    order: ['reference', 'subject', 'camera', 'lighting', 'style', 'continuity', 'audio', 'aspect'],
+    join: 'sentences',
+    keepAspectText: 'never',
+    negatives: 'drop',
   },
   // Subject + action + environment + camera + motion quality + style; multi-shot = summary then numbered shots.
   'wan-video': { order: ['subject', 'camera', 'style', 'lighting', 'reference', 'continuity', 'audio', 'aspect'], join: 'sentences', keepAspectText: 'cinemascope', negatives: 'avoid-sentence' },
@@ -287,6 +298,7 @@ const RECIPES: Record<PromptFamily, Recipe> = {
 export const adaptPromptForModel = (modelId: string | null | undefined, prompt: string, ctx: AdaptContext): string => {
   const raw = String(prompt || '').trim();
   if (!raw) return raw;
+  if (ctx.kind === 'video' && isStructuredShotPrompt(raw)) return raw;
   const family = resolvePromptFamily(modelId, ctx.kind);
   const recipe = RECIPES[family];
   const b = bucket(raw);
@@ -348,7 +360,9 @@ export const promptStyleGuide = (modelId: string | null | undefined, kind: Promp
     case 'kling':
       return 'Target model: Kling. 50–100 words. Subject and action first, then the camera in its own clear sentence ("Camera tracks beside the runner at low angle"). Describe visible motion: posture, speed, direction, contact with the ground. Negatives go in a separate field, not the prompt. No parameters.';
     case 'seedance':
-      return 'Target model: Seedance. State the shot count and total length up front, then numbered shots ("Shot 1: …"). Per shot: camera move, subject action, position in frame, sound. Do not force second-precise timings. No parameters.';
+      return 'Target model: Seedance. State the shot count and total length up front, then numbered shots ("Shot 1: …"). Per shot: camera move, subject action, position in frame, sound. Use explicit second ranges only for controlled multi-shot cuts. No parameters.';
+    case 'minimax-h3':
+      return 'Target model: MiniMax H3 / Singularity (ComfyUI). Write concrete natural-language direction: active references and their roles first (Image 1 / Video 1 / Audio 1), then scene, spatial blocking, camera/FOV, subject action and acting beats, lighting, and timed audio/dialogue. Timed second ranges are welcome for multi-beat shots. No parameters.';
     case 'wan-video':
       return 'Target model: Wan. Lead with the shot: subject and camera first, then wardrobe, light and set dressing. Order: subject + action + environment + camera + motion quality + style. Multi-shot: one-line summary, then numbered shots with time ranges. No parameters.';
     case 'ltx':

@@ -70,7 +70,11 @@ import {
   upscaleVideoWithCrystal,
   upscaleVideoWithTopaz,
 } from '../services/replicateService';
-import { generateImageWithFalGrokImagine, generateImageWithFalQwenImageMax } from '../services/falAiService';
+import { generateImageWithFalGptImage2, generateImageWithFalGrokImagine, generateImageWithFalQwenImageMax } from '../services/falAiService';
+import {
+  generateImageWithRunPodQwenImageEdit2511,
+  generateImageWithRunPodZImageTurbo,
+} from '../services/runpodImageService';
 import { generateMusicFromVideoWithSonilo, generateSfxFromVideoWithSonilo, hasSoniloApiKey } from '../services/soniloService';
 import { getBase64FromUrl } from '../utils/helpers';
 import { FILM_LUTS, buildFilterString, getBloomStrength, getGrainStrength, getHalationStrength, getVignetteStrength, normalizeFilters } from '../utils/colorGrading';
@@ -223,38 +227,20 @@ const ModelNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
     : '16:9';
   const hasPreset = NODE_ASPECT_RATIOS.includes(ratioValue as any);
   const selectedRatio = mode === 'custom' ? 'custom' : (hasPreset ? ratioValue : 'custom');
-  const supportsLora = LORA_SUPPORTED_NODE_MODELS.has(data.selected || '');
+  const selectedModel = IMAGE_MODEL_SET.has(data.selected || '') ? data.selected || '' : 'Z Image Turbo';
+  const supportsLora = LORA_SUPPORTED_NODE_MODELS.has(selectedModel);
   const loraScale = typeof params.loraScale === 'number' ? params.loraScale : 0.75;
   return (
     <div className="bg-gray-900 border border-emerald-500/40 rounded-lg p-3 min-w-[200px] text-gray-200">
       <div className="text-xs uppercase tracking-[0.2em] text-emerald-300">Model</div>
       <select
-        value={data.selected || ''}
+        value={selectedModel}
         onChange={(event) => data.onChange?.({ selected: event.target.value })}
         className="mt-2 w-full bg-gray-800 text-white text-xs p-2 rounded border border-gray-700 focus:border-emerald-500"
       >
-        {(data.options || [
-          'Imagen',
-          'Gemini 3 Pro',
-          'Nano Banana 2',
-          'Gemini 3 Pro (Replicate)',
-          'Seedream',
-          'Flux',
-          'Flux 2 Klein',
-          'Flux 2 Turbo',
-          'Z-Image',
-          'Z-Turbo',
-          'Qwen',
-          'Nano Banana Pro',
-          'Qwen Image Max (FAL)',
-          'Grok Imagine (FAL)',
-          'GPT Image 1.5',
-          'Runway Gen-4 Turbo',
-          'ControlNet',
-          'ControlNet Scribble',
-          'ControlNet Normal',
-          'Rodin 3D',
-        ]).map((option) => (
+        {((data.options || ['Z Image Turbo', 'Qwen Image Edit 2511', 'GPT Image 2']).filter((option) => IMAGE_MODEL_SET.has(option)).length > 0
+          ? (data.options || ['Z Image Turbo', 'Qwen Image Edit 2511', 'GPT Image 2']).filter((option) => IMAGE_MODEL_SET.has(option))
+          : ['Z Image Turbo', 'Qwen Image Edit 2511', 'GPT Image 2']).map((option) => (
           <option key={option} value={option}>
             {option}
           </option>
@@ -1033,7 +1019,7 @@ const initialNodes: Node<NodeData>[] = [
     id: 'model-1',
     type: 'model',
     position: { x: 500, y: 120 },
-    data: { label: 'Model', selected: 'Imagen' },
+    data: { label: 'Model', selected: 'Z Image Turbo' },
   },
   {
     id: 'sampler-1',
@@ -1056,34 +1042,13 @@ const initialEdges: Edge[] = [
 ];
 
 const IMAGE_MODEL_SET = new Set<string>([
-  'Imagen',
-  'Gemini 3 Pro',
-  'Nano Banana 2',
-  'Gemini Flash',
-  'Gemini 3 Pro (Replicate)',
-  'Seedream',
-  'Flux',
-  'Flux 2 Klein',
-  'Flux 2 Turbo',
-  'Z-Image',
-  'Z-Turbo',
-  'Qwen',
-  'Nano Banana Pro',
-  'Qwen Image Max (FAL)',
-  'Grok Imagine (FAL)',
-  'GPT Image 1.5',
-  'Runway Gen-4 Turbo',
-  'ControlNet',
-  'ControlNet Scribble',
-  'ControlNet Normal',
-  'Rodin 3D',
+  'Z Image Turbo',
+  'Qwen Image Edit 2511',
+  'GPT Image 2',
 ]);
 
 const MODEL_REQUIRES_IMAGE = new Set<string>([
-  'ControlNet',
-  'ControlNet Scribble',
-  'ControlNet Normal',
-  'Rodin 3D',
+  'Qwen Image Edit 2511',
 ]);
 
 const VIDEO_MODEL_SET = new Set<string>([
@@ -2607,18 +2572,25 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
         return generateImageWithFlux2Turbo(prompt, ratio, reference || undefined, loraOptions);
       case 'Z-Image':
         return generateImageWithZImage(prompt, ratio as any, loraOptions);
-      case 'Z-Turbo':
-        return generateImageWithZTurbo(prompt, ratio as any, loraOptions);
-      case 'Qwen':
-        return generateImageWithQwenImage(prompt, ratio);
+      case 'Z Image Turbo':
+        return reference
+          ? generateImageWithRunPodQwenImageEdit2511(prompt, [reference], { aspectRatio: ratio, outputFormat: 'png' })
+          : generateImageWithRunPodZImageTurbo(prompt, { aspectRatio: ratio });
+      case 'Qwen Image Edit 2511':
+        if (!reference) {
+          throw new Error('Qwen Image Edit 2511 requires an Image In node.');
+        }
+        return generateImageWithRunPodQwenImageEdit2511(prompt, [reference], { aspectRatio: ratio, outputFormat: 'png' });
       case 'Nano Banana Pro':
         return generateImageWithNanoBananaPro(prompt, ratio as any, '1K', reference ? [reference] : undefined);
       case 'Qwen Image Max (FAL)':
         return generateImageWithFalQwenImageMax(prompt, { aspectRatio: ratio as any });
       case 'Grok Imagine (FAL)':
         return generateImageWithFalGrokImagine(prompt, { aspectRatio: ratio as any });
-      case 'GPT Image 1.5':
-        return generateImageWithGptImage15(prompt, ratio, reference ? [reference] : undefined);
+      case 'GPT Image 2':
+        return reference
+          ? generateImageWithRunPodQwenImageEdit2511(prompt, [reference], { aspectRatio: ratio, outputFormat: 'png' })
+          : generateImageWithFalGptImage2(prompt, { aspectRatio: ratio as any, numOutputs: 1, quality: 'high', outputFormat: 'png' });
       case 'Runway Gen-4 Turbo':
         return generateImageWithRunwayGen4Turbo(prompt, ratio);
       case 'ControlNet':

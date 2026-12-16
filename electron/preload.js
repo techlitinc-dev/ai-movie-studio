@@ -75,6 +75,9 @@ contextBridge.exposeInMainWorld('electron', {
     getLogs: () => ipcRenderer.invoke('comfyui:getLogs'),
     clearLogs: () => ipcRenderer.invoke('comfyui:clearLogs'),
   },
+  queue: {
+    setSleepBlocker: (active) => ipcRenderer.invoke('queue:setSleepBlocker', active),
+  },
   audioRemaster: {
     status: () => ipcRenderer.invoke('audioRemaster:status'),
     setup: () => ipcRenderer.invoke('audioRemaster:setup'),

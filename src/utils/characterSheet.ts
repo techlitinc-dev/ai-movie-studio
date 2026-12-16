@@ -53,8 +53,8 @@ export const buildCharacterSheetPrompt = (input: CharacterSheetInput): string =>
   const locks = (input.locks || []).map(clean).filter(Boolean);
   return [
     input.hasBaseImage
-      ? `Character reference sheet of the exact person in the reference image (${clean(input.name)}). Keep their face, hair, body proportions and skin exactly as shown.`
-      : `Character reference sheet of ${clean(input.name)}: ${who}`,
+      ? `Film character sheet: three studio photographs of the exact person in the reference image (${clean(input.name)}). Keep their face, hair, body proportions and skin exactly as shown.`
+      : `Film character sheet: three studio photographs of ${clean(input.name)}: ${who}`,
     'One wide 16:9 photograph with three views of the same person side by side on one seamless neutral mid-grey studio backdrop and floor. No borders, no dividers, no panels, no labels, no text.',
     'Left third: full-body front view, standing straight and relaxed, arms hanging naturally at the sides, feet slightly apart, the whole figure visible from the top of the head to the shoes. The face in this view is hidden behind a soft, even grey blur — no facial features visible.',
     'Middle third: full-body back view of the same person at the same height, scale and stance, the back of the hair and the back of the outfit clearly visible.',

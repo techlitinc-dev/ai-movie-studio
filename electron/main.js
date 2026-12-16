@@ -1,5 +1,5 @@
 
-const { app, BrowserWindow, shell, ipcMain, dialog } = require('electron');
+const { app, BrowserWindow, shell, ipcMain, dialog, powerSaveBlocker } = require('electron');
 const path = require('path');
 const fs = require('fs/promises');
 const fsSync = require('fs');
@@ -213,7 +213,7 @@ function createWindow() {
       setTimeout(tryLoadDevServer, 600);
     });
     tryLoadDevServer();
-    win.webContents.openDevTools(); // Open DevTools to see errors
+    if (process.env.AI_MOVIE_STUDIO_DEVTOOLS === '1') win.webContents.openDevTools();
   } else {
     win.loadFile(path.join(__dirname, '../dist/studio.html'));
   }
@@ -758,6 +758,21 @@ ipcMain.handle('comfyui:status', async () => {
     return { running: true, pid: comfyProcess.pid, lastStart: comfyLastStart };
   }
   return { running: false, lastStart: comfyLastStart };
+});
+
+let queueSleepBlockerId = null;
+ipcMain.handle('queue:setSleepBlocker', async (_event, active) => {
+  if (active) {
+    if (queueSleepBlockerId === null || !powerSaveBlocker.isStarted(queueSleepBlockerId)) {
+      queueSleepBlockerId = powerSaveBlocker.start('prevent-app-suspension');
+    }
+    return { active: true, id: queueSleepBlockerId };
+  }
+  if (queueSleepBlockerId !== null && powerSaveBlocker.isStarted(queueSleepBlockerId)) {
+    powerSaveBlocker.stop(queueSleepBlockerId);
+  }
+  queueSleepBlockerId = null;
+  return { active: false };
 });
 
 ipcMain.handle('comfyui:getLogs', async () => {

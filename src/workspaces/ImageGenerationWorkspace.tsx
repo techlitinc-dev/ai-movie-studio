@@ -75,6 +75,10 @@ import { pickImageModel } from '../utils/modelAutoSelect';
 import { getProductionFormat, type ProductionFormatId } from '../data/productionFormats';
 import { adaptPromptForModel } from '../services/promptStyle';
 import PromptPreview from '../components/PromptPreview';
+import WorkflowGraphModal from '../components/comfy/WorkflowGraphModal';
+import { useComfyModelOptions } from '../hooks/useComfyWorkflows';
+import { getComfyWorkflow, parseComfyModelId } from '../services/comfyWorkflowStore';
+import { runSavedComfyWorkflow } from '../services/comfyWorkflowRunner';
 
 import { STYLE_PRESETS } from '../data/styleData';
 import { SHOT_TYPE_PRESETS } from '../data/shotTypeData';
@@ -91,6 +95,10 @@ import {
 import { generateImageWithMachgen } from '../services/machgenService';
 import { runLocalModel, sizeForAspect } from '../services/localModelService';
 import { generateImageWithDrawThings } from '../services/drawThingsService';
+import {
+  generateImageWithRunPodQwenImageEdit2511,
+  generateImageWithRunPodZImageTurbo,
+} from '../services/runpodImageService';
 import { getPreferredImageModel } from '../services/localSetupService';
 
 import logoGemini from '../assets/logos/logo_gemini_1772276093848.png';
@@ -187,8 +195,8 @@ type ImageModelId =
   | 'flux-2-klein-4b-local'
   | 'draw-things';
 
-const MODEL_OPTIONS: Array<{ id: ImageModelId; label: string; provider: string; icon?: string; goodFor?: string }> = [
-  { id: 'auto', label: 'Auto (best for the shot)', provider: 'Studio', goodFor: 'People → Nano Banana / GPT Image 2, creatures and stylised art → Krea 2, environments → Seedream 5 Pro, typography → Ideogram 4' },
+const ALL_MODEL_OPTIONS: Array<{ id: ImageModelId; label: string; provider: string; icon?: string; goodFor?: string }> = [
+  { id: 'auto', label: 'Auto (Z / Qwen Edit / GPT Image)', provider: 'Studio', goodFor: 'Uses RunPod Z Image Turbo for fast text-to-image, RunPod Qwen Image Edit 2511 when references are attached, and GPT Image 2 for high-end typography and photoreal detail' },
   { id: 'gemini-flash', label: 'Nano Banana 2 (fast)', provider: 'Gemini API', icon: logoNanabanana, goodFor: 'Speed, realism and detailed context adherence' },
   { id: 'gemini-pro', label: 'Gemini 3 Pro', provider: 'Gemini', icon: logoGemini, goodFor: 'Prompt adherence, complex reasoning and text layout' },
   { id: 'imagen', label: 'Imagen 4', provider: 'Gemini', icon: logoGemini, goodFor: 'Cinematic quality and highly stylized artistic renders' },
@@ -223,12 +231,12 @@ const MODEL_OPTIONS: Array<{ id: ImageModelId; label: string; provider: string; 
   { id: 'nano-banana-2-fal', label: 'Nano Banana 2 (FAL)', provider: 'FAL', icon: logoNanabanana, goodFor: 'Speed, photorealism, and accurate character generation' },
   { id: 'nano-banana-2-fal-edit', label: 'Nano Banana 2 Edit (FAL)', provider: 'FAL', icon: logoNanabanana, goodFor: 'Fast and photorealistic contextual image editing' },
   { id: 'firered', label: 'FireRed Edit', provider: 'Replicate', goodFor: 'Multi-reference contextual editing and continuity-preserving redraws' },
-  { id: 'qwen', label: 'Qwen Image 2512', provider: 'Replicate', icon: logoQwen, goodFor: 'Strong multilingual support and diverse aesthetic styles' },
+  { id: 'qwen', label: 'Qwen Image Edit 2511', provider: 'RunPod', icon: logoQwen, goodFor: 'Reference-driven image editing hosted on RunPod; requires at least one reference image' },
   { id: 'qwen-max-fal-t2i', label: 'Qwen Image Max (FAL)', provider: 'FAL', icon: logoQwen, goodFor: 'Maximum quality multilingual generation and nuances' },
   { id: 'qwen-max-fal-edit', label: 'Qwen Image Max Edit (FAL)', provider: 'FAL', icon: logoQwen, goodFor: 'High fidelity and detailed image editing workflows' },
   { id: 'qwen-21-fal', label: 'Qwen Image 2.1 (FAL)', provider: 'FAL', icon: logoQwen, goodFor: 'Compact Qwen with strong text and layouts, up to 2K, $0.02/MP' },
   { id: 'qwen-21-fal-edit', label: 'Qwen Image 2.1 Edit (FAL)', provider: 'FAL', icon: logoQwen, goodFor: 'Edits and combines up to 10 ordered reference images following the prompt' },
-  { id: 'gpt-image-2-fal', label: 'GPT Image 2 (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'High-end text rendering, prompt adherence, and detailed photoreal generation' },
+  { id: 'gpt-image-2-fal', label: 'GPT Image 2', provider: 'FAL', icon: logoOpenai, goodFor: 'High-end text rendering, prompt adherence, and detailed photoreal generation' },
   { id: 'gpt-image-2-fal-edit', label: 'GPT Image 2 Edit (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'Fine-grained multi-image edits with strong prompt adherence' },
   { id: 'gpt-image-26-flare-fal', label: 'GPT Image 2.6 Flare (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'OpenAI\'s newest default: plans the image before rendering, sharp typography, natural light, transparent backgrounds' },
   { id: 'gpt-image-26-flare-fal-edit', label: 'GPT Image 2.6 Flare Edit (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'Edits only what you ask, keeps subject, composition and background; up to 16 references with optional mask' },
@@ -240,7 +248,7 @@ const MODEL_OPTIONS: Array<{ id: ImageModelId; label: string; provider: string; 
   { id: 'gpt-image-25-sunburst-fal-edit', label: 'GPT Image 2.5 Sunburst Edit (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'Precise, detail-preserving edits with references and mask' },
   { id: 'gpt-image-1-5', label: 'GPT Image 1.5', provider: 'Replicate', icon: logoOpenai, goodFor: 'Versatile, highly detailed and creative artistic styles' },
   { id: 'z-image', label: 'Z-Image', provider: 'Replicate', goodFor: 'Extreme speed and general-purpose cost-effectiveness' },
-  { id: 'z-turbo', label: 'Z-Image Turbo', provider: 'Replicate', goodFor: 'Maximum speed lightweight generation' },
+  { id: 'z-turbo', label: 'Z Image Turbo', provider: 'RunPod / Tongyi-MAI', goodFor: 'Fast Tongyi-MAI text-to-image generation hosted on RunPod' },
   { id: 'z-turbo-img2img', label: 'Z-Image Turbo Img2Img', provider: 'Replicate', goodFor: 'Fast style transfer and image-to-image workflows' },
   { id: 'comfyui', label: 'ComfyUI (Local)', provider: 'Local', goodFor: 'Unlimited control and advanced node-based local workflows' },
   { id: 'flux-3-klein-local', label: 'FLUX.3 Klein (Local)', provider: 'Local', goodFor: 'Open-weights FLUX.3 on your GPU via ComfyUI: text-to-image and reference edits, no per-image cost' },
@@ -250,6 +258,15 @@ const MODEL_OPTIONS: Array<{ id: ImageModelId; label: string; provider: string; 
   { id: 'flux-2-klein-4b-local', label: 'FLUX.2 Klein 4B (Local)', provider: 'Local', goodFor: 'Small 4-step FLUX.2 for drafts and single-reference edits on 8 GB GPUs; Apache 2.0' },
   { id: 'draw-things', label: 'Draw Things (Local, Mac)', provider: 'Local', goodFor: 'Whatever model is loaded in Draw Things on Apple silicon; optional start image' },
 ];
+
+const AVAILABLE_IMAGE_MODEL_IDS = new Set<ImageModelId>([
+  'auto', 'z-turbo', 'qwen',
+  'gpt-image-2-fal', 'gpt-image-2-fal-edit',
+  'gpt-image-26-flare-fal', 'gpt-image-26-flare-fal-edit', 'gpt-image-26-sunburst-fal', 'gpt-image-26-sunburst-fal-edit',
+  'gpt-image-25-flare-fal', 'gpt-image-25-flare-fal-edit', 'gpt-image-25-sunburst-fal', 'gpt-image-25-sunburst-fal-edit',
+  'gemini-flash', 'gemini-pro', 'nano-banana-2-fal', 'nano-banana-2-fal-edit',
+]);
+const MODEL_OPTIONS = ALL_MODEL_OPTIONS.filter((option) => AVAILABLE_IMAGE_MODEL_IDS.has(option.id));
 
 const LOCAL_IMAGE_MODEL_IDS = new Set<ImageModelId>(['flux-3-klein-local', 'qwen-image-21-local', 'qwen-image-21-turbo-local', 'z-image-turbo-local', 'flux-2-klein-4b-local', 'draw-things']);
 
@@ -394,7 +411,7 @@ type ImageModelPricing = {
 };
 
 const IMAGE_MODEL_PRICING: Partial<Record<ImageModelId, ImageModelPricing>> = {
-  auto: { provider: 'fal', kind: 'image', model: 'bytedance/seedream/v5/pro/text-to-image' },
+  auto: { provider: 'runpod', kind: 'image', model: 'z-image-turbo' },
   'gemini-flash': { provider: 'gemini', kind: 'image', model: 'gemini-3.1-flash-image-preview' },
   'gemini-pro': { provider: 'gemini', kind: 'image', model: 'gemini-3-pro-image-preview' },
   imagen: { provider: 'gemini', kind: 'image', model: 'imagen-4.0-generate-001' },
@@ -429,7 +446,7 @@ const IMAGE_MODEL_PRICING: Partial<Record<ImageModelId, ImageModelPricing>> = {
   'nano-banana-2-fal': { provider: 'fal', kind: 'image', model: 'fal-ai/nano-banana-2' },
   'nano-banana-2-fal-edit': { provider: 'fal', kind: 'edit', model: 'fal-ai/nano-banana-2/edit' },
   firered: { provider: 'replicate', kind: 'edit', model: 'prunaai/firered-image-edit' },
-  qwen: { provider: 'replicate', kind: 'image', model: 'qwen/qwen-image-2512' },
+  qwen: { provider: 'runpod', kind: 'edit', model: 'qwen-image-edit-2511' },
   'qwen-max-fal-t2i': { provider: 'fal', kind: 'image', model: 'fal-ai/qwen-image-max/text-to-image' },
   'qwen-max-fal-edit': { provider: 'fal', kind: 'edit', model: 'fal-ai/qwen-image-max/edit' },
   'qwen-21-fal': { provider: 'fal', kind: 'image', model: 'fal-ai/qwen-image-2.1' },
@@ -446,7 +463,7 @@ const IMAGE_MODEL_PRICING: Partial<Record<ImageModelId, ImageModelPricing>> = {
   'gpt-image-25-sunburst-fal-edit': { provider: 'fal', kind: 'edit', model: 'openai/gpt-image-2.5/sunburst/edit' },
   'gpt-image-1-5': { provider: 'replicate', kind: 'image', model: 'openai/gpt-image-1.5' },
   'z-image': { provider: 'replicate', kind: 'image', model: 'prunaai/z-image' },
-  'z-turbo': { provider: 'replicate', kind: 'image', model: 'prunaai/z-image-turbo' },
+  'z-turbo': { provider: 'runpod', kind: 'image', model: 'z-image-turbo' },
   'z-turbo-img2img': { provider: 'replicate', kind: 'image', model: 'prunaai/z-image-turbo-img2img' },
 };
 
@@ -456,7 +473,7 @@ const SMART_ROUTER_GOAL_PRESETS = [
   'inexpensive variation',
 ] as const;
 
-const SMART_ROUTER_MODEL_CANDIDATES: SmartModelCandidate<ImageModelId>[] = [
+const ALL_SMART_ROUTER_MODEL_CANDIDATES: SmartModelCandidate<ImageModelId>[] = [
   {
     id: 'gpt-image-26-flare-fal',
     label: 'GPT Image 2.6 Flare (FAL)',
@@ -574,8 +591,8 @@ const SMART_ROUTER_MODEL_CANDIDATES: SmartModelCandidate<ImageModelId>[] = [
   },
   {
     id: 'qwen',
-    label: 'Qwen Image 2512',
-    provider: 'replicate',
+    label: 'Qwen Image Edit 2511',
+    provider: 'runpod',
     quality: 7.8,
     speed: 6.5,
     costEfficiency: 7.0,
@@ -611,8 +628,8 @@ const SMART_ROUTER_MODEL_CANDIDATES: SmartModelCandidate<ImageModelId>[] = [
   },
   {
     id: 'z-turbo',
-    label: 'Z-Image Turbo',
-    provider: 'replicate',
+    label: 'Z Image Turbo',
+    provider: 'runpod',
     quality: 5.7,
     speed: 10,
     costEfficiency: 10,
@@ -632,6 +649,7 @@ const SMART_ROUTER_MODEL_CANDIDATES: SmartModelCandidate<ImageModelId>[] = [
     recommendedImageSize: '1K',
   },
 ];
+const SMART_ROUTER_MODEL_CANDIDATES = ALL_SMART_ROUTER_MODEL_CANDIDATES.filter((candidate) => AVAILABLE_IMAGE_MODEL_IDS.has(candidate.id));
 const LORA_SUPPORTED_MODELS = new Set<ImageModelId>(['flux-pro', 'flux-2-klein', 'flux-2-turbo', 'z-image', 'z-turbo', 'z-turbo-img2img']);
 const PHOTOREALISM_PROMPT = `You are a VFX supervisor. Evaluate the photorealism of the image.
 Return a concise Markdown report with:
@@ -943,7 +961,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
   const [modelId, setModelId] = useState<ImageModelId>(() => {
     if (storedUiPrefs.modelId) return storedUiPrefs.modelId;
     const preferred = getPreferredImageModel();
-    return preferred && isImageModelId(preferred) ? preferred : 'gemini-pro';
+    return preferred && isImageModelId(preferred) ? preferred : 'z-turbo';
   });
   const [smartRouterGoal, setSmartRouterGoal] = useState('');
   const [appliedSmartRoute, setAppliedSmartRoute] = useState<SmartModelRoute<ImageModelId> | null>(null);
@@ -987,6 +1005,13 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
   const [photorealResult, setPhotorealResult] = useState('');
   const [photorealStatus, setPhotorealStatus] = useState<string | null>(null);
   const [isPhotorealChecking, setIsPhotorealChecking] = useState(false);
+  const comfyModelOptions = useComfyModelOptions('image');
+  const [comfyModalOpen, setComfyModalOpen] = useState(false);
+  const imageModelOptions = useMemo(() => [
+    ...MODEL_OPTIONS,
+    ...comfyModelOptions,
+    { id: 'comfyui-add', label: 'ComfyUI — Add workflow…', provider: 'ComfyUI', goodFor: 'Upload and review a ComfyUI workflow JSON' },
+  ], [comfyModelOptions]);
   const [comfyUrl, setComfyUrl] = useState('http://127.0.0.1:8188');
   const [comfyStatus, setComfyStatus] = useState<string | null>(null);
   const [comfyModels, setComfyModels] = useState<{ checkpoints: string[]; vae: string[]; loras: string[]; clips: string[] }>({
@@ -1150,6 +1175,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
     if (process.env.API_KEY || window.localStorage.getItem('gemini_api_key')) providers.push('gemini');
     if (window.localStorage.getItem('replicate_api_key')) providers.push('replicate');
     if (window.localStorage.getItem('fal_api_key')) providers.push('fal');
+    if (window.localStorage.getItem('runpod_api_key')) providers.push('runpod');
     if (window.localStorage.getItem('xai_api_key')) providers.push('xai');
     return providers.length > 0 ? providers : undefined;
   };
@@ -1649,12 +1675,20 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
     setMoodboard([]);
   };
 
-  const selectedModelOption = MODEL_OPTIONS.find((option) => option.id === modelId);
+  const selectedModelOption = imageModelOptions.find((option) => option.id === modelId);
   const selectedModelLabel = selectedModelOption?.label ?? modelId;
-  const editVariantId = findImageEditVariant(modelId, MODEL_REFERENCE_LIMITS) as ImageModelId | null;
-  const editVariantOption = editVariantId ? MODEL_OPTIONS.find((option) => option.id === editVariantId) : undefined;
+  const editVariantId = (
+    modelId === 'z-turbo' || modelId === 'gpt-image-2-fal'
+      ? 'qwen'
+      : findImageEditVariant(modelId, MODEL_REFERENCE_LIMITS)
+  ) as ImageModelId | null;
+  const editVariantOption = editVariantId ? imageModelOptions.find((option) => option.id === editVariantId) : undefined;
 
   const handleModelChange = (id: ImageModelId) => {
+    if ((id as string) === 'comfyui-add') {
+      setComfyModalOpen(true);
+      return;
+    }
     setModelId(id);
     setAppliedSmartRoute(null);
   };
@@ -2503,13 +2537,23 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
           : '16:9'
       ) as '21:9' | '16:9' | '9:16' | '1:1' | '4:3' | '3:4';
       const autoPick = modelId === 'auto'
-        ? pickImageModel({ prompt: finalPrompt, hasReferences: referenceImages.length > 0 }, MODEL_OPTIONS.map((option) => option.id).filter((id) => id !== 'auto' && id !== 'comfyui' && !LOCAL_IMAGE_MODEL_IDS.has(id)), 'seedream-v5-pro-fal')
+        ? pickImageModel({ prompt: finalPrompt, hasReferences: referenceImages.length > 0 }, MODEL_OPTIONS.map((option) => option.id).filter((id) => id !== 'auto' && id !== 'comfyui' && !LOCAL_IMAGE_MODEL_IDS.has(id) && (referenceImages.length > 0 || id !== 'qwen')), referenceImages.length > 0 ? 'qwen' : 'z-turbo')
         : null;
       const resolvedModelId: ImageModelId = autoPick ? autoPick.model : modelId;
-      if (autoPick) setStatus(`Auto picked ${MODEL_OPTIONS.find((option) => option.id === resolvedModelId)?.label || resolvedModelId}: ${autoPick.reason}`);
+      if (autoPick) setStatus(`Auto picked ${imageModelOptions.find((option) => option.id === resolvedModelId)?.label || resolvedModelId}: ${autoPick.reason}`);
       // Per-model shaping happens last, once the model is known (see PromptPreview under the prompt box).
       const shapedPrompt = adaptPromptForModel(resolvedModelId, finalPrompt, { kind: 'image', aspectRatio: effectiveAspectRatio, hasReferences: referenceImages.length > 0, negatives: negativePrompt.trim() ? [negativePrompt.trim()] : undefined });
-      switch (resolvedModelId) {
+      const comfyWorkflowId = parseComfyModelId(resolvedModelId);
+      if (comfyWorkflowId) {
+        const workflow = getComfyWorkflow(comfyWorkflowId);
+        if (!workflow) throw new Error('Saved ComfyUI workflow not found. Use "ComfyUI — Add workflow…" to re-import it.');
+        setStatus(`Running ComfyUI — ${workflow.name}…`);
+        item = await runSavedComfyWorkflow(workflow, shapedPrompt, {
+          negativePrompt,
+          referenceImages: referenceImages.map((ref) => ({ base64: ref.base64, mimeType: ref.mimeType })),
+          ...(typeof comfySeed === 'number' ? { seed: comfySeed } : {}),
+        });
+      } else switch (resolvedModelId) {
         case 'gemini-flash':
           if (fallbackGeminiFlashToReplicate) {
             setStatus('No Gemini key found. Using Nano Banana Pro via Replicate...');
@@ -2692,10 +2736,20 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
           }
           break;
         case 'nano-banana-2-fal':
-          item = await generateImageWithFalNanoBanana2(shapedPrompt, {
-            aspectRatio: falNanoAspectRatio,
-            resolution: imageSize,
-          });
+          if (referenceImages.length > 0) {
+            const edited = await editImageWithFalNanoBanana2(shapedPrompt, referenceImages, {
+              aspectRatio: falNanoAspectRatio,
+              resolution: imageSize,
+              numOutputs: 1,
+            });
+            if (!edited.length) throw new Error('Nano Banana 2 Edit (FAL) returned no images.');
+            item = edited[0];
+          } else {
+            item = await generateImageWithFalNanoBanana2(shapedPrompt, {
+              aspectRatio: falNanoAspectRatio,
+              resolution: imageSize,
+            });
+          }
           break;
         case 'nano-banana-2-fal-edit':
           if (referenceImages.length === 0) {
@@ -2720,7 +2774,13 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
           item = await editImageWithFireRed(shapedPrompt, referenceImages, { aspectRatio: fireRedAspectRatio });
           break;
         case 'qwen':
-          item = await generateImageWithQwenImage(shapedPrompt, effectiveAspectRatio as any, singleReference);
+          if (referenceImages.length === 0) {
+            throw new Error('RunPod Qwen Image Edit 2511 requires at least one reference image. Attach a reference or choose Z Image Turbo / GPT Image 2.');
+          }
+          item = await generateImageWithRunPodQwenImageEdit2511(shapedPrompt, referenceImages.slice(0, 4), {
+            aspectRatio: effectiveAspectRatio,
+            outputFormat: 'png',
+          });
           break;
         case 'qwen-max-fal-t2i':
           item = await generateImageWithFalQwenImageMax(shapedPrompt, { aspectRatio: qwenMaxAspectRatio });
@@ -2755,12 +2815,23 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
           }))[0];
           break;
         case 'gpt-image-2-fal':
-          item = await generateImageWithFalGptImage2(shapedPrompt, {
-            aspectRatio: qwenMaxAspectRatio,
-            numOutputs: 1,
-            quality: 'high',
-            outputFormat: 'png',
-          });
+          if (referenceImages.length > 0) {
+            const edited = await editImageWithFalGptImage2(shapedPrompt, referenceImages.slice(0, 8), {
+              aspectRatio: qwenMaxAspectRatio,
+              numOutputs: 1,
+              quality: 'high',
+              outputFormat: 'png',
+            });
+            if (!edited.length) throw new Error('GPT Image 2 Edit (FAL) returned no images.');
+            item = edited[0];
+          } else {
+            item = await generateImageWithFalGptImage2(shapedPrompt, {
+              aspectRatio: qwenMaxAspectRatio,
+              numOutputs: 1,
+              quality: 'high',
+              outputFormat: 'png',
+            });
+          }
           break;
         case 'gpt-image-2-fal-edit':
           if (referenceImages.length === 0) {
@@ -2826,7 +2897,12 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
           item = await generateImageWithZImage(shapedPrompt, effectiveAspectRatio as any, loraOptions);
           break;
         case 'z-turbo':
-          item = await generateImageWithZTurbo(shapedPrompt, effectiveAspectRatio as any, loraOptions);
+          item = referenceImages.length > 0
+            ? await generateImageWithRunPodQwenImageEdit2511(shapedPrompt, referenceImages.slice(0, 4), {
+                aspectRatio: effectiveAspectRatio,
+                outputFormat: 'png',
+              })
+            : await generateImageWithRunPodZImageTurbo(shapedPrompt, { aspectRatio: effectiveAspectRatio });
           break;
         case 'z-turbo-img2img':
           if (!singleReference) {
@@ -2997,7 +3073,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
         default:
           throw new Error('Unsupported model selection.');
       }
-      const modelLabel = MODEL_OPTIONS.find((option) => option.id === modelId)?.label;
+      const modelLabel = imageModelOptions.find((option) => option.id === modelId)?.label;
       const itemWithMeta = { ...item, generatedBy: modelLabel, prompt: shapedPrompt };
       onAddGeneratedMedia(itemWithMeta);
       setGenerated((prev) => [itemWithMeta, ...prev].slice(0, 12));
@@ -3227,7 +3303,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
       prompt: { value: prompt, set: setPrompt, type: str },
       negativePrompt: { value: negativePrompt, set: setNegativePrompt, type: str },
       customStyle: { value: customStyle, set: setCustomStyle, type: str },
-      modelId: { value: modelId, set: setModelId, type: str, options: MODEL_OPTIONS.map((option) => option.id) },
+      modelId: { value: modelId, set: setModelId, type: str, options: imageModelOptions.map((option) => option.id) },
       aspectRatio: { value: aspectRatio, set: setAspectRatio, type: str, options: ASPECT_RATIOS },
       imageSize: { value: imageSize, set: setImageSize, type: str, options: IMAGE_SIZES },
       selectedStyleId: { value: selectedStyleId, set: setSelectedStyleId, type: str },
@@ -3313,7 +3389,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
       comfy: { status: comfyStatus, launchStatus: comfyLaunchStatus, health: comfyHealth, healthStatus: comfyHealthStatus, models: comfyModels, presets: comfyPresets.map(({ id, name }) => ({ id, name })), favorites: comfyFavorites, logLines: comfyLogLines.slice(-50), workflowError: comfyWorkflowError },
       library: filteredLibraryAssets.slice(0, 40).map(({ id, name, url, projectName, prompt: assetPrompt }) => ({ id, name, url, projectName, prompt: assetPrompt })),
       catalogs: {
-        models: MODEL_OPTIONS.map(({ id, label, provider, goodFor }) => ({ id, label, provider, goodFor, aspectRatios: MODEL_ASPECT_RATIOS[id] ?? ASPECT_RATIOS, referenceLimit: MODEL_REFERENCE_LIMITS[id] ?? 0, pricing: IMAGE_MODEL_PRICING[id] ?? null })),
+        models: imageModelOptions.map(({ id, label, provider, goodFor }) => ({ id, label, provider, goodFor, aspectRatios: MODEL_ASPECT_RATIOS[id as ImageModelId] ?? ASPECT_RATIOS, referenceLimit: MODEL_REFERENCE_LIMITS[id as ImageModelId] ?? 0, pricing: IMAGE_MODEL_PRICING[id as ImageModelId] ?? null })),
         styles: STYLE_PRESETS.map(({ id, label }) => ({ id, label })),
         shotTypes: SHOT_TYPE_PRESETS.map(({ id, label }) => ({ id, label })),
         lighting: LIGHTING_PRESETS.map(({ id, label }) => ({ id, label })),
@@ -3533,13 +3609,16 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                           )}
                         </div>
                         <ImageModelPicker
-                          options={MODEL_OPTIONS}
+                          options={imageModelOptions}
                           value={modelId}
                           onChange={handleModelChange}
                           referenceLimits={MODEL_REFERENCE_LIMITS}
                           referenceCount={contextReferences.length}
                           priceHint={modelPriceHint}
                         />
+                        <button type="button" className="app-button app-secondary text-[11px] mt-1" onClick={() => setComfyModalOpen(true)}>
+                          Manage ComfyUI workflows…
+                        </button>
                         {selectedModelOption?.goodFor && (
                           <p className="text-[11px] leading-snug text-gray-500" data-automation-id="image-gen.model-description">{selectedModelOption.goodFor}</p>
                         )}
@@ -5435,6 +5514,14 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
           )}
         </div>
       </div>
+      <WorkflowGraphModal
+        open={comfyModalOpen}
+        onClose={() => setComfyModalOpen(false)}
+        onSaved={(workflow) => {
+          setComfyModalOpen(false);
+          setModelId(`comfyui:${workflow.id}` as ImageModelId);
+        }}
+      />
     </div>
   );
 };
