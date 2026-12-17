@@ -1,10 +1,11 @@
 const crypto = require('crypto');
 
-const ALLOWED_PROVIDERS = ['gemini', 'replicate', 'xai', 'fal', 'ltx', 'elevenlabs', 'worldlabs'];
+const ALLOWED_PROVIDERS = ['gemini', 'replicate', 'openai', 'xai', 'fal', 'ltx', 'elevenlabs', 'worldlabs'];
 
 const PROVIDER_HOSTS = {
   gemini: ['generativelanguage.googleapis.com'],
   replicate: ['api.replicate.com', 'replicate.com', 'replicate.delivery'],
+  openai: ['api.openai.com'],
   xai: ['api.x.ai'],
   fal: ['fal.run', 'queue.fal.run'],
   ltx: ['api.ltx.video'],
@@ -92,7 +93,7 @@ const applyProviderAuthHeaders = (provider, key, headers = {}) => {
     next['x-goog-api-key'] = key;
   } else if (normalized === 'replicate') {
     next.Authorization = `Bearer ${key}`;
-  } else if (normalized === 'xai') {
+  } else if (normalized === 'xai' || normalized === 'openai') {
     next.Authorization = `Bearer ${key}`;
   } else if (normalized === 'fal') {
     next.Authorization = `Key ${key}`;

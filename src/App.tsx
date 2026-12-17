@@ -188,9 +188,11 @@ import {
     generateVideoWithKling26,
     generateVideoWithKlingMotionControl
 } from './services/replicateService';
+import { OPENAI_GPT_IMAGE_26_PRICES, openAiGptImageUsageModel, type OpenAiGptImage26Quality } from './services/openAiImageService';
 import { registerMediaFile } from './services/mediaSourceService';
 import { inferImportedMediaType, prepareDesktopVideoForEditing, prepareLocalVideoUrlForEditing, shouldCreateDesktopVideoProxy } from './services/videoIngestService';
 import { getVideoDuration, generateWaveformData, fileToBase64, getBase64FromUrl } from './utils/helpers';
+import { getAutosaveDelayMs } from './utils/autosaveScheduling';
 import { LOOK_PRESETS, normalizeFilters } from './utils/colorGrading';
 import { normalizeDesignState } from './utils/designCanvas';
 import { getClipEffectLayers, normalizeEffectLayer, syncClipEffectsLegacyField } from './utils/effects';
@@ -261,6 +263,7 @@ type ProjectHubPhase =
     | 'director'
     | 'lookdev'
     | 'concept'
+    | 'feed'
     | 'scene_wall'
     | 'storyboard'
     | 'filming'
@@ -275,6 +278,7 @@ const PROJECT_HUB_PHASES: ProjectHubPhase[] = [
     'director',
     'lookdev',
     'concept',
+    'feed',
     'scene_wall',
     'storyboard',
     'filming',
@@ -517,16 +521,22 @@ const DEFAULT_MODEL_RATES: CostRate[] = [
     // Qwen Image 2.1 bills $0.02 per output megapixel, rounded up (Oct 2026); usage records one unit per billed MP.
     { id: 'fal-qwen-21-t2i', provider: 'fal', model: 'fal-ai/qwen-image-2.1', kind: 'image', unitCost: withMargin(0.02), unitLabel: 'image', label: 'FAL Qwen Image 2.1 T2I ($0.02/MP)' },
     { id: 'fal-qwen-21-edit', provider: 'fal', model: 'fal-ai/qwen-image-2.1/edit', kind: 'edit', unitCost: withMargin(0.02), unitLabel: 'request', label: 'FAL Qwen Image 2.1 Edit ($0.02/MP)' },
-    { id: 'fal-gpt-image-2', provider: 'fal', model: 'openai/gpt-image-2', kind: 'image', unitCost: withMargin(0.15), unitLabel: 'image', label: 'FAL GPT Image 2 T2I' },
-    { id: 'fal-gpt-image-26-flare', provider: 'fal', model: 'openai/gpt-image-2.6/flare/text-to-image', kind: 'image', unitCost: withMargin(0.08), unitLabel: 'image', label: 'FAL GPT Image 2.6 Flare T2I' },
-    { id: 'fal-gpt-image-26-flare-edit', provider: 'fal', model: 'openai/gpt-image-2.6/flare/edit', kind: 'edit', unitCost: withMargin(0.08), unitLabel: 'request', label: 'FAL GPT Image 2.6 Flare Edit' },
-    { id: 'fal-gpt-image-26-sunburst', provider: 'fal', model: 'openai/gpt-image-2.6/sunburst/text-to-image', kind: 'image', unitCost: withMargin(0.15), unitLabel: 'image', label: 'FAL GPT Image 2.6 Sunburst T2I' },
-    { id: 'fal-gpt-image-26-sunburst-edit', provider: 'fal', model: 'openai/gpt-image-2.6/sunburst/edit', kind: 'edit', unitCost: withMargin(0.15), unitLabel: 'request', label: 'FAL GPT Image 2.6 Sunburst Edit' },
-    { id: 'fal-gpt-image-25-flare', provider: 'fal', model: 'openai/gpt-image-2.5/flare/text-to-image', kind: 'image', unitCost: withMargin(0.08), unitLabel: 'image', label: 'FAL GPT Image 2.5 Flare T2I' },
-    { id: 'fal-gpt-image-25-flare-edit', provider: 'fal', model: 'openai/gpt-image-2.5/flare/edit', kind: 'edit', unitCost: withMargin(0.08), unitLabel: 'request', label: 'FAL GPT Image 2.5 Flare Edit' },
-    { id: 'fal-gpt-image-25-sunburst', provider: 'fal', model: 'openai/gpt-image-2.5/sunburst/text-to-image', kind: 'image', unitCost: withMargin(0.15), unitLabel: 'image', label: 'FAL GPT Image 2.5 Sunburst T2I' },
-    { id: 'fal-gpt-image-25-sunburst-edit', provider: 'fal', model: 'openai/gpt-image-2.5/sunburst/edit', kind: 'edit', unitCost: withMargin(0.15), unitLabel: 'request', label: 'FAL GPT Image 2.5 Sunburst Edit' },
-    { id: 'fal-gpt-image-2-edit', provider: 'fal', model: 'openai/gpt-image-2/edit', kind: 'edit', unitCost: withMargin(0.15), unitLabel: 'request', label: 'FAL GPT Image 2 Edit' },
+    { id: 'openai-gpt-image-2', provider: 'openai', model: 'gpt-image-2', kind: 'image', unitCost: withMargin(0.15), unitLabel: 'image', label: 'OpenAI GPT Image 2 T2I' },
+    { id: 'openai-gpt-image-2-edit', provider: 'openai', model: 'gpt-image-2', kind: 'edit', unitCost: withMargin(0.15), unitLabel: 'image', label: 'OpenAI GPT Image 2 Edit' },
+    ...(Object.entries(OPENAI_GPT_IMAGE_26_PRICES) as Array<[OpenAiGptImage26Quality, number]>).flatMap(([quality, unitCost]) =>
+        (['flare', 'sunburst'] as const).flatMap((variant) => {
+            const model = openAiGptImageUsageModel('2.6', variant, quality);
+            const label = `OpenAI GPT Image 2.6 ${variant} · ${quality}`;
+            return [
+                { id: `openai-gpt-image-26-${variant}-${quality}`, provider: 'openai' as const, model, kind: 'image' as const, unitCost: withMargin(unitCost), unitLabel: 'image' as const, label: `${label} T2I` },
+                { id: `openai-gpt-image-26-${variant}-edit-${quality}`, provider: 'openai' as const, model, kind: 'edit' as const, unitCost: withMargin(unitCost), unitLabel: 'image' as const, label: `${label} Edit` },
+            ];
+        }),
+    ),
+    { id: 'openai-gpt-image-25-flare', provider: 'openai', model: 'gpt-image-2.5-flare', kind: 'image', unitCost: withMargin(0.08), unitLabel: 'image', label: 'OpenAI GPT Image 2.5 Flare T2I' },
+    { id: 'openai-gpt-image-25-flare-edit', provider: 'openai', model: 'gpt-image-2.5-flare', kind: 'edit', unitCost: withMargin(0.08), unitLabel: 'image', label: 'OpenAI GPT Image 2.5 Flare Edit' },
+    { id: 'openai-gpt-image-25-sunburst', provider: 'openai', model: 'gpt-image-2.5-sunburst', kind: 'image', unitCost: withMargin(0.15), unitLabel: 'image', label: 'OpenAI GPT Image 2.5 Sunburst T2I' },
+    { id: 'openai-gpt-image-25-sunburst-edit', provider: 'openai', model: 'gpt-image-2.5-sunburst', kind: 'edit', unitCost: withMargin(0.15), unitLabel: 'image', label: 'OpenAI GPT Image 2.5 Sunburst Edit' },
     { id: 'fal-nano-banana-2-t2i', provider: 'fal', model: 'fal-ai/nano-banana-2', kind: 'image', unitCost: withMargin(0.08), unitLabel: 'image', label: 'FAL Nano Banana 2 T2I' },
     // Nano Banana 2.1 is billed per token; these are fal's 2K reference prices (Oct 2026).
     { id: 'fal-nano-banana-21-t2i', provider: 'fal', model: 'google/nano-banana-2.1', kind: 'image', unitCost: withMargin(0.059), unitLabel: 'image', label: 'FAL Nano Banana 2.1 T2I' },
@@ -891,6 +901,7 @@ const hasAnyLocalApiKey = () => {
     return Boolean(
         localStorage.getItem('gemini_api_key') ||
         localStorage.getItem('replicate_api_key') ||
+        localStorage.getItem('openai_api_key') ||
         localStorage.getItem('elevenlabs_api_key') ||
         localStorage.getItem('fal_api_key') ||
         localStorage.getItem('runpod_api_key') ||
@@ -3620,9 +3631,15 @@ function App() {
         if (autosaveTimerRef.current) {
             window.clearTimeout(autosaveTimerRef.current);
         }
+        const delayMs = getAutosaveDelayMs(
+            autosaveSettings.debounceMs,
+            autosaveSettings.minIntervalMs,
+            lastAutoSaveRef.current,
+        );
         autosaveTimerRef.current = window.setTimeout(() => {
-            runAutoSave();
-        }, autosaveSettings.debounceMs);
+            autosaveTimerRef.current = null;
+            void runAutoSave();
+        }, delayMs);
     }, [projectPath, isProjectSaving, isProjectLoading, isAutoSaving, runAutoSave, autosaveSettings]);
 
     useEffect(() => {
@@ -6478,6 +6495,7 @@ function App() {
     const apiProviderLinks = {
         gemini: 'https://aistudio.google.com/app/apikey',
         replicate: 'https://replicate.com/account/api-tokens',
+        openai: 'https://platform.openai.com/api-keys',
         fal: 'https://fal.ai/dashboard/api-keys',
         runpod: 'https://www.runpod.io/console/user/settings',
         ltx: 'https://console.ltx.video',
@@ -7423,6 +7441,7 @@ function App() {
             const status = {
                 gemini: Boolean(localStorage.getItem('gemini_api_key')),
                 replicate: Boolean(localStorage.getItem('replicate_api_key')),
+                openai: Boolean(localStorage.getItem('openai_api_key')),
                 fal: Boolean(localStorage.getItem('fal_api_key')),
                 runpod: Boolean(localStorage.getItem('runpod_api_key')),
                 ltx: Boolean(localStorage.getItem('ltx_api_key')),
@@ -7454,6 +7473,7 @@ function App() {
                 keys: {
                     gemini: Boolean(localStorage.getItem('gemini_api_key')),
                     replicate: Boolean(localStorage.getItem('replicate_api_key')),
+                    openai: Boolean(localStorage.getItem('openai_api_key')),
                     fal: Boolean(localStorage.getItem('fal_api_key')),
                     runpod: Boolean(localStorage.getItem('runpod_api_key')),
                     ltx: Boolean(localStorage.getItem('ltx_api_key')),

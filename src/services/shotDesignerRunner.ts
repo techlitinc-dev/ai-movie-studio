@@ -26,10 +26,9 @@ import { resolveBeatPresetPrompts } from './beatPresetResolver';
 import { settingKey } from './comfyWorkflow';
 import { getComfyWorkflow, parseComfyModelId } from './comfyWorkflowStore';
 import { runSavedComfyWorkflow, type ReferenceImageInput } from './comfyWorkflowRunner';
+import { editImageWithOpenAiGptImage2, generateImageWithOpenAiGptImage2 } from './openAiImageService';
 import {
-  editImageWithFalGptImage2,
   editImageWithFalNanoBanana2,
-  generateImageWithFalGptImage2,
   generateImageWithFalNanoBanana2,
   generateVideoWithFalKlingO3,
   generateVideoWithFalKlingV3Image,
@@ -129,11 +128,11 @@ const runImageModel = async (
   if (modelId === 'gpt-image-2') {
     const quality = opts?.quality || 'high';
     if (refs.length > 0) {
-      const edited = await editImageWithFalGptImage2(prompt, refs, { aspectRatio: aspectRatio as '16:9' | '9:16' | '1:1' | '4:3' | '3:4', numOutputs: 1, quality, outputFormat: 'png' });
+      const edited = await editImageWithOpenAiGptImage2(prompt, refs, { aspectRatio: aspectRatio as '16:9' | '9:16' | '1:1' | '4:3' | '3:4', numOutputs: 1, quality, outputFormat: 'png' });
       if (!edited[0]) throw new Error('GPT Image 2 Edit returned no image.');
       return edited[0];
     }
-    return generateImageWithFalGptImage2(prompt, { aspectRatio: aspectRatio as '16:9' | '9:16' | '1:1' | '4:3' | '3:4', numOutputs: 1, quality, outputFormat: 'png' });
+    return generateImageWithOpenAiGptImage2(prompt, { aspectRatio: aspectRatio as '16:9' | '9:16' | '1:1' | '4:3' | '3:4', numOutputs: 1, quality, outputFormat: 'png' });
   }
   const resolution = opts?.imageSize || '2K';
   if (refs.length > 0) {

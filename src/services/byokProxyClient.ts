@@ -1,6 +1,6 @@
-import { getSupabase } from '../lib/supabase';
+import { getSupabase } from '../lib/supabase.ts';
 
-export type ByokProvider = 'gemini' | 'replicate' | 'xai' | 'fal' | 'ltx' | 'elevenlabs' | 'worldlabs';
+export type ByokProvider = 'gemini' | 'replicate' | 'openai' | 'xai' | 'fal' | 'ltx' | 'elevenlabs' | 'worldlabs';
 
 type ProxyUsage = {
   kind: string;
@@ -39,6 +39,7 @@ const TEAM_STORAGE_KEYS = ['bw_active_team_id', 'bw_portal_team_id'];
 const PROVIDER_KEY_STORAGE: Record<ByokProvider, string> = {
   gemini: 'gemini_api_key',
   replicate: 'replicate_api_key',
+  openai: 'openai_api_key',
   xai: 'xai_api_key',
   fal: 'fal_api_key',
   ltx: 'ltx_api_key',

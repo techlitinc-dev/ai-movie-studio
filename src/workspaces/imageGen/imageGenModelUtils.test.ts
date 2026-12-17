@@ -66,7 +66,7 @@ test('model search and grouping', () => {
     { id: 'gemini-pro', label: 'Gemini 3 Pro', provider: 'Gemini' },
     { id: 'flux-3-fal', label: 'FLUX.3 (FAL)', provider: 'FAL' },
     { id: 'flux-3-klein-local', label: 'FLUX.3 Klein (Local)', provider: 'Local' },
-    { id: 'gpt-image-2-fal', label: 'GPT Image 2 (FAL)', provider: 'FAL' },
+    { id: 'gpt-image-2-fal', label: 'GPT Image 2 (OpenAI)', provider: 'OpenAI' },
   ];
   assert.ok(matchesImageModelQuery(options[1], 'seedream 5.5'));
   assert.ok(matchesImageModelQuery(options[2], 'seed edit'));

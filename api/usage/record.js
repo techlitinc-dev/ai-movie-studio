@@ -162,6 +162,14 @@ const MODEL_PROVIDER_RATES = {
   'replicate:sczhou/rife:video': { unitCost: 0.04 },
 };
 
+for (const variant of ['flare', 'sunburst']) {
+  for (const [quality, unitCost] of Object.entries({ medium: 0.043, high: 0.053, xhigh: 0.094, max: 0.211 })) {
+    for (const kind of ['image', 'edit']) {
+      MODEL_PROVIDER_RATES[`openai:gpt-image-2.6-${variant}:${quality}:${kind}`] = { unitCost };
+    }
+  }
+}
+
 const KIND_PROVIDER_RATES = {
   image: 0.04,
   edit: 0.03,

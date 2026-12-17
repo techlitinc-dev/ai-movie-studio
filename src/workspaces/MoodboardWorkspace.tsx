@@ -11,6 +11,7 @@ import {
 } from '../data/moodboardTypes';
 import { extractFramesFromVideoUrl, isLikelyVideoUrl, resolveImageFromWebUrl, searchWikimediaCommonsImages } from '../services/moodboardResearchService';
 import { UploadIcon, TrashIcon, AddIcon, SearchIcon, ImageIcon, TextIcon, GridIcon, XIcon } from '../components/icons';
+import { fileToBase64 } from '../utils/helpers';
 
 /**
  * Moodboard — an infinite canvas in the spirit of PureRef and Miro.
@@ -266,30 +267,44 @@ const MoodboardWorkspace: React.FC<MoodboardWorkspaceProps> = ({ storyBible, set
     }, [updateBoard, selectedCategoryId]);
 
     const addImagesFromFiles = useCallback(async (files: FileList | File[], world?: { x: number; y: number }) => {
-        const imageFiles = Array.from(files).filter((file) => file.type.startsWith('image/'));
-        if (imageFiles.length === 0) return;
+        const imageFiles = Array.from(files).filter((file) => file.type.startsWith('image/') || /\.(avif|bmp|gif|jpe?g|png|svg|webp)$/i.test(file.name));
+        if (imageFiles.length === 0) {
+            setStatus('Choose PNG, JPEG, WebP, GIF, AVIF, BMP, or SVG images.');
+            return;
+        }
+        setStatus(`Reading ${imageFiles.length} image${imageFiles.length === 1 ? '' : 's'}…`);
         const now = new Date().toISOString();
         const created: MoodboardItem[] = [];
+        let failed = 0;
         let cursorX = world?.x ?? clientToWorld((stageRef.current?.getBoundingClientRect().left || 0) + 120, (stageRef.current?.getBoundingClientRect().top || 0) + 120).x;
         const cursorY = world?.y ?? clientToWorld((stageRef.current?.getBoundingClientRect().left || 0) + 120, (stageRef.current?.getBoundingClientRect().top || 0) + 120).y;
-        for (const [index, file] of imageFiles.entries()) {
-            const url = URL.createObjectURL(file);
-            const natural = await loadImageSize(url);
-            const size = fitImageSize(natural.width, natural.height);
-            created.push({
-                id: buildId('mood'),
-                kind: 'image',
-                url,
-                label: file.name.replace(/\.[^/.]+$/, ''),
-                categoryId: selectedCategoryId,
-                createdAt: now,
-                sourceType: 'upload',
-                layout: { x: cursorX, y: cursorY, ...size, zIndex: maxZ + index + 1 },
-            });
-            cursorX += size.width + 24;
+        for (const file of imageFiles) {
+            try {
+                const base64 = await fileToBase64(file);
+                const url = `data:${file.type || 'image/png'};base64,${base64}`;
+                const natural = await loadImageSize(url);
+                const size = fitImageSize(natural.width, natural.height);
+                created.push({
+                    id: buildId('mood'),
+                    kind: 'image',
+                    url,
+                    label: file.name.replace(/\.[^/.]+$/, ''),
+                    categoryId: selectedCategoryId,
+                    createdAt: now,
+                    sourceType: 'upload',
+                    layout: { x: cursorX, y: cursorY, ...size, zIndex: maxZ + created.length + 1 },
+                });
+                cursorX += size.width + 24;
+            } catch {
+                failed += 1;
+            }
         }
         addItems(created);
-        setStatus(`${created.length} image${created.length === 1 ? '' : 's'} added.`);
+        if (created.length === 0) {
+            setStatus('The selected images could not be read. Try exporting them as PNG or JPEG.');
+            return;
+        }
+        setStatus(`${created.length} image${created.length === 1 ? '' : 's'} added${failed ? ` · ${failed} could not be read` : ''}.`);
     }, [addItems, clientToWorld, maxZ, selectedCategoryId]);
 
     const addImageFromUrl = useCallback(async (url: string, world: { x: number; y: number }) => {

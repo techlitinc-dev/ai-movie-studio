@@ -593,32 +593,37 @@ export const generateTextWithGemini3ProReplicate = async (
         ? [MODELS.GEMINI_2_5_FLASH_TEXT, MODELS.GEMINI_3_1_PRO_TEXT, MODELS.GEMINI_2_5_PRO_TEXT, MODELS.GEMINI_3_PRO_IMAGE]
         : [MODELS.GEMINI_3_1_PRO_TEXT, MODELS.GEMINI_2_5_PRO_TEXT, MODELS.GEMINI_3_PRO_IMAGE, MODELS.GEMINI_2_5_FLASH_TEXT];
     const systemPrompt = opts?.systemPrompt?.trim();
+    const generationSettings = {
+        ...(opts?.temperature !== undefined ? { temperature: opts.temperature } : {}),
+        ...(opts?.maxTokens ? { max_tokens: opts.maxTokens } : {}),
+    };
     const payloads: Array<Record<string, any>> = [];
 
     if (systemPrompt) {
-        payloads.push({ prompt, system: systemPrompt });
-        payloads.push({ prompt, system_prompt: systemPrompt });
-        payloads.push({ input: prompt, system_prompt: systemPrompt });
+        payloads.push({ prompt, system: systemPrompt, ...generationSettings });
+        payloads.push({ prompt, system_prompt: systemPrompt, ...generationSettings });
+        payloads.push({ input: prompt, system_prompt: systemPrompt, ...generationSettings });
         payloads.push({
             contents: [
                 { role: 'system', parts: [{ text: systemPrompt }] },
                 { role: 'user', parts: [{ text: prompt }] }
             ],
+            ...generationSettings,
         });
         payloads.push({
             messages: [
                 { role: 'system', content: systemPrompt },
                 { role: 'user', content: prompt }
             ],
+            ...generationSettings,
         });
     }
 
-    payloads.push({ prompt });
-    payloads.push({ input: prompt });
-    payloads.push({ text: prompt });
-    payloads.push({ contents: [{ role: 'user', parts: [{ text: prompt }] }] });
-    payloads.push({ messages: [{ role: 'user', content: prompt }] });
-    payloads.push({ prompt, temperature: opts?.temperature, max_tokens: opts?.maxTokens });
+    payloads.push({ prompt, ...generationSettings });
+    payloads.push({ input: prompt, ...generationSettings });
+    payloads.push({ text: prompt, ...generationSettings });
+    payloads.push({ contents: [{ role: 'user', parts: [{ text: prompt }] }], ...generationSettings });
+    payloads.push({ messages: [{ role: 'user', content: prompt }], ...generationSettings });
 
     let lastError: any;
     for (const model of textModelCandidates) {

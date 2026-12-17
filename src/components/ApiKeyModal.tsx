@@ -16,6 +16,7 @@ import { SANDAI_API_KEY_STORAGE_KEY, WAVESPEED_API_KEY_STORAGE_KEY } from '../se
 import { BYTEPLUS_API_KEY_STORAGE_KEY, getByteDanceProviderPreference, setByteDanceProviderPreference, type ByteDanceProviderPreference } from '../services/byteplusService';
 import { HIGGSFIELD_API_KEY_STORAGE_KEY, getVideoProviderPreference, setVideoProviderPreference, type VideoProviderPreference } from '../services/higgsfieldService';
 import { RUNPOD_API_KEY_STORAGE_KEY } from '../services/runpodImageService';
+import { OPENAI_API_KEY_STORAGE_KEY } from '../services/openAiImageService';
 
 type AutosaveSettings = {
     enabled: boolean;
@@ -57,6 +58,8 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
     const [googleKey, setGoogleKey] = useState('');
     const [googleProvider, setGoogleProvider] = useState<GoogleModelProvider>('gemini');
     const [replicateKey, setReplicateKey] = useState('');
+    const [openAiKey, setOpenAiKey] = useState('');
+    const [openAiSaved, setOpenAiSaved] = useState(false);
     const [xaiKey, setXaiKey] = useState('');
     const [elevenLabsKey, setElevenLabsKey] = useState('');
     const [sonautoKey, setSonautoKey] = useState('');
@@ -105,6 +108,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
     useEffect(() => {
         const storedGoogle = localStorage.getItem('gemini_api_key');
         const storedReplicate = localStorage.getItem('replicate_api_key');
+        const storedOpenAi = localStorage.getItem(OPENAI_API_KEY_STORAGE_KEY);
         const storedXai = localStorage.getItem('xai_api_key');
         const storedElevenLabs = localStorage.getItem('elevenlabs_api_key');
         const storedSonauto = localStorage.getItem('sonauto_api_key');
@@ -126,6 +130,10 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
         if (storedReplicate) {
             setReplicateKey(storedReplicate);
             setReplicateSaved(true);
+        }
+        if (storedOpenAi) {
+            setOpenAiKey(storedOpenAi);
+            setOpenAiSaved(true);
         }
         if (storedXai) {
             setXaiKey(storedXai);
@@ -277,7 +285,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
         setCloudError('');
 
         const hasCloudConfig = dropboxClientId.trim() || googleDriveClientId.trim();
-        if (!googleKey.trim() && !replicateKey.trim() && !xaiKey.trim() && !elevenLabsKey.trim() && !sonautoKey.trim() && !soniloKey.trim() && !falKey.trim() && !runpodKey.trim() && !ltxKey.trim() && !runwayKey.trim() && !worldLabsKey.trim() && !braveSearchKey.trim() && !unsplashKey.trim() && !hasCloudConfig) {
+        if (!googleKey.trim() && !replicateKey.trim() && !openAiKey.trim() && !xaiKey.trim() && !elevenLabsKey.trim() && !sonautoKey.trim() && !soniloKey.trim() && !falKey.trim() && !runpodKey.trim() && !ltxKey.trim() && !runwayKey.trim() && !worldLabsKey.trim() && !braveSearchKey.trim() && !unsplashKey.trim() && !hasCloudConfig) {
             setError("Please enter at least one API Key to continue.");
             return;
         }
@@ -294,6 +302,14 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
             localStorage.setItem('replicate_api_key', replicateKey.trim());
         } else {
             localStorage.removeItem('replicate_api_key');
+        }
+
+        if (openAiKey.trim()) {
+            localStorage.setItem(OPENAI_API_KEY_STORAGE_KEY, openAiKey.trim());
+            setOpenAiSaved(true);
+        } else {
+            localStorage.removeItem(OPENAI_API_KEY_STORAGE_KEY);
+            setOpenAiSaved(false);
         }
 
         if (xaiKey.trim()) {
@@ -463,7 +479,8 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
     };
     const providers: ProviderRow[] = [
         { id: 'google', label: 'Google Gemini', value: googleKey, setValue: setGoogleKey, saved: googleSaved, setSaved: setGoogleSaved, placeholder: 'AIzaSy…', usedFor: 'Script, Imagen, TTS and the AI Writer.', href: 'https://aistudio.google.com/app/apikey', hrefLabel: 'aistudio.google.com', essential: true },
-        { id: 'fal', label: 'fal.ai', value: falKey, setValue: setFalKey, saved: falSaved, setSaved: setFalSaved, placeholder: 'fal_…', usedFor: 'GPT Image 2.', href: 'https://fal.ai/dashboard/api-keys', hrefLabel: 'fal.ai', essential: true },
+        { id: 'fal', label: 'fal.ai', value: falKey, setValue: setFalKey, saved: falSaved, setSaved: setFalSaved, placeholder: 'fal_…', usedFor: 'Kling, Seedance, Wan and other hosted models.', href: 'https://fal.ai/dashboard/api-keys', hrefLabel: 'fal.ai', essential: true },
+        { id: 'openai', label: 'OpenAI', value: openAiKey, setValue: setOpenAiKey, saved: openAiSaved, setSaved: setOpenAiSaved, placeholder: 'sk-…', usedFor: 'GPT Image 2.6 Flare and Sunburst through the direct OpenAI Images API.', href: 'https://platform.openai.com/api-keys', hrefLabel: 'platform.openai.com', essential: true },
         { id: 'runpod', label: 'RunPod', value: runpodKey, setValue: setRunpodKey, saved: runpodSaved, setSaved: setRunpodSaved, placeholder: 'RunPod API key', usedFor: 'Z Image Turbo and Qwen Image Edit 2511.', href: 'https://www.runpod.io/console/user/settings', hrefLabel: 'runpod.io', essential: true },
         { id: 'replicate', label: 'Replicate', value: replicateKey, setValue: setReplicateKey, saved: replicateSaved, setSaved: setReplicateSaved, placeholder: 'r8_…', usedFor: 'Flux, upscaling, Lyria music, Demucs stems.', href: 'https://replicate.com/account/api-tokens', hrefLabel: 'replicate.com', essential: true },
         { id: 'elevenlabs', label: 'ElevenLabs', value: elevenLabsKey, setValue: setElevenLabsKey, saved: elevenLabsSaved, setSaved: setElevenLabsSaved, placeholder: 'sk-…', usedFor: 'Voiceovers.', href: 'https://elevenlabs.io/app/settings/api-keys', hrefLabel: 'elevenlabs.io', essential: true },

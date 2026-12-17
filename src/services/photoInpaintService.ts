@@ -1,5 +1,6 @@
 import { recordUsage } from '../utils/usageTracker';
-import { collectFalImageUrls, editImageWithFalGptImage25, editImageWithFalNanoBanana2, editImageWithFalSeedreamV5Pro, runFalQueue, toDataUri } from './falAiService';
+import { collectFalImageUrls, editImageWithFalNanoBanana2, editImageWithFalSeedreamV5Pro, runFalQueue, toDataUri } from './falAiService';
+import { editImageWithOpenAiGptImage } from './openAiImageService';
 import { buildInpaintPrompt, inpaintModelInfo, inpaintReferenceLimit, type InpaintModelId } from '../workspaces/photo-pro/inpaintModels';
 
 /**
@@ -53,7 +54,7 @@ export const runMaskedInpaint = async (req: MaskedInpaintRequest): Promise<strin
     case 'gpt-image-26-sunburst-fal':
     case 'gpt-image-25-flare-fal': {
       // The mask applies to image 1; references follow as further images.
-      const [item] = await editImageWithFalGptImage25(prompt, refPayloads.length ? [req.image, ...refPayloads] : req.image, {
+      const [item] = await editImageWithOpenAiGptImage(prompt, refPayloads.length ? [req.image, ...refPayloads] : req.image, {
         variant: req.model.includes('sunburst') ? 'sunburst' : 'flare',
         version: req.model.startsWith('gpt-image-26') ? '2.6' : '2.5',
         quality: 'high',

@@ -32,10 +32,16 @@ import {
   relightImageWithReplicate,
 } from '../services/replicateService';
 import {
-  editImageWithFalGptImage2,
-  generateImageWithFalGptImage2,
-  editImageWithFalGptImage25,
-  generateImageWithFalGptImage25,
+  editImageWithOpenAiGptImage,
+  editImageWithOpenAiGptImage2,
+  generateImageWithOpenAiGptImage,
+  generateImageWithOpenAiGptImage2,
+  OPENAI_GPT_IMAGE_26_PRICES,
+  OPENAI_GPT_IMAGE_26_QUALITY_LABELS,
+  openAiGptImageUsageModel,
+  type OpenAiGptImage26Quality,
+} from '../services/openAiImageService';
+import {
   editImageWithFalNanoBanana2,
   editImageWithFalQwenMultiAngle,
   editImageWithFalWanV27Pro,
@@ -236,16 +242,16 @@ const ALL_MODEL_OPTIONS: Array<{ id: ImageModelId; label: string; provider: stri
   { id: 'qwen-max-fal-edit', label: 'Qwen Image Max Edit (FAL)', provider: 'FAL', icon: logoQwen, goodFor: 'High fidelity and detailed image editing workflows' },
   { id: 'qwen-21-fal', label: 'Qwen Image 2.1 (FAL)', provider: 'FAL', icon: logoQwen, goodFor: 'Compact Qwen with strong text and layouts, up to 2K, $0.02/MP' },
   { id: 'qwen-21-fal-edit', label: 'Qwen Image 2.1 Edit (FAL)', provider: 'FAL', icon: logoQwen, goodFor: 'Edits and combines up to 10 ordered reference images following the prompt' },
-  { id: 'gpt-image-2-fal', label: 'GPT Image 2', provider: 'FAL', icon: logoOpenai, goodFor: 'High-end text rendering, prompt adherence, and detailed photoreal generation' },
-  { id: 'gpt-image-2-fal-edit', label: 'GPT Image 2 Edit (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'Fine-grained multi-image edits with strong prompt adherence' },
-  { id: 'gpt-image-26-flare-fal', label: 'GPT Image 2.6 Flare (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'OpenAI\'s newest default: plans the image before rendering, sharp typography, natural light, transparent backgrounds' },
-  { id: 'gpt-image-26-flare-fal-edit', label: 'GPT Image 2.6 Flare Edit (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'Edits only what you ask, keeps subject, composition and background; up to 16 references with optional mask' },
-  { id: 'gpt-image-26-sunburst-fal', label: 'GPT Image 2.6 Sunburst (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'Highest fidelity on intricate detail for hero frames and key art; slower than Flare' },
-  { id: 'gpt-image-26-sunburst-fal-edit', label: 'GPT Image 2.6 Sunburst Edit (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'Tightest edit control: subject and composition hold across many revision rounds' },
-  { id: 'gpt-image-25-flare-fal', label: 'GPT Image 2.5 Flare (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'Fast default: natural lighting, rich textures, layouts and transparent backgrounds, up to 3840px' },
-  { id: 'gpt-image-25-flare-fal-edit', label: 'GPT Image 2.5 Flare Edit (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'Fast multi-reference edits (up to 16 images) with optional mask' },
-  { id: 'gpt-image-25-sunburst-fal', label: 'GPT Image 2.5 Sunburst (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'Intricate detail and precision for hero frames and key art' },
-  { id: 'gpt-image-25-sunburst-fal-edit', label: 'GPT Image 2.5 Sunburst Edit (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'Precise, detail-preserving edits with references and mask' },
+  { id: 'gpt-image-2-fal', label: 'GPT Image 2', provider: 'OpenAI', icon: logoOpenai, goodFor: 'High-end text rendering, prompt adherence, and detailed photoreal generation' },
+  { id: 'gpt-image-2-fal-edit', label: 'GPT Image 2 Edit (OpenAI)', provider: 'OpenAI', icon: logoOpenai, goodFor: 'Fine-grained multi-image edits with strong prompt adherence' },
+  { id: 'gpt-image-26-flare-fal', label: 'GPT Image 2.6 Flare (OpenAI)', provider: 'OpenAI', icon: logoOpenai, goodFor: 'Current flagship for sharp typography, natural light and transparent backgrounds. Medium $0.043 · High $0.053 · X-High $0.094 · Max $0.211' },
+  { id: 'gpt-image-26-flare-fal-edit', label: 'GPT Image 2.6 Flare Edit (OpenAI)', provider: 'OpenAI', icon: logoOpenai, goodFor: 'Edits only what you ask, keeps subject, composition and background; up to 16 references with optional mask' },
+  { id: 'gpt-image-26-sunburst-fal', label: 'GPT Image 2.6 Sunburst (OpenAI)', provider: 'OpenAI', icon: logoOpenai, goodFor: 'Current flagship for maximum detail in hero frames and key art. Medium $0.043 · High $0.053 · X-High $0.094 · Max $0.211' },
+  { id: 'gpt-image-26-sunburst-fal-edit', label: 'GPT Image 2.6 Sunburst Edit (OpenAI)', provider: 'OpenAI', icon: logoOpenai, goodFor: 'Tightest edit control: subject and composition hold across many revision rounds' },
+  { id: 'gpt-image-25-flare-fal', label: 'GPT Image 2.5 Flare (OpenAI)', provider: 'OpenAI', icon: logoOpenai, goodFor: 'Fast default: natural lighting, rich textures, layouts and transparent backgrounds, up to 3840px' },
+  { id: 'gpt-image-25-flare-fal-edit', label: 'GPT Image 2.5 Flare Edit (OpenAI)', provider: 'OpenAI', icon: logoOpenai, goodFor: 'Fast multi-reference edits (up to 16 images) with optional mask' },
+  { id: 'gpt-image-25-sunburst-fal', label: 'GPT Image 2.5 Sunburst (OpenAI)', provider: 'OpenAI', icon: logoOpenai, goodFor: 'Intricate detail and precision for hero frames and key art' },
+  { id: 'gpt-image-25-sunburst-fal-edit', label: 'GPT Image 2.5 Sunburst Edit (OpenAI)', provider: 'OpenAI', icon: logoOpenai, goodFor: 'Precise, detail-preserving edits with references and mask' },
   { id: 'gpt-image-1-5', label: 'GPT Image 1.5', provider: 'Replicate', icon: logoOpenai, goodFor: 'Versatile, highly detailed and creative artistic styles' },
   { id: 'z-image', label: 'Z-Image', provider: 'Replicate', goodFor: 'Extreme speed and general-purpose cost-effectiveness' },
   { id: 'z-turbo', label: 'Z Image Turbo', provider: 'RunPod / Tongyi-MAI', goodFor: 'Fast Tongyi-MAI text-to-image generation hosted on RunPod' },
@@ -451,20 +457,34 @@ const IMAGE_MODEL_PRICING: Partial<Record<ImageModelId, ImageModelPricing>> = {
   'qwen-max-fal-edit': { provider: 'fal', kind: 'edit', model: 'fal-ai/qwen-image-max/edit' },
   'qwen-21-fal': { provider: 'fal', kind: 'image', model: 'fal-ai/qwen-image-2.1' },
   'qwen-21-fal-edit': { provider: 'fal', kind: 'edit', model: 'fal-ai/qwen-image-2.1/edit' },
-  'gpt-image-2-fal': { provider: 'fal', kind: 'image', model: 'openai/gpt-image-2' },
-  'gpt-image-2-fal-edit': { provider: 'fal', kind: 'edit', model: 'openai/gpt-image-2/edit' },
-  'gpt-image-26-flare-fal': { provider: 'fal', kind: 'image', model: 'openai/gpt-image-2.6/flare/text-to-image' },
-  'gpt-image-26-flare-fal-edit': { provider: 'fal', kind: 'edit', model: 'openai/gpt-image-2.6/flare/edit' },
-  'gpt-image-26-sunburst-fal': { provider: 'fal', kind: 'image', model: 'openai/gpt-image-2.6/sunburst/text-to-image' },
-  'gpt-image-26-sunburst-fal-edit': { provider: 'fal', kind: 'edit', model: 'openai/gpt-image-2.6/sunburst/edit' },
-  'gpt-image-25-flare-fal': { provider: 'fal', kind: 'image', model: 'openai/gpt-image-2.5/flare/text-to-image' },
-  'gpt-image-25-flare-fal-edit': { provider: 'fal', kind: 'edit', model: 'openai/gpt-image-2.5/flare/edit' },
-  'gpt-image-25-sunburst-fal': { provider: 'fal', kind: 'image', model: 'openai/gpt-image-2.5/sunburst/text-to-image' },
-  'gpt-image-25-sunburst-fal-edit': { provider: 'fal', kind: 'edit', model: 'openai/gpt-image-2.5/sunburst/edit' },
+  'gpt-image-2-fal': { provider: 'openai', kind: 'image', model: 'gpt-image-2' },
+  'gpt-image-2-fal-edit': { provider: 'openai', kind: 'edit', model: 'gpt-image-2' },
+  'gpt-image-26-flare-fal': { provider: 'openai', kind: 'image', model: 'gpt-image-2.6-flare' },
+  'gpt-image-26-flare-fal-edit': { provider: 'openai', kind: 'edit', model: 'gpt-image-2.6-flare' },
+  'gpt-image-26-sunburst-fal': { provider: 'openai', kind: 'image', model: 'gpt-image-2.6-sunburst' },
+  'gpt-image-26-sunburst-fal-edit': { provider: 'openai', kind: 'edit', model: 'gpt-image-2.6-sunburst' },
+  'gpt-image-25-flare-fal': { provider: 'openai', kind: 'image', model: 'gpt-image-2.5-flare' },
+  'gpt-image-25-flare-fal-edit': { provider: 'openai', kind: 'edit', model: 'gpt-image-2.5-flare' },
+  'gpt-image-25-sunburst-fal': { provider: 'openai', kind: 'image', model: 'gpt-image-2.5-sunburst' },
+  'gpt-image-25-sunburst-fal-edit': { provider: 'openai', kind: 'edit', model: 'gpt-image-2.5-sunburst' },
   'gpt-image-1-5': { provider: 'replicate', kind: 'image', model: 'openai/gpt-image-1.5' },
   'z-image': { provider: 'replicate', kind: 'image', model: 'prunaai/z-image' },
   'z-turbo': { provider: 'runpod', kind: 'image', model: 'z-image-turbo' },
   'z-turbo-img2img': { provider: 'replicate', kind: 'image', model: 'prunaai/z-image-turbo-img2img' },
+};
+
+const isGptImage26Model = (id: string) => id.startsWith('gpt-image-26-');
+
+const resolveImageModelPricing = (
+  id: ImageModelId,
+  quality: OpenAiGptImage26Quality,
+): ImageModelPricing | undefined => {
+  const pricing = IMAGE_MODEL_PRICING[id];
+  if (!pricing || !isGptImage26Model(id)) return pricing;
+  return {
+    ...pricing,
+    model: openAiGptImageUsageModel('2.6', id.includes('sunburst') ? 'sunburst' : 'flare', quality),
+  };
 };
 
 const SMART_ROUTER_GOAL_PRESETS = [
@@ -476,8 +496,8 @@ const SMART_ROUTER_GOAL_PRESETS = [
 const ALL_SMART_ROUTER_MODEL_CANDIDATES: SmartModelCandidate<ImageModelId>[] = [
   {
     id: 'gpt-image-26-flare-fal',
-    label: 'GPT Image 2.6 Flare (FAL)',
-    provider: 'fal',
+    label: 'GPT Image 2.6 Flare (OpenAI)',
+    provider: 'openai',
     quality: 9.7,
     speed: 7.4,
     costEfficiency: 5.8,
@@ -487,8 +507,8 @@ const ALL_SMART_ROUTER_MODEL_CANDIDATES: SmartModelCandidate<ImageModelId>[] = [
   },
   {
     id: 'gpt-image-2-fal',
-    label: 'GPT Image 2 (FAL)',
-    provider: 'fal',
+    label: 'GPT Image 2 (OpenAI)',
+    provider: 'openai',
     quality: 9.6,
     speed: 5.6,
     costEfficiency: 4.2,
@@ -963,6 +983,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
     const preferred = getPreferredImageModel();
     return preferred && isImageModelId(preferred) ? preferred : 'z-turbo';
   });
+  const [openAiImageQuality, setOpenAiImageQuality] = useState<OpenAiGptImage26Quality>('high');
   const [smartRouterGoal, setSmartRouterGoal] = useState('');
   const [appliedSmartRoute, setAppliedSmartRoute] = useState<SmartModelRoute<ImageModelId> | null>(null);
   const [cameraPresetId, setCameraPresetId] = useState('auto');
@@ -1174,6 +1195,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
     const providers: string[] = [];
     if (process.env.API_KEY || window.localStorage.getItem('gemini_api_key')) providers.push('gemini');
     if (window.localStorage.getItem('replicate_api_key')) providers.push('replicate');
+    if (window.localStorage.getItem('openai_api_key')) providers.push('openai');
     if (window.localStorage.getItem('fal_api_key')) providers.push('fal');
     if (window.localStorage.getItem('runpod_api_key')) providers.push('runpod');
     if (window.localStorage.getItem('xai_api_key')) providers.push('xai');
@@ -1197,7 +1219,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
   );
   const currentModelEta = formatSmartModelEta(currentSmartModelCandidate?.eta);
   const generationCostEstimate = useMemo(() => {
-    const pricing = IMAGE_MODEL_PRICING[modelId];
+    const pricing = resolveImageModelPricing(modelId, openAiImageQuality);
     if (!pricing) return null;
     let units = 1;
     if (modelId === 'gemini-flash') {
@@ -1226,7 +1248,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
       model: pricing.model,
       units,
     });
-  }, [modelId, imageSize, costRates]);
+  }, [modelId, imageSize, costRates, openAiImageQuality]);
   const generationCostDetail = useMemo(() => {
     if (modelId === 'comfyui' || LOCAL_IMAGE_MODEL_IDS.has(modelId)) return 'Runs on your computer; not billed. Download the model in Local AI first.';
     if (!generationCostEstimate) return 'No price mapping found for the selected model.';
@@ -1240,8 +1262,9 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
     }
     if (modelId === 'seedream' && imageSize === '4K') return '4K generation uses higher compute than 2K.';
     if (modelId === 'gemini-pro' && imageSize !== '1K') return `${imageSize} render applies a higher compute multiplier.`;
+    if (isGptImage26Model(modelId)) return `OpenAI ${OPENAI_GPT_IMAGE_26_QUALITY_LABELS[openAiImageQuality]} quality: $${OPENAI_GPT_IMAGE_26_PRICES[openAiImageQuality].toFixed(3)} per image before billing margin.`;
     return `Based on ${formatUnitSummary(generationCostEstimate.units, generationCostEstimate.unitLabel)}.`;
-  }, [generationCostEstimate, imageSize, modelId]);
+  }, [generationCostEstimate, imageSize, modelId, openAiImageQuality]);
 
   const isLocalModel = (id: ImageModelId) => id === 'comfyui' || LOCAL_IMAGE_MODEL_IDS.has(id);
   const generationCostLabel = isLocalModel(modelId)
@@ -1253,7 +1276,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
       : 'Price unknown';
   const modelPriceHint = (id: string) => {
     if (isLocalModel(id as ImageModelId)) return 'free';
-    const pricing = IMAGE_MODEL_PRICING[id as ImageModelId];
+    const pricing = resolveImageModelPricing(id as ImageModelId, openAiImageQuality);
     if (!pricing) return null;
     const estimate = estimateGenerationCost({ rates: costRates, provider: pricing.provider, kind: pricing.kind, model: pricing.model, units: 1 });
     if (!estimate) return null;
@@ -2470,7 +2493,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
     }
     // Local models and MachGen (the user's own key) do not use hosted credits.
     if (billingMode === 'hosted' && modelId !== 'comfyui' && !LOCAL_IMAGE_MODEL_IDS.has(modelId) && !modelId.startsWith('machgen-') && onValidateHostedGeneration) {
-      const pricing = IMAGE_MODEL_PRICING[modelId];
+      const pricing = resolveImageModelPricing(modelId, openAiImageQuality);
       if (pricing) {
         const validation = await onValidateHostedGeneration({
           provider: pricing.provider,
@@ -2816,16 +2839,16 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
           break;
         case 'gpt-image-2-fal':
           if (referenceImages.length > 0) {
-            const edited = await editImageWithFalGptImage2(shapedPrompt, referenceImages.slice(0, 8), {
+            const edited = await editImageWithOpenAiGptImage2(shapedPrompt, referenceImages.slice(0, 8), {
               aspectRatio: qwenMaxAspectRatio,
               numOutputs: 1,
               quality: 'high',
               outputFormat: 'png',
             });
-            if (!edited.length) throw new Error('GPT Image 2 Edit (FAL) returned no images.');
+            if (!edited.length) throw new Error('GPT Image 2 Edit (OpenAI) returned no images.');
             item = edited[0];
           } else {
-            item = await generateImageWithFalGptImage2(shapedPrompt, {
+            item = await generateImageWithOpenAiGptImage2(shapedPrompt, {
               aspectRatio: qwenMaxAspectRatio,
               numOutputs: 1,
               quality: 'high',
@@ -2835,17 +2858,17 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
           break;
         case 'gpt-image-2-fal-edit':
           if (referenceImages.length === 0) {
-            throw new Error('GPT Image 2 Edit (FAL) requires at least one reference image.');
+            throw new Error('GPT Image 2 Edit (OpenAI) requires at least one reference image.');
           }
           {
-            const edited = await editImageWithFalGptImage2(shapedPrompt, referenceImages, {
+            const edited = await editImageWithOpenAiGptImage2(shapedPrompt, referenceImages, {
               aspectRatio: qwenMaxAspectRatio,
               numOutputs: 1,
               quality: 'high',
               outputFormat: 'png',
             });
             if (!edited.length) {
-              throw new Error('GPT Image 2 Edit (FAL) returned no images.');
+              throw new Error('GPT Image 2 Edit (OpenAI) returned no images.');
             }
             item = edited[0];
           }
@@ -2854,12 +2877,12 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
         case 'gpt-image-26-sunburst-fal':
         case 'gpt-image-25-flare-fal':
         case 'gpt-image-25-sunburst-fal':
-          item = await generateImageWithFalGptImage25(shapedPrompt, {
+          item = await generateImageWithOpenAiGptImage(shapedPrompt, {
             variant: modelId.includes('sunburst') ? 'sunburst' : 'flare',
             version: modelId.startsWith('gpt-image-26-') ? '2.6' : '2.5',
             aspectRatio: qwenMaxAspectRatio,
             numOutputs: 1,
-            quality: 'high',
+            quality: modelId.startsWith('gpt-image-26-') ? openAiImageQuality : 'high',
             outputFormat: 'png',
           });
           break;
@@ -2868,19 +2891,19 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
         case 'gpt-image-25-flare-fal-edit':
         case 'gpt-image-25-sunburst-fal-edit':
           if (referenceImages.length === 0) {
-            throw new Error(`${MODEL_OPTIONS.find((m) => m.id === modelId)?.label || 'GPT Image Edit (FAL)'} requires at least one reference image.`);
+            throw new Error(`${MODEL_OPTIONS.find((m) => m.id === modelId)?.label || 'GPT Image Edit (OpenAI)'} requires at least one reference image.`);
           }
           {
-            const edited = await editImageWithFalGptImage25(shapedPrompt, referenceImages, {
+            const edited = await editImageWithOpenAiGptImage(shapedPrompt, referenceImages, {
               variant: modelId.includes('sunburst') ? 'sunburst' : 'flare',
               version: modelId.startsWith('gpt-image-26-') ? '2.6' : '2.5',
               aspectRatio: qwenMaxAspectRatio,
               numOutputs: 1,
-              quality: 'high',
+              quality: modelId.startsWith('gpt-image-26-') ? openAiImageQuality : 'high',
               outputFormat: 'png',
             });
             if (!edited.length) {
-              throw new Error('GPT Image Edit (FAL) returned no images.');
+              throw new Error('GPT Image Edit (OpenAI) returned no images.');
             }
             item = edited[0];
           }
@@ -3389,7 +3412,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
       comfy: { status: comfyStatus, launchStatus: comfyLaunchStatus, health: comfyHealth, healthStatus: comfyHealthStatus, models: comfyModels, presets: comfyPresets.map(({ id, name }) => ({ id, name })), favorites: comfyFavorites, logLines: comfyLogLines.slice(-50), workflowError: comfyWorkflowError },
       library: filteredLibraryAssets.slice(0, 40).map(({ id, name, url, projectName, prompt: assetPrompt }) => ({ id, name, url, projectName, prompt: assetPrompt })),
       catalogs: {
-        models: imageModelOptions.map(({ id, label, provider, goodFor }) => ({ id, label, provider, goodFor, aspectRatios: MODEL_ASPECT_RATIOS[id as ImageModelId] ?? ASPECT_RATIOS, referenceLimit: MODEL_REFERENCE_LIMITS[id as ImageModelId] ?? 0, pricing: IMAGE_MODEL_PRICING[id as ImageModelId] ?? null })),
+        models: imageModelOptions.map(({ id, label, provider, goodFor }) => ({ id, label, provider, goodFor, aspectRatios: MODEL_ASPECT_RATIOS[id as ImageModelId] ?? ASPECT_RATIOS, referenceLimit: MODEL_REFERENCE_LIMITS[id as ImageModelId] ?? 0, pricing: resolveImageModelPricing(id as ImageModelId, openAiImageQuality) ?? null })),
         styles: STYLE_PRESETS.map(({ id, label }) => ({ id, label })),
         shotTypes: SHOT_TYPE_PRESETS.map(({ id, label }) => ({ id, label })),
         lighting: LIGHTING_PRESETS.map(({ id, label }) => ({ id, label })),
@@ -3621,6 +3644,17 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                         </button>
                         {selectedModelOption?.goodFor && (
                           <p className="text-[11px] leading-snug text-gray-500" data-automation-id="image-gen.model-description">{selectedModelOption.goodFor}</p>
+                        )}
+                        {isGptImage26Model(modelId) && (
+                          <label className="block space-y-1.5 rounded-lg border border-gray-800 bg-gray-900/50 p-3">
+                            <span className="text-xs uppercase tracking-[0.12em] text-gray-400">GPT Image 2.6 quality</span>
+                            <select className="app-select w-full" value={openAiImageQuality} onChange={(event) => setOpenAiImageQuality(event.target.value as OpenAiGptImage26Quality)}>
+                              {(Object.keys(OPENAI_GPT_IMAGE_26_PRICES) as OpenAiGptImage26Quality[]).map((quality) => (
+                                <option key={quality} value={quality}>{OPENAI_GPT_IMAGE_26_QUALITY_LABELS[quality]} · ${OPENAI_GPT_IMAGE_26_PRICES[quality].toFixed(3)}</option>
+                              ))}
+                            </select>
+                            <span className="block text-[11px] text-gray-500">Direct OpenAI endpoint · per generated image</span>
+                          </label>
                         )}
                         {isComfyUi && (
                           <p className="text-[11px] text-indigo-200">ComfyUI server, checkpoint and sampler: open “More options” below.</p>

@@ -36,6 +36,8 @@ import {
   type WorldTemplate,
 } from '../data/worldbuildingPresets';
 import { STYLE_PRESETS } from '../data/styleData';
+import { generateWorldbuildingFromScript } from '../services/geminiService';
+import { normalizeWorldbuildingDraft } from '../services/worldbuildingAutoFill';
 import {
   AddIcon,
   BoxIcon,
@@ -63,6 +65,7 @@ type ProjectWorldbuildingPanelProps = {
   nextLabel: string;
   onOpenConcept: () => void;
   conceptLabel: string;
+  script: string;
   scriptReady: boolean;
   conceptCount: number;
 };
@@ -279,6 +282,7 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
   nextLabel,
   onOpenConcept,
   conceptLabel,
+  script,
   scriptReady,
   conceptCount,
 }) => {
@@ -298,6 +302,8 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
   const [selectedEnvironmentId, setSelectedEnvironmentId] = useState('');
   const [draggingRegionId, setDraggingRegionId] = useState<string | null>(null);
   const mapRef = useRef<HTMLDivElement>(null);
+  const [isAutoFilling, setIsAutoFilling] = useState(false);
+  const [autoFillStatus, setAutoFillStatus] = useState('');
 
   useEffect(() => {
     if (selectedRegionId && world.mapRegions.some((item) => item.id === selectedRegionId)) return;
@@ -391,6 +397,29 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
   const clearWorld = () => {
     if (!window.confirm('Clear the whole world? This removes every region, faction, place and term.')) return;
     onChange(createDefaultWorldbuildingState());
+  };
+
+  const autoDecideFromStory = async () => {
+    if (!script.trim()) {
+      setAutoFillStatus('Add a story in the Script phase first.');
+      return;
+    }
+    if (!worldEmpty && !window.confirm('Replace the current World options with a new story-based AI draft? You can edit every result afterwards.')) return;
+    setIsAutoFilling(true);
+    setAutoFillStatus('Reading the story and deciding World options…');
+    try {
+      const draft = await generateWorldbuildingFromScript(script);
+      onChange(normalizeWorldbuildingDraft(draft));
+      setSelectedRegionId('');
+      setSelectedFactionId('');
+      setSelectedEnvironmentId('');
+      setSection('overview');
+      setAutoFillStatus('World options filled from the story. Review and edit anything.');
+    } catch (error) {
+      setAutoFillStatus(error instanceof Error ? error.message : 'Could not auto-decide the World options.');
+    } finally {
+      setIsAutoFilling(false);
+    }
   };
 
   const pickPreset = (id: string) => {
@@ -927,12 +956,24 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
           })}
         </nav>
         <div className="wb-bar__right">
+          <button
+            type="button"
+            className="wb-btn"
+            onClick={() => void autoDecideFromStory()}
+            disabled={isAutoFilling || !scriptReady}
+            title={scriptReady ? 'Use AI to decide all World options from the story; everything remains editable' : 'Add a story in the Script phase first'}
+            data-automation-id="world-auto-decide"
+          >
+            <SparklesIcon className="w-4 h-4" />{isAutoFilling ? 'Deciding…' : 'Auto-decide from story'}
+          </button>
           <span className={`wb-pill ${readyCount === readiness.length ? 'wb-pill--ready' : ''}`} title="Universe, map, factions and places">{readyCount}/{readiness.length} ready</span>
           <button type="button" className="wb-btn wb-btn--quiet" onClick={onBack} title={`Back to ${backLabel}`}><ChevronLeftIcon className="w-4 h-4" />{backLabel}</button>
           <button type="button" className="wb-btn" onClick={onOpenConcept} title={`Open ${conceptLabel} with world context`}><SparklesIcon className="w-4 h-4" />{conceptLabel}</button>
           <button type="button" className="wb-btn wb-btn--primary" onClick={onNext}>Next: {nextLabel}<ChevronRightIcon className="w-4 h-4" /></button>
         </div>
       </div>
+
+      {autoFillStatus && <p className="wb-ai-status" role="status">{autoFillStatus}</p>}
 
       {section === 'overview' && renderOverview()}
       {section === 'map' && renderMap()}

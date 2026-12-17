@@ -95,7 +95,7 @@ type LibraryTarget =
 
 const IMAGE_MODELS = [
   { id: 'nano-banana-2', label: 'Nano Banana 2 (FAL)' },
-  { id: 'gpt-image-2', label: 'GPT Image 2 (FAL)' },
+  { id: 'gpt-image-2', label: 'GPT Image 2 (OpenAI)' },
   { id: 'qwen', label: 'Qwen Image Edit 2511 (RunPod)' },
 ];
 

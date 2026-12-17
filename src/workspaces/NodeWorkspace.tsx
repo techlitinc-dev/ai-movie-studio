@@ -70,7 +70,8 @@ import {
   upscaleVideoWithCrystal,
   upscaleVideoWithTopaz,
 } from '../services/replicateService';
-import { generateImageWithFalGptImage2, generateImageWithFalGrokImagine, generateImageWithFalQwenImageMax } from '../services/falAiService';
+import { generateImageWithFalGrokImagine, generateImageWithFalQwenImageMax } from '../services/falAiService';
+import { generateImageWithOpenAiGptImage2 } from '../services/openAiImageService';
 import {
   generateImageWithRunPodQwenImageEdit2511,
   generateImageWithRunPodZImageTurbo,
@@ -2590,7 +2591,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
       case 'GPT Image 2':
         return reference
           ? generateImageWithRunPodQwenImageEdit2511(prompt, [reference], { aspectRatio: ratio, outputFormat: 'png' })
-          : generateImageWithFalGptImage2(prompt, { aspectRatio: ratio as any, numOutputs: 1, quality: 'high', outputFormat: 'png' });
+          : generateImageWithOpenAiGptImage2(prompt, { aspectRatio: ratio as any, numOutputs: 1, quality: 'high', outputFormat: 'png' });
       case 'Runway Gen-4 Turbo':
         return generateImageWithRunwayGen4Turbo(prompt, ratio);
       case 'ControlNet':

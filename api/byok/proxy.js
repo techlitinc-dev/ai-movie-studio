@@ -46,6 +46,24 @@ const buildBody = (method, body, headers) => {
   if (body === null || body === undefined) return undefined;
   if (typeof body === 'string') return body;
 
+  if (typeof body === 'object' && body.multipart && typeof body.multipart === 'object') {
+    const multipart = body.multipart;
+    const form = new FormData();
+    const fields = multipart.fields && typeof multipart.fields === 'object' ? multipart.fields : {};
+    Object.entries(fields).forEach(([key, value]) => form.append(key, String(value)));
+    const files = Array.isArray(multipart.files) ? multipart.files : [];
+    files.forEach((file) => {
+      if (!file || typeof file.base64 !== 'string') return;
+      const field = cleanText(file.field || 'file', 80) || 'file';
+      const name = cleanText(file.name || 'upload.bin', 180) || 'upload.bin';
+      const contentType = cleanText(file.contentType || 'application/octet-stream', 120) || 'application/octet-stream';
+      form.append(field, new Blob([Buffer.from(file.base64, 'base64')], { type: contentType }), name);
+    });
+    delete headers['Content-Type'];
+    delete headers['content-type'];
+    return form;
+  }
+
   if (typeof body === 'object' && typeof body.base64 === 'string') {
     const contentType = cleanText(body.contentType || body.mimeType || '', 120);
     if (contentType) headers['Content-Type'] = contentType;

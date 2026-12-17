@@ -13,6 +13,7 @@ import { extractVerdictObject, parseVisualContinuityVerdict, VISUAL_CONTINUITY_S
 import { parseTakeComparison, parseVideoReview, TAKE_COMPARISON_SCHEMA, VIDEO_REVIEW_SCHEMA, type ParsedTakeComparison } from '../utils/videoReview';
 import { getGoogleModelProvider } from './googleModelProvider';
 import { generateImageWithGemini3ProReplicate, generateTextWithGemini3ProReplicate, generateVideoWithVeoReplicate } from './replicateService';
+import { WORLDBUILDING_STYLE_CHOICES, type WorldbuildingAiDraft } from './worldbuildingAutoFill';
 
 declare global {
     interface AIStudio {
@@ -1889,6 +1890,35 @@ export const analyzeAudioRequirements = async (
         console.error("Failed to parse audio analysis", e);
         throw new Error("Could not generate audio cues.");
     }
+};
+
+export const generateWorldbuildingFromScript = async (script: string): Promise<WorldbuildingAiDraft> => {
+    const story = script.trim();
+    if (!story) throw new Error('Add a story in the Script phase before auto-deciding World options.');
+    const styleChoices = WORLDBUILDING_STYLE_CHOICES.map((style) => `${style.id} (${style.label})`).join(', ');
+    const content = `You are a film-story worldbuilding director. Read the story and make a complete, specific World setup for it. Decide every option yourself so the filmmaker can revise the draft manually later.
+
+Ground the choices in the story's actual locations, period, technology, conflicts, groups, atmosphere and visual language. Infer only what the story leaves open. Avoid generic placeholder names and contradictory lore. If the story has no magic, explain the real-world belief or power logic in magicSystem instead of leaving it blank.
+
+Return one JSON object only, with these keys and value shapes:
+- universeName, genre, tone, era, coreConflict, magicSystem, technologyLevel, rules, history, mapLegend, factionsSummary, lookNotes: non-empty strings.
+- mapRegions: 3-5 objects with name, kind, summary, climate, terrain, x, y, color, notes, factionNames. kind is one of continent|kingdom|city|wildlands|landmark|sea|route. x/y are numbers from 10 to 90 with varied map placement. color is a six-digit hex colour. factionNames lists the controlling factions by exact name, or [].
+- factions: 2-4 objects with name, archetype, influence, leader, baseRegion, color, agenda, beliefs, allies, rivals, notes. baseRegion exactly matches one mapRegions name.
+- environments: 3-6 reusable filming locations with name, containerType, region, biome, mood, purpose, description, hazards, resources, notes. containerType is one of region|city|dungeon|settlement|frontier|sanctuary. region exactly matches one mapRegions name.
+- glossary: 4-8 objects with term and meaning for story-specific titles, objects, slang, rules or lore.
+- lookStyleIds: 2-4 ids selected only from this allowed list: ${styleChoices}.
+
+Do not include ids, markdown, comments or extra keys. Keep each paragraph concise but production-useful.
+
+STORY:
+---
+${story.length <= 12000 ? story : `${story.substring(0, 9000)}\n\n[Middle of story omitted for speed.]\n\n${story.substring(story.length - 3000)}`}
+---`;
+
+    return generateDirectorChunkJson<WorldbuildingAiDraft>(getAiClient(), content, undefined, 'StoryWorldbuilding', {
+        maxTokens: 4096,
+        modelCandidates: DIRECTOR_FAST_MODEL_CANDIDATES.filter((model) => /flash/i.test(model)),
+    });
 };
 
 export const analyzeScriptForReferences = async (script: string): Promise<ScriptAnalysisResult> => {
@@ -4442,19 +4472,20 @@ const generateDirectorChunkJson = async <T>(
     prompt: string,
     responseSchema: any,
     label: string,
+    options?: { maxTokens?: number; modelCandidates?: string[] },
 ): Promise<T> => {
     if (shouldUseReplicateForGoogleModels()) {
         const text = await generateTextWithGemini3ProReplicate(prompt, {
             systemPrompt: 'Return only valid JSON. No markdown.',
             temperature: 0.35,
-            maxTokens: 8000,
+            maxTokens: options?.maxTokens || 8000,
             priority: 'speed',
         });
         return parseJsonFromText<T>(text, label);
     }
 
     let lastError: unknown;
-    for (const modelName of DIRECTOR_FAST_MODEL_CANDIDATES) {
+    for (const modelName of options?.modelCandidates || DIRECTOR_FAST_MODEL_CANDIDATES) {
         const isFlashFamily = /flash/i.test(modelName);
         try {
             const response: GenerateContentResponse = await withRetry(() => ai.models.generateContent({
@@ -4463,6 +4494,7 @@ const generateDirectorChunkJson = async <T>(
                 config: {
                     responseMimeType: 'application/json',
                     responseSchema,
+                    ...(options?.maxTokens ? { maxOutputTokens: options.maxTokens } : {}),
                 },
             }), isFlashFamily ? 2 : 3, isFlashFamily ? 700 : 1200);
             return parseJsonFromText<T>(String(response.text || ''), label);

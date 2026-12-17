@@ -119,11 +119,13 @@ test('collectContinuityReferences binds one job per image and respects toggles',
   assert.ok(!noMood.some((r) => r.role === 'moodboard' || r.role === 'style'));
 });
 
-test('buildBeatDesignerPrompt writes a LIRA surgical prompt enforcing all rules when references exist', () => {
+test('buildBeatDesignerPrompt requires a distinct beat action while enforcing continuity rules', () => {
   const options = createDefaultBeatOptions(storyBible, designer);
   const { prompt, sections } = buildBeatDesignerPrompt({ storyBible, shot, references, designer, beat, options });
-  assert.match(prompt, /CHANGE:/);
-  assert.match(prompt, /PRESERVE EXACTLY:/);
+  assert.match(prompt, /NEW BEAT ACTION:/);
+  assert.match(prompt, /PRESERVE FROM REFERENCES:/);
+  assert.match(prompt, /Do not duplicate their pose, blocking or composition/);
+  assert.doesNotMatch(prompt, /100% identical otherwise/);
   assert.match(prompt, /Image 1/);
   assert.match(prompt, /World rule: No digital screens/);
   assert.match(prompt, /slate blue-grey/);

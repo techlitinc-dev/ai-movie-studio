@@ -1,5 +1,5 @@
 import type { PrevisState } from '../previs/types.ts';
-import {
+import type {
   ElectronProjectApi,
   AngleMetadata,
   CharacterOutfit,
@@ -27,8 +27,9 @@ import {
   SceneMapState,
   SceneWallState,
   ShotDesignerCanvasState,
-} from '../types';
-import { NamingTokens, renderNamingTemplate } from '../utils/naming';
+} from '../types.ts';
+import type { NamingTokens } from '../utils/naming.ts';
+import { renderNamingTemplate } from '../utils/naming.ts';
 import {
   hydrateShotDesignerFromProject,
   serializeShotDesignerForProject,
@@ -946,6 +947,10 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
     for (let i = 0; i < snapshot.storyBible.moodboard.length; i++) {
       const entry = snapshot.storyBible.moodboard[i];
       if (!entry?.url) continue;
+      if (/^https?:/i.test(entry.url)) {
+        moodboard.push({ ...entry });
+        continue;
+      }
       const { buffer, mime } = await fetchAsset(entry.url, api);
       const ext = resolveExtension(entry.id || `moodboard_${i + 1}`, mime, 'png');
       const fallbackPath = buildMoodboardPath(entry.id || `moodboard_${i + 1}`, ext, i);
@@ -972,8 +977,8 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
         savedItems.push(item);
         continue;
       }
-      // Skip if already a relative path (already saved)
-      if (!/^https?:|^data:|^blob:|^file:/.test(item.url)) {
+      // Remote references stay linked; local assets are copied into the project.
+      if (/^https?:/i.test(item.url) || !/^data:|^blob:|^file:/.test(item.url)) {
         savedItems.push(item);
         continue;
       }
@@ -992,6 +997,7 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
     categorizedMoodboard = {
       categories: catMoodboard.categories,
       items: savedItems,
+      connectors: catMoodboard.connectors || [],
     };
   }
 

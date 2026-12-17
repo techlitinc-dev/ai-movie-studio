@@ -54,7 +54,8 @@ import {
 import { generateSpeechWithElevenLabs, fetchElevenLabsVoices, ElevenLabsVoice } from '../services/elevenLabsService';
 import { generateImageWithZTurbo, generateImageWithZImage, generateImageWithFlux, generateImageWithFluxKlein, generateImageWithFlux2Turbo, generateImageWithSeedream, generateImageWithSeedreamReferences, generateImageWithWan27ImagePro, generateImageWithQwenImage, generateImageWithGptImage15, generateOpenPose, generateVideoWithSeedance, generateVideoWithWanI2V, generateVideoWithKling, generateVideoWithKlingMotionControl, generateVideoWithLtx, generateVideoWithLtx23Fast, generateVideoWithLtx23Pro, generateVideoWithLtxAudioToVideo, generateVideoWithPVideo, inpaintWithNanoBanana, inpaintWithFlux2Pro, inpaintWithZTurboInpaint, editImageWithQwen, editImageWithQwenMultiAngle, editImageWithFireRed, relightImageWithReplicate, generateImageWithNanoBananaPro, generateImageWithGemini3ProReplicateOnly } from '../services/replicateService';
 import { generateImageWithGrok, generateVideoWithGrok } from '../services/xaiService';
-import { editImageWithFalGptImage2, editImageWithFalNanoBanana2, editImageWithFalQwenMultiAngle, editImageWithFalGrokImagine, editImageWithFalWanV27Pro, generateImageWithFalGptImage2, generateImageWithFalGrokImagine, generateImageWithFalNanoBanana2, generateImageWithFalQwenImageMax, generateImageWithFalQwenImage21, editImageWithFalQwenImage21, generateImageWithFalSeedreamV5Lite, generateImageWithFalSeedreamV5Pro, editImageWithFalSeedreamV5Pro, generateImageWithFalKrea2, generateImageWithFalIdeogramV4, generateImageWithFalWanV27Pro, generateVideoWithFalKlingO3, generateVideoWithFalKlingV3Image, generateVideoWithFalKlingV3Text, generateVideoWithFalCreatifyAurora, generateVideoWithFalGrokImagineI2V, generateVideoWithFalPixverseC1Reference, generateVideoWithFalSeedanceImage, generateVideoWithFalSeedanceReference, generateVideoWithFalSeedance25Image, generateVideoWithFalSeedance25Reference, generateVideoWithFalSeedance25Text, generateVideoWithFalMinimaxH3Reference, type FalMinimaxH3AspectRatio, generateVideoWithFalWanV27Image, generateVideoWithFalWanV27Text, generateImageWithFalKrea3, editImageWithFalKrea3, generateImageWithFalFlux3, editImageWithFalFlux3, toFlux3Options, editImageWithFalGptImage25, generate3dWithFalHunyuan3dV3, generate3dWithFalRodinV25, generate3dWithFalTrellis2 } from '../services/falAiService';
+import { editImageWithFalNanoBanana2, editImageWithFalQwenMultiAngle, editImageWithFalGrokImagine, editImageWithFalWanV27Pro, generateImageWithFalGrokImagine, generateImageWithFalNanoBanana2, generateImageWithFalQwenImageMax, generateImageWithFalQwenImage21, editImageWithFalQwenImage21, generateImageWithFalSeedreamV5Lite, generateImageWithFalSeedreamV5Pro, editImageWithFalSeedreamV5Pro, generateImageWithFalKrea2, generateImageWithFalIdeogramV4, generateImageWithFalWanV27Pro, generateVideoWithFalKlingO3, generateVideoWithFalKlingV3Image, generateVideoWithFalKlingV3Text, generateVideoWithFalCreatifyAurora, generateVideoWithFalGrokImagineI2V, generateVideoWithFalPixverseC1Reference, generateVideoWithFalSeedanceImage, generateVideoWithFalSeedanceReference, generateVideoWithFalSeedance25Image, generateVideoWithFalSeedance25Reference, generateVideoWithFalSeedance25Text, generateVideoWithFalMinimaxH3Reference, type FalMinimaxH3AspectRatio, generateVideoWithFalWanV27Image, generateVideoWithFalWanV27Text, generateImageWithFalKrea3, editImageWithFalKrea3, generateImageWithFalFlux3, editImageWithFalFlux3, toFlux3Options, generate3dWithFalHunyuan3dV3, generate3dWithFalRodinV25, generate3dWithFalTrellis2 } from '../services/falAiService';
+import { editImageWithOpenAiGptImage, editImageWithOpenAiGptImage2, generateImageWithOpenAiGptImage2 } from '../services/openAiImageService';
 import { getMidjourneyConcurrency, generateImagesWithMidjourney, type MidjourneyReference } from '../services/midjourneyAgentService';
 import type { StyleReference, CharacterAgeVariant } from '../types';
 import { getLocalModel, runLocalModel, sizeForAspect } from '../services/localModelService';
@@ -87,7 +88,7 @@ import { loadProjectFromFolder, selectProjectFolder } from '../services/projectS
 import { isReplicateGoogleProvider } from '../services/googleModelProvider';
 import {
     ScriptIcon, MagicWandIcon, PdfIcon, UserCircleIcon, LandscapeIcon,
-    FilmIcon, CameraIcon, ListIcon, GridIcon, EditIcon, PaletteIcon, BrushIcon, ClipboardCheckIcon, SparklesIcon, BrainIcon, ApertureIcon, BoxIcon, PlayIcon, FolderIcon, ChevronLeftIcon, ChevronRightIcon, UploadIcon, TrashIcon, DownloadIcon, ClapperboardIcon, AudioIcon
+    FilmIcon, CameraIcon, ListIcon, GridIcon, ImageIcon, EditIcon, PaletteIcon, BrushIcon, ClipboardCheckIcon, SparklesIcon, BrainIcon, ApertureIcon, BoxIcon, PlayIcon, FolderIcon, ChevronLeftIcon, ChevronRightIcon, UploadIcon, TrashIcon, DownloadIcon, ClapperboardIcon, AudioIcon
 } from '../components/icons';
 import logoGemini from '../assets/logos/logo_gemini_1772276093848.png';
 import logoNanabanana from '../assets/logos/logo_nanabanana_1772276159682.png';
@@ -138,6 +139,7 @@ import ExtraAssetsSection from '../components/ExtraAssetsSection';
 import ProjectWorldbuildingPanel from '../components/ProjectWorldbuildingPanel';
 import { buildExtraAssetPrompt } from '../data/extraAssetTypes';
 import SceneWallWorkspace from './SceneWallWorkspace';
+import ProjectFeedWorkspace from './ProjectFeedWorkspace';
 import LookDevelopmentWorkspace from './LookDevelopmentWorkspace';
 import { buildSceneWallFromProjectContext, type SceneWallContextEntry, parseSluglinesFromScript } from '../data/sceneWallTypes';
 import { DEFAULT_LONG_FORM_SETTINGS, type LongFormPlan } from '../utils/longFormProduction';
@@ -264,7 +266,7 @@ interface ProjectHubWorkspaceProps {
     teamMode?: boolean;
 }
 
-type ProductionPhase = 'library' | 'script' | 'worldbuilding' | 'director' | 'lookdev' | 'concept' | 'scene_wall' | 'storyboard' | 'filming' | 'review' | 'marketing' | 'team';
+type ProductionPhase = 'library' | 'script' | 'worldbuilding' | 'director' | 'lookdev' | 'concept' | 'feed' | 'scene_wall' | 'storyboard' | 'filming' | 'review' | 'marketing' | 'team';
 type ConceptEntityTab = 'characters' | 'environments' | 'props' | 'branding';
 type ConceptCharacterSubtab = 'base_ref' | 'angles' | 'outfits' | 'ages';
 type ConceptEnvironmentSubtab = 'base_ref' | 'angles' | 'time_of_day';
@@ -327,11 +329,11 @@ const ALL_OUTFIT_MODEL_OPTIONS: Array<{ id: OutfitImageModel; label: string; gro
     { id: 'nano', label: 'Nano Banana 2 (Gemini)', group: 'Cloud' },
     { id: 'gemini-pro', label: 'Gemini 3 Pro Image', group: 'Cloud' },
     { id: 'nano-banana-2-fal', label: 'Nano Banana 2 Edit (FAL)', group: 'Cloud' },
-    { id: 'gpt-image-2-fal', label: 'GPT Image 2 Edit (FAL)', group: 'Cloud' },
-    { id: 'gpt-image-26-flare-fal', label: 'GPT Image 2.6 Flare Edit (FAL)', group: 'Cloud' },
-    { id: 'gpt-image-26-sunburst-fal', label: 'GPT Image 2.6 Sunburst Edit (FAL)', group: 'Cloud' },
-    { id: 'gpt-image-25-flare-fal', label: 'GPT Image 2.5 Flare Edit (FAL)', group: 'Cloud' },
-    { id: 'gpt-image-25-sunburst-fal', label: 'GPT Image 2.5 Sunburst Edit (FAL)', group: 'Cloud' },
+    { id: 'gpt-image-2-fal', label: 'GPT Image 2 Edit (OpenAI)', group: 'Cloud' },
+    { id: 'gpt-image-26-flare-fal', label: 'GPT Image 2.6 Flare Edit (OpenAI)', group: 'Cloud' },
+    { id: 'gpt-image-26-sunburst-fal', label: 'GPT Image 2.6 Sunburst Edit (OpenAI)', group: 'Cloud' },
+    { id: 'gpt-image-25-flare-fal', label: 'GPT Image 2.5 Flare Edit (OpenAI)', group: 'Cloud' },
+    { id: 'gpt-image-25-sunburst-fal', label: 'GPT Image 2.5 Sunburst Edit (OpenAI)', group: 'Cloud' },
     { id: 'flux-3-edit-fal', label: 'FLUX.3 Edit (FAL)', group: 'Cloud' },
     { id: 'krea-3-edit-fal', label: 'Krea 3 Edit (FAL)', group: 'Cloud' },
     { id: 'wan-2.7-image-pro', label: 'WAN 2.7 Image Pro (Replicate)', group: 'Cloud' },
@@ -861,7 +863,7 @@ const REFERENCE_MODEL_LABELS: Record<ReferenceImageModel, string> = {
     'flux-klein': 'Flux 2 Klein',
     'flux-2-turbo': 'Flux 2 Turbo',
     'gpt-image-2-fal-t2i': 'GPT Image 2',
-    'gpt-image-2-fal': 'GPT Image 2 Edit (FAL)',
+    'gpt-image-2-fal': 'GPT Image 2 Edit (OpenAI)',
     'gpt-image-1.5': 'GPT Image 1.5',
     seedream: 'Seedream 4.5',
     'seedream-v5-lite-fal': 'Seedream v5 Lite (FAL)',
@@ -912,8 +914,8 @@ const ALL_REFERENCE_MODEL_OPTIONS: Array<{ id: ReferenceImageModel; label: strin
     { id: 'flux-klein', label: 'Flux 2 Klein', provider: 'Replicate', goodFor: 'Fast and reliable standard generation' },
     { id: 'flux-2-turbo', label: 'Flux 2 Turbo', provider: 'Replicate', goodFor: 'Extremely fast real-time image generation', badge: '⚡ Fast' },
     { id: 'firered', label: 'FireRed Edit', provider: 'Replicate', goodFor: 'Multi-reference contextual editing and continuity-preserving redraws' },
-    { id: 'gpt-image-2-fal-t2i', label: 'GPT Image 2', provider: 'FAL', icon: logoOpenai, goodFor: 'High-end text rendering, prompt adherence, and detailed photoreal generation' },
-    { id: 'gpt-image-2-fal', label: 'GPT Image 2 Edit (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'Reference-aware concept art and storyboard continuity with strong prompt adherence' },
+    { id: 'gpt-image-2-fal-t2i', label: 'GPT Image 2', provider: 'OpenAI', icon: logoOpenai, goodFor: 'High-end text rendering, prompt adherence, and detailed photoreal generation' },
+    { id: 'gpt-image-2-fal', label: 'GPT Image 2 Edit (OpenAI)', provider: 'OpenAI', icon: logoOpenai, goodFor: 'Reference-aware concept art and storyboard continuity with strong prompt adherence' },
     { id: 'gpt-image-1.5', label: 'GPT Image 1.5', provider: 'OpenAI', icon: logoOpenai, goodFor: 'Versatile and highly detailed artistic styles' },
     { id: 'seedream', label: 'Seedream 4.5', provider: 'Seedream', icon: logoSeedream, goodFor: 'Exceptional cinematic realism and depth' },
     { id: 'seedream-v5-lite-fal', label: 'Seedream v5 Lite (FAL)', provider: 'FAL', icon: logoSeedream, goodFor: 'Fast cinematic realism and detailed environments', badge: '⭐ Recommended' },
@@ -965,6 +967,7 @@ const ALL_PHASES: Array<{ id: ProductionPhase; label: string; icon: React.Compon
     { id: 'worldbuilding', label: 'World', icon: LandscapeIcon, kind: 'step' },
     { id: 'lookdev', label: 'Look Dev', icon: PaletteIcon, kind: 'step' },
     { id: 'concept', label: 'Concept', icon: UserCircleIcon, kind: 'step' },
+    { id: 'feed', label: 'Feed', icon: ImageIcon, kind: 'step' },
     { id: 'storyboard', label: 'Storyboard', icon: GridIcon, kind: 'step' },
     { id: 'director', label: 'Director', icon: ClapperboardIcon, kind: 'tool', parent: 'storyboard' },
     { id: 'scene_wall', label: 'Scene Wall', icon: ListIcon, kind: 'tool', parent: 'storyboard' },
@@ -982,6 +985,7 @@ const PHASE_DESCRIPTIONS: Record<ProductionPhase, string> = {
     director: 'Shot list with cinematic direction',
     lookdev: 'Explore, test and approve the film look',
     concept: 'Cast, sets, props and style',
+    feed: 'Every project image in one visual feed',
     scene_wall: 'Reels and scene cards for long scripts',
     storyboard: 'Shots and frames, scene by scene',
     filming: 'Film the frames, scene by scene',
@@ -7372,14 +7376,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             if (refs.length === 0) {
                 throw new Error('GPT Image 2 needs a base image or at least one moodboard reference for concept generation.');
             }
-            const edited = await editImageWithFalGptImage2(prompt, refs.slice(0, 4), {
+            const edited = await editImageWithOpenAiGptImage2(prompt, refs.slice(0, 4), {
                 aspectRatio: modelAspectRatio,
                 numOutputs: 1,
                 quality: 'high',
                 outputFormat: 'png',
             });
             if (!edited.length) {
-                throw new Error('FAL GPT Image 2 returned no concept images.');
+                throw new Error('OpenAI GPT Image 2 returned no concept images.');
             }
             image = edited[0];
         } else if (selectedReferenceModel === 'gpt-image-1.5') {
@@ -7392,7 +7396,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 ? await generateImageWithSeedreamReferences(prompt, refs, modelAspectRatio, seedreamSize)
                 : await generateImageWithSeedream(prompt, modelAspectRatio, seedreamSize);
         } else if (selectedReferenceModel === 'gpt-image-2-fal-t2i') {
-            image = await generateImageWithFalGptImage2(prompt, {
+            image = await generateImageWithOpenAiGptImage2(prompt, {
                 aspectRatio: modelAspectRatio,
                 numOutputs: 1,
                 quality: 'high',
@@ -7714,18 +7718,18 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
         if (marketingImageModel === 'gpt-image-2-fal' || marketingImageModel === 'gpt-image-2-fal-t2i') {
             if (marketingImageModel === 'gpt-image-2-fal' && refs.length > 0) {
-                const edited = await editImageWithFalGptImage2(enrichedPrompt, refs.slice(0, 4), {
+                const edited = await editImageWithOpenAiGptImage2(enrichedPrompt, refs.slice(0, 4), {
                     aspectRatio: modelAspectRatio,
                     numOutputs: 1,
                     quality: 'high',
                     outputFormat: 'png',
                 });
                 if (!edited.length) {
-                    throw new Error('FAL GPT Image 2 Edit returned no images.');
+                    throw new Error('OpenAI GPT Image 2 Edit returned no images.');
                 }
                 return edited[0];
             }
-            return generateImageWithFalGptImage2(enrichedPrompt, {
+            return generateImageWithOpenAiGptImage2(enrichedPrompt, {
                 aspectRatio: modelAspectRatio,
                 numOutputs: 1,
                 quality: 'high',
@@ -10271,13 +10275,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             case 'seedream-v5-pro-edit-fal':
                 return firstEdit(await editImageWithFalSeedreamV5Pro(prompt, refs.slice(0, 10), { version: seedreamVersionOf(model), aspectRatio: modelAspectRatio, numOutputs: 1, outputFormat: 'png' }), model === 'seedream-v55-edit-fal' ? 'Seedream 5.5 Edit' : 'FAL Seedream 5.0 Pro Edit');
             case 'gpt-image-2-fal':
-                return firstEdit(await editImageWithFalGptImage2(prompt, refs.slice(0, 8), { aspectRatio: modelAspectRatio, numOutputs: 1 }), 'FAL GPT Image 2 Edit');
+                return firstEdit(await editImageWithOpenAiGptImage2(prompt, refs.slice(0, 8), { aspectRatio: modelAspectRatio, numOutputs: 1 }), 'OpenAI GPT Image 2 Edit');
             case 'gpt-image-26-flare-fal':
             case 'gpt-image-26-sunburst-fal':
             case 'gpt-image-25-flare-fal':
             case 'gpt-image-25-sunburst-fal': {
                 const version = model.startsWith('gpt-image-26-') ? '2.6' : '2.5';
-                return firstEdit(await editImageWithFalGptImage25(prompt, refs.slice(0, 16), { variant: model.includes('sunburst') ? 'sunburst' : 'flare', version, aspectRatio: modelAspectRatio, numOutputs: 1 }), `FAL GPT Image ${version} Edit`);
+                return firstEdit(await editImageWithOpenAiGptImage(prompt, refs.slice(0, 16), { variant: model.includes('sunburst') ? 'sunburst' : 'flare', version, aspectRatio: modelAspectRatio, numOutputs: 1 }), `OpenAI GPT Image ${version} Edit`);
             }
             case 'flux-3-edit-fal':
                 return firstEdit(await editImageWithFalFlux3(prompt, refs.slice(0, 10), toFlux3Options(modelAspectRatio, imageSize)), 'FAL FLUX.3 Edit');
@@ -12185,7 +12189,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                             aspectRatio: modelAspectRatio,
                             outputFormat: 'png',
                         })
-                        : await generateImageWithFalGptImage2(fullPrompt, {
+                        : await generateImageWithOpenAiGptImage2(fullPrompt, {
                             aspectRatio: modelAspectRatio,
                             numOutputs: 1,
                             quality: 'high',
@@ -12195,14 +12199,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     if (gptInputs.length === 0) {
                         throw new Error('GPT Image 2 needs at least one reference, sketch, pose, or previous-shot image for storyboard generation.');
                     }
-                    const edited = await editImageWithFalGptImage2(gptImage2Prompt, gptInputs.slice(0, 4), {
+                    const edited = await editImageWithOpenAiGptImage2(gptImage2Prompt, gptInputs.slice(0, 4), {
                         aspectRatio: modelAspectRatio,
                         numOutputs: 1,
                         quality: 'high',
                         outputFormat: 'png',
                     });
                     if (!edited.length) {
-                        throw new Error('FAL GPT Image 2 returned no storyboard images.');
+                        throw new Error('OpenAI GPT Image 2 returned no storyboard images.');
                     }
                     imageMedia = edited[0];
                 } else if (activeReferenceModel === 'gpt-image-1.5') {
@@ -16509,6 +16513,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                 nextLabel={getPhaseLabel(nextFromWorldbuildingPhase)}
                                 onOpenConcept={() => setActivePhase(conceptLandingPhase)}
                                 conceptLabel={getPhaseLabel(conceptLandingPhase)}
+                                script={storyBible.script || ''}
                                 scriptReady={Boolean(storyBible.script?.trim())}
                                 conceptCount={references.length}
                             />
@@ -18457,6 +18462,31 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                     </div>
                                 )}
                             </div>
+                        )}
+
+                        {/* Project Feed Phase */}
+                        {activePhase === 'feed' && (
+                            <ProjectFeedWorkspace
+                                projectName={projectLabel}
+                                storyBible={storyBible}
+                                mediaItems={mediaItems}
+                                shotPrompts={shotPrompts}
+                                references={references}
+                                sceneWall={sceneWallState}
+                                onOpenShot={(shotNumber) => {
+                                    const target = shotPrompts.find((shot) => shot.shot === shotNumber);
+                                    selectScene(target?.sceneNumber ?? null);
+                                    setStoryboardFocusShot(shotNumber);
+                                    setActivePhase('storyboard');
+                                }}
+                                onOpenReference={(referenceId) => {
+                                    const target = references.find((reference) => reference.id === referenceId);
+                                    if (target) {
+                                        setConceptEntityTab(target.type === 'character' ? 'characters' : target.type === 'environment' ? 'environments' : target.type === 'prop' ? 'props' : 'branding');
+                                    }
+                                    setActivePhase('concept');
+                                }}
+                            />
                         )}
 
                         {/* Scene Wall Phase (Pro) */}

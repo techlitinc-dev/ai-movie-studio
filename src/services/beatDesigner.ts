@@ -20,11 +20,11 @@ import {
   resolveCreativeDNAProfile,
 } from './creativeDnaService.ts';
 import { pickReferenceImageForYaw } from '../utils/environmentWorldModel.ts';
-import { buildPaletteWrapper, buildSurgicalEditPrompt } from '../utils/imagePromptRecipes.ts';
+import { buildPaletteWrapper } from '../utils/imagePromptRecipes.ts';
 
 export const BEAT_IMAGE_MODELS = [
   { id: 'nano-banana-2', label: 'Nano Banana 2 (FAL)', supportsSeed: false, supportsGuidance: false, supportsQuality: false, supportsResolution: true },
-  { id: 'gpt-image-2', label: 'GPT Image 2 (FAL)', supportsSeed: false, supportsGuidance: false, supportsQuality: true, supportsResolution: false },
+  { id: 'gpt-image-2', label: 'GPT Image 2 (OpenAI)', supportsSeed: false, supportsGuidance: false, supportsQuality: true, supportsResolution: false },
   { id: 'qwen', label: 'Qwen Image Edit 2511 (RunPod)', supportsSeed: true, supportsGuidance: false, supportsQuality: false, supportsResolution: false },
   { id: 'z-turbo', label: 'Z Image Turbo (RunPod)', supportsSeed: true, supportsGuidance: false, supportsQuality: false, supportsResolution: false },
 ] as const;
@@ -344,7 +344,7 @@ export const collectContinuityReferences = (input: {
       id: `prev-${previousBeat.id}`,
       role: 'previous-beat',
       label: previousBeat.title,
-      job: `Previous keyframe in this shot: inherit exact composition, camera height, lens perspective, lighting direction, character positions and colour grade; change only the action described for ${beat.title}`,
+      job: `Previous keyframe in this shot: preserve character identity, wardrobe, location and colour grade, but create the new pose, blocking and camera composition required by ${beat.title}`,
       url: previousBeat.imageUrl,
     });
   }
@@ -353,7 +353,7 @@ export const collectContinuityReferences = (input: {
       id: 'shot-start-frame',
       role: 'start-frame',
       label: 'Shot storyboard / start frame',
-      job: 'Shot storyboard anchor: preserve shot composition, blocking and set continuity',
+      job: 'Shot storyboard anchor: preserve character, set and lighting continuity while staging the current beat action',
       url: (shot.startFrameUrl || shot.imageUrl)!,
     });
   }
@@ -553,28 +553,21 @@ export const buildBeatDesignerPrompt = (input: {
   }
 
   if (hasAnchors) {
-    const preserve = [
-      'exact character facial identity, bone structure, hairstyle, skin texture and body proportions from the character reference images',
-      'exact wardrobe, costume details and hero props specified in the reference images',
-      'location architecture, set dressing, practical light positions, lighting direction, time of day and colour grade',
-      'moodboard colour palette, contrast curve, film grain and photographic finish',
-      'world rules, era and technology constraints',
-    ];
-    const prompt = buildSurgicalEditPrompt({
-      goal: `render "${beat.title}" for shot ${shot.shot} with strict scene, character, world and moodboard continuity`,
-      change: `${sentence(action)} ${cameraBlock ? `Camera, lens and lighting: ${cameraBlock}.` : ''}`,
-      preserve,
-      fill: [
-        referenceGuide,
-        worldBlock,
-        contract.sceneRules.length ? contract.sceneRules.map(sentence).join(' ') : '',
-        characterBlock,
-        lookBlock,
-        contract.productionGuidelines ? `Production guidelines: ${sentence(contract.productionGuidelines)}` : '',
-        'No text, captions, split screens, character sheets or watermarks in the frame.',
-      ].filter(Boolean).join(' '),
-    });
-    return { prompt: prompt.replace(/\s+/g, ' ').trim(), sections };
+    const prompt = [
+      `Create a new cinematic keyframe for "${beat.title}" in shot ${shot.shot}.`,
+      `NEW BEAT ACTION: ${sentence(action)} Make this action, pose and blocking clearly visible and distinct from the supplied frames.`,
+      cameraBlock ? `CAMERA FOR THIS BEAT: ${cameraBlock}. Compose a new frame for this camera direction.` : '',
+      referenceGuide,
+      worldBlock,
+      contract.sceneRules.length ? contract.sceneRules.map(sentence).join(' ') : '',
+      characterBlock,
+      lookBlock,
+      contract.productionGuidelines ? `Production guidelines: ${sentence(contract.productionGuidelines)}` : '',
+      'PRESERVE FROM REFERENCES: exact character facial identity, hairstyle, body proportions, wardrobe, hero props, location architecture, time of day, colour grade and world rules.',
+      'Previous keyframes and the storyboard start frame are continuity context only. Do not duplicate their pose, blocking or composition unless the new beat explicitly requires it.',
+      'No text, captions, split screens, character sheets or watermarks in the frame.',
+    ].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+    return { prompt, sections };
   }
 
   const prompt = [
