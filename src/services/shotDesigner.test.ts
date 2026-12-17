@@ -16,6 +16,10 @@ import {
   moveBeat,
   normalizeShotDesigner,
   removeBeat,
+  reorderBeat,
+  duplicateBeatAfter,
+  insertBeatAfter,
+  moveBeatBetweenDesigners,
   setInBetween,
   updateBeat,
 } from './shotDesigner.ts';
@@ -163,4 +167,34 @@ test('buildTimelineRenderPlan orders video clips, splits image in-betweens and m
     ['music', 1, 8, 0.4],
     ['dialogue', 0.5, 1, 1],
   ]);
+});
+
+
+test('reorderBeat moves a beat to an exact sibling index and reconciles transitions', () => {
+  const base = createDefaultShotDesigner(makeShot());
+  const [b1, b2, b3] = base.beats.map((beat) => beat.id);
+  const moved = reorderBeat(base, b3, 0);
+  assert.deepEqual(moved.beats.map((beat) => beat.id), [b3, b1, b2]);
+  assert.deepEqual(moved.inBetweens.map((entry) => entry.fromBeatId), [b3, b1]);
+});
+
+test('duplicateBeatAfter clones content with a new id and insertBeatAfter preserves the supplied beat', () => {
+  const base = createDefaultShotDesigner(makeShot());
+  const duplicated = duplicateBeatAfter(base, base.beats[0].id);
+  assert.equal(duplicated.beats.length, 4);
+  assert.notEqual(duplicated.beats[1].id, base.beats[0].id);
+  assert.equal(duplicated.beats[1].prompt, base.beats[0].prompt);
+  const custom = { ...base.beats[2], id: 'custom-beat', title: 'Custom' };
+  const inserted = insertBeatAfter(base, custom, base.beats[0].id);
+  assert.equal(inserted.beats[1].id, 'custom-beat');
+});
+
+test('moveBeatBetweenDesigners removes the source beat and inserts it into the target', () => {
+  const source = createDefaultShotDesigner(makeShot());
+  const target = createDefaultShotDesigner(makeShot({ shot: 8, startFrameUrl: undefined, endFrameUrl: undefined }));
+  const movedId = source.beats[1].id;
+  const result = moveBeatBetweenDesigners(source, target, movedId, target.beats[0].id);
+  assert.equal(result.source.beats.some((beat) => beat.id === movedId), false);
+  assert.equal(result.target.beats[1].id, movedId);
+  assert.equal(result.source.inBetweens.some((entry) => entry.fromBeatId === movedId), false);
 });

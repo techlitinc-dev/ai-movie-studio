@@ -62,6 +62,7 @@ import {
     SceneWallState,
     SubtitleWordTiming,
     TitleMotionPreset,
+    ShotDesignerCanvasState,
 } from './types';
 import { useHistoryState } from './hooks/useHistoryState';
 import { setTimelineGestureListener } from './hooks/timelineGesture';
@@ -126,6 +127,8 @@ import CompositingWorkspace from './workspaces/CompositingWorkspace';
 /** Pages that edit the shared sequence and therefore share the editor shortcuts. */
 const EDITOR_PAGE_WORKSPACES: Workspace[] = ['EDIT', 'TRIM', 'POST', 'COMPOSITING'];
 import MoodboardWorkspace from './workspaces/MoodboardWorkspace';
+import LookDevelopmentWorkspace from './workspaces/LookDevelopmentWorkspace';
+import { normalizeShotDesignerCanvas } from './services/shotDesignerCanvas';
 import NotebookLMWorkspace from './workspaces/NotebookLMWorkspace';
 import MicrodramaWorkspace from './workspaces/MicrodramaWorkspace';
 import PluginsWorkspace from './workspaces/PluginsWorkspace';
@@ -188,7 +191,7 @@ import {
 import { registerMediaFile } from './services/mediaSourceService';
 import { inferImportedMediaType, prepareDesktopVideoForEditing, prepareLocalVideoUrlForEditing, shouldCreateDesktopVideoProxy } from './services/videoIngestService';
 import { getVideoDuration, generateWaveformData, fileToBase64, getBase64FromUrl } from './utils/helpers';
-import { normalizeFilters } from './utils/colorGrading';
+import { LOOK_PRESETS, normalizeFilters } from './utils/colorGrading';
 import { normalizeDesignState } from './utils/designCanvas';
 import { getClipEffectLayers, normalizeEffectLayer, syncClipEffectsLegacyField } from './utils/effects';
 import { applyWorldCameraSnapshotToShot } from './utils/storyboardWorldCamera';
@@ -256,6 +259,7 @@ type ProjectHubPhase =
     | 'script'
     | 'worldbuilding'
     | 'director'
+    | 'lookdev'
     | 'concept'
     | 'scene_wall'
     | 'storyboard'
@@ -269,6 +273,7 @@ const PROJECT_HUB_PHASES: ProjectHubPhase[] = [
     'script',
     'worldbuilding',
     'director',
+    'lookdev',
     'concept',
     'scene_wall',
     'storyboard',
@@ -1041,6 +1046,7 @@ function App() {
     const [previsState, setPrevisState] = useState<PrevisState | null>(null);
     const [sceneWallState, setSceneWallState] = useState<SceneWallState | null>(null);
     const [worldGenState, setWorldGenState] = useState<WorldGenerationState | null>(null);
+    const [shotDesignerCanvas, setShotDesignerCanvas] = useState<ShotDesignerCanvasState | null>(null);
     const [analysisVideoFile, setAnalysisVideoFile] = useState<File | null>(null);
     const [analysisVideoUrl, setAnalysisVideoUrl] = useState<string | null>(null);
     const [analysisScriptText, setAnalysisScriptText] = useState('');
@@ -3161,6 +3167,7 @@ function App() {
             setPrevisState(project.previs || null);
             setSceneWallState(project.sceneWall ? normalizeSceneWallState(project.sceneWall) : null);
             setWorldGenState(project.worldGen || null);
+            setShotDesignerCanvas(project.shotDesignerCanvas ? normalizeShotDesignerCanvas(project.shotDesignerCanvas) : null);
             setVideoGenSeed(null);
             setLastAgentApplyBatch(null);
             setSelectedClipId(null);
@@ -3217,6 +3224,7 @@ function App() {
             setPrevisState(null);
             setSceneWallState(null);
             setWorldGenState(null);
+            setShotDesignerCanvas(null);
             setVideoGenSeed(null);
         } catch (e) {
             const msg = e instanceof Error ? e.message : String(e);
@@ -3400,6 +3408,7 @@ function App() {
                     previs: previsState,
                     sceneWall: sceneWallState,
                     worldGen: worldGenState,
+                    shotDesignerCanvas,
                     reviewData,
                     namingTemplates,
                     usageLedger,
@@ -3482,6 +3491,7 @@ function App() {
         setPrevisState(null);
         setSceneWallState(null);
         setWorldGenState(null);
+        setShotDesignerCanvas(null);
         setVideoGenSeed(null);
         projectFileMtimeRef.current = null;
     };
@@ -3519,6 +3529,7 @@ function App() {
                     previs: previsState,
                     sceneWall: sceneWallState,
                     worldGen: worldGenState,
+                    shotDesignerCanvas,
                     reviewData,
                     namingTemplates,
                     usageLedger,
@@ -3583,6 +3594,7 @@ function App() {
         previsState,
         sceneWallState,
         worldGenState,
+        shotDesignerCanvas,
         projectName,
         isProjectSaving,
         isProjectLoading,
@@ -3643,6 +3655,7 @@ function App() {
         previsState,
         sceneWallState,
         worldGenState,
+        shotDesignerCanvas,
         autosaveSettings.enabled,
         scheduleAutoSave,
     ]);
@@ -8808,6 +8821,7 @@ function App() {
                         }}
                         apiKeyReady={apiKeyReady}
                         setApiKeyReady={setApiKeyReady}
+                        mediaItems={mediaItems}
                         setMediaItems={setMediaItems}
                         references={references}
                         setReferences={setReferences}
@@ -9018,6 +9032,27 @@ function App() {
                     onConsumeSeed={() => setVideoGenSeed(null)}
                 />
             );
+            case 'LOOK_DEV': return (
+                <LookDevelopmentWorkspace
+                    storyBible={storyBible}
+                    setStoryBible={setStoryBible}
+                    mediaItems={mediaItems}
+                    references={references}
+                    shotPrompts={shotPrompts}
+                    projectPath={projectPath}
+                    currentProjectName={projectName || storyBible.title}
+                    activeProfileName={activeProfile?.name}
+                    onAddGeneratedMedia={(item) => setMediaItems((prev) => prev.some((entry) => entry.id === item.id) ? prev : [...prev, item])}
+                    onAnimateImage={handleAnimateImage}
+                    onApplyColorPreset={(presetId) => {
+                        const preset = LOOK_PRESETS.find((entry) => entry.id === presetId);
+                        const clip = timelineClips.find((entry) => entry.id === selectedClipId);
+                        if (!preset || !clip) return;
+                        updateClipFilters(clip.id, { ...clip.filters, ...preset.filters });
+                        setActiveWorkspace('POST');
+                    }}
+                />
+            );
             case 'SHOT_DESIGNER': return (
                 <ShotDesignerWorkspace
                     shotPrompts={shotPrompts}
@@ -9032,6 +9067,8 @@ function App() {
                     initialShotNumber={shotDesignerSeedShot}
                     onConsumeInitialShot={() => setShotDesignerSeedShot(null)}
                     onAnimateImage={handleAnimateImage}
+                    shotDesignerCanvas={shotDesignerCanvas}
+                    onShotDesignerCanvasChange={setShotDesignerCanvas}
                 />
             );
             case 'SOUND': return (

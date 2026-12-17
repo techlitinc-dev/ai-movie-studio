@@ -7,6 +7,7 @@ import {
   buildProjectLookContract,
   collectContinuityReferences,
   createDefaultBeatOptions,
+  resolveBeatGenerationOptions,
 } from './beatDesigner.ts';
 
 const storyBible: StoryBible = {
@@ -146,4 +147,26 @@ test('buildBeatDesignerPrompt falls back to full text-to-image prompt without re
 
   const custom = buildBeatDesignerPrompt({ storyBible, shot, references, designer, beat, options: { ...options, customPrompt: 'Custom keyframe prompt.' } });
   assert.equal(custom.prompt, 'Custom keyframe prompt.');
+});
+
+
+test('resolveBeatGenerationOptions reuses saved quick-generation settings with one take', () => {
+  const defaults = createDefaultBeatOptions(storyBible, designer);
+  const savedBeat = {
+    ...beat,
+    generationOptions: {
+      ...defaults,
+      modelId: 'gpt-image-2',
+      seed: 42,
+      customPrompt: 'Saved custom prompt',
+      takeCount: 4,
+      anchors: { ...defaults.anchors, moodboard: false },
+    },
+  };
+  const resolved = resolveBeatGenerationOptions(storyBible, designer, savedBeat);
+  assert.equal(resolved.modelId, 'gpt-image-2');
+  assert.equal(resolved.seed, 42);
+  assert.equal(resolved.customPrompt, 'Saved custom prompt');
+  assert.equal(resolved.takeCount, 1);
+  assert.equal(resolved.anchors.moodboard, false);
 });

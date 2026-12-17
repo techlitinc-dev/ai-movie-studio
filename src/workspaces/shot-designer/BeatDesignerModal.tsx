@@ -12,8 +12,8 @@ import {
   buildBeatDesignerPrompt,
   buildProjectLookContract,
   collectContinuityReferences,
-  createDefaultBeatOptions,
   getMoodboardEntries,
+  resolveBeatGenerationOptions,
   resolveCharacterOutfit,
   type BeatAnchorToggles,
   type BeatGenerationOptions,
@@ -44,6 +44,7 @@ export type BeatDesignerModalProps = {
   onAddMedia: (item: MediaItem) => void;
   onDesignerChange: (next: ShotDesignerState) => void;
   onSendToVideoGen?: (item: MediaItem) => void;
+  onNavigateBeat?: (beatId: string) => void;
 };
 
 const ASPECT_OPTIONS = ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9', '235:100', '2:1'];
@@ -71,8 +72,9 @@ export const BeatDesignerModal: React.FC<BeatDesignerModalProps> = ({
   onAddMedia,
   onDesignerChange,
   onSendToVideoGen,
+  onNavigateBeat,
 }) => {
-  const [options, setOptions] = useState<BeatGenerationOptions>(() => createDefaultBeatOptions(storyBible, designer));
+  const [options, setOptions] = useState<BeatGenerationOptions>(() => resolveBeatGenerationOptions(storyBible, designer, beat, beat.generationOptions?.takeCount || 2));
   const [takes, setTakes] = useState<StoredMediaItem[]>([]);
   const [selectedTakeId, setSelectedTakeId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -85,7 +87,7 @@ export const BeatDesignerModal: React.FC<BeatDesignerModalProps> = ({
   useEffect(() => {
     if (!open) return;
     setOptions((prev) => ({
-      ...createDefaultBeatOptions(storyBible, designer),
+      ...resolveBeatGenerationOptions(storyBible, designer, beat, beat.generationOptions?.takeCount || prev.takeCount || 2),
       aspectRatio: designer.aspectRatio || prev.aspectRatio,
       modelId: designer.imageModelId || prev.modelId,
       outfitSelections: { ...(shot.outfitSelections || {}) },
@@ -148,7 +150,15 @@ export const BeatDesignerModal: React.FC<BeatDesignerModalProps> = ({
 
   if (!open) return null;
 
-  const patchOptions = (patch: Partial<BeatGenerationOptions>) => setOptions((prev) => ({ ...prev, ...patch }));
+  const patchOptions = (patch: Partial<BeatGenerationOptions>) => setOptions((prev) => {
+    const next = { ...prev, ...patch };
+    onDesignerChange(updateBeat(designer, beat.id, {
+      generationOptions: next,
+      lookId: contract.lookId,
+      lookVersion: contract.lookVersion,
+    }));
+    return next;
+  });
 
   const handleGenerate = async () => {
     setBusy(true);
@@ -189,6 +199,10 @@ export const BeatDesignerModal: React.FC<BeatDesignerModalProps> = ({
       imageUrl: take.url,
       imageMediaId: take.id,
       generatedBy: take.generatedBy || 'AI',
+      status: 'ready',
+      error: undefined,
+      lookId: contract.lookId,
+      lookVersion: contract.lookVersion,
     }));
     setSelectedTakeId(take.id);
     setIsError(false);
@@ -197,6 +211,9 @@ export const BeatDesignerModal: React.FC<BeatDesignerModalProps> = ({
 
   const isComfy = options.modelId.startsWith('comfyui:');
   const modelMeta = BEAT_IMAGE_MODELS.find((m) => m.id === options.modelId);
+  const beatIndex = designer.beats.findIndex((entry) => entry.id === beat.id);
+  const previousBeat = beatIndex > 0 ? designer.beats[beatIndex - 1] : null;
+  const nextBeat = beatIndex >= 0 && beatIndex < designer.beats.length - 1 ? designer.beats[beatIndex + 1] : null;
 
   return (
     <div className="beat-designer-overlay" role="dialog" aria-modal="true" aria-label={`Beat Designer · ${beat.title}`} data-automation-id="beat-designer.modal">
@@ -205,7 +222,7 @@ export const BeatDesignerModal: React.FC<BeatDesignerModalProps> = ({
           <div>
             <div className="beat-designer-header__title">Beat Designer · Shot {shot.shotLabel || shot.shot} · {beat.title}</div>
             <div className="beat-designer-header__sub">
-              {shot.sceneSlugline || 'Shot keyframe'} · Every take is saved to the project Library and bound to World, Character, Scene &amp; Moodboard rules.
+              {shot.sceneSlugline || 'Shot keyframe'} · {contract.lookName} v{contract.lookVersion} · Every take is saved to the project Library and bound to World, Character, Scene &amp; Moodboard rules.
             </div>
           </div>
           <button type="button" className="app-muted hover:text-white text-2xl leading-none" onClick={onClose} aria-label="Close Beat Designer">&times;</button>
@@ -559,6 +576,8 @@ export const BeatDesignerModal: React.FC<BeatDesignerModalProps> = ({
             {status || `${activeRefs.length} reference image(s) · ${contract.worldRules.length} world rule(s) · ${promptText.length} chars`}
           </div>
           <div className="flex gap-2">
+            <button type="button" className="app-button text-xs" disabled={!previousBeat || busy} onClick={() => previousBeat && onNavigateBeat?.(previousBeat.id)}>Previous Beat</button>
+            <button type="button" className="app-button text-xs" disabled={!nextBeat || busy} onClick={() => nextBeat && onNavigateBeat?.(nextBeat.id)}>Next Beat</button>
             <button type="button" className="app-button text-xs" onClick={onClose} disabled={busy}>Close</button>
             <button
               type="button"

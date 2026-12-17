@@ -7,12 +7,10 @@ import type {
   StoryBible,
 } from '../types';
 import {
-  buildBeatImagePrompt,
   buildGuidedShotPrompt,
   buildInBetweenPrompt,
   buildInBetweenStillPrompt,
   buildTimelineRenderPlan,
-  findShotReferences,
   getShotDesignerTimeline,
   setInBetween,
   updateBeat,
@@ -21,6 +19,7 @@ import {
   buildBeatDesignerPrompt,
   buildProjectLookContract,
   collectContinuityReferences,
+  resolveBeatGenerationOptions,
   type BeatGenerationOptions,
 } from './beatDesigner';
 import { resolveBeatPresetPrompts } from './beatPresetResolver';
@@ -45,6 +44,7 @@ import { getBase64FromUrl } from '../utils/helpers';
 export type StoredMediaItem = MediaItem & { path?: string };
 
 export type ShotDesignerRunContext = {
+  storyBible?: StoryBible | null;
   shot: ShotPrompt;
   designer: ShotDesignerState;
   references?: ReferenceItem[];
@@ -73,18 +73,6 @@ const localizeItem = async (item: MediaItem, projectPath?: string | null): Promi
   } catch {
     return item;
   }
-};
-
-const saveBeatImage = async (ctx: ShotDesignerRunContext, beatId: string, item: MediaItem): Promise<ShotDesignerState> => {
-  const stored = await localizeItem(item, ctx.projectPath);
-  ctx.onMedia?.(stored);
-  const next = updateBeat(ctx.designer, beatId, {
-    imageUrl: stored.url,
-    imageMediaId: stored.id,
-    generatedBy: stored.generatedBy || 'AI',
-  });
-  ctx.onDesignerChange?.(next);
-  return next;
 };
 
 export type ImageModelRunOptions = {
@@ -182,7 +170,14 @@ export const generateBeatTakes = async (
   const takeCount = Math.max(1, Math.min(4, Math.round(ctx.options.takeCount || 1)));
   const takes: StoredMediaItem[] = [];
   const errors: string[] = [];
-  let currentDesigner = ctx.designer;
+  let currentDesigner = updateBeat(ctx.designer, beat.id, {
+    status: 'generating',
+    error: undefined,
+    generationOptions: ctx.options,
+    lookId: contract.lookId,
+    lookVersion: contract.lookVersion,
+  });
+  ctx.onDesignerChange?.(currentDesigner);
 
   for (let takeIndex = 0; takeIndex < takeCount; takeIndex += 1) {
     ctx.onProgress?.(`Generating take ${takeIndex + 1}/${takeCount} for ${beat.title} (${continuityRefs.length} continuity refs, ${contract.worldRules.length} world rules)…`);
@@ -205,6 +200,8 @@ export const generateBeatTakes = async (
           role: 'keyframe',
           modelId: ctx.options.modelId,
           takeIndex: takeIndex + 1,
+          lookId: contract.lookId,
+          lookVersion: contract.lookVersion,
         },
       };
       ctx.onMedia?.(stored);
@@ -214,6 +211,8 @@ export const generateBeatTakes = async (
           imageUrl: stored.url,
           imageMediaId: stored.id,
           generatedBy: stored.generatedBy || 'AI',
+          status: 'ready',
+          error: undefined,
         });
         ctx.onDesignerChange?.(currentDesigner);
       }
@@ -223,7 +222,10 @@ export const generateBeatTakes = async (
   }
 
   if (takes.length === 0) {
-    throw new Error(errors.join('\n') || 'Beat generation returned no images.');
+    const message = errors.join('\n') || 'Beat generation returned no images.';
+    currentDesigner = updateBeat(currentDesigner, beat.id, { status: 'error', error: message });
+    ctx.onDesignerChange?.(currentDesigner);
+    throw new Error(message);
   }
   return { designer: currentDesigner, takes, prompt, errors };
 };
@@ -232,28 +234,18 @@ export const generateBeatImage = async (
   ctx: ShotDesignerRunContext & { beatId: string; designerOverride?: ShotDesignerState },
 ): Promise<{ designer: ShotDesignerState; item: MediaItem }> => {
   const designer = ctx.designerOverride || ctx.designer;
-  const index = designer.beats.findIndex((b) => b.id === ctx.beatId);
-  if (index < 0) throw new Error('Beat not found.');
-  const beat = designer.beats[index];
-  const previousBeat = index > 0 ? designer.beats[index - 1] : null;
-  const matchedRefs = findShotReferences(ctx.shot, ctx.references || []);
-  const aspectRatio = ctx.aspectRatio || designer.aspectRatio || '16:9';
-
-  const continuityUrls = previousBeat?.imageUrl
-    ? [previousBeat.imageUrl, ...matchedRefs.map((r) => r.imageUrl || '')]
-    : [ctx.shot.startFrameUrl || ctx.shot.imageUrl || '', ...matchedRefs.map((r) => r.imageUrl || '')];
-  const refs = await toBase64List(continuityUrls, 4);
-  const prompt = buildBeatImagePrompt({
-    shot: ctx.shot,
-    beat,
-    previousBeat,
-    referenceNames: matchedRefs.map((r) => r.name),
-    aspectRatio,
+  const beat = designer.beats.find((entry) => entry.id === ctx.beatId);
+  if (!beat) throw new Error('Beat not found.');
+  const options = resolveBeatGenerationOptions(ctx.storyBible, designer, beat, 1);
+  if (ctx.aspectRatio) options.aspectRatio = ctx.aspectRatio;
+  const result = await generateBeatTakes({
+    ...ctx,
+    designer,
+    options,
   });
-  ctx.onProgress?.(`Generating ${beat.title} with ${designer.imageModelId}…`);
-  const item = await runImageModel(designer.imageModelId, prompt, refs, aspectRatio);
-  const nextDesigner = await saveBeatImage({ ...ctx, designer }, beat.id, item);
-  return { designer: nextDesigner, item };
+  const item = result.takes[0];
+  if (!item) throw new Error('Beat generation returned no image.');
+  return { designer: result.designer, item };
 };
 
 export const generateInBetween = async (

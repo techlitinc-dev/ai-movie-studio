@@ -16,6 +16,8 @@ first, then come back here when you want code pointers.
 | Project Hub | Central script-to-filming workspace for story, references, Director, storyboard, filming, review, and marketing phases. | `src/workspaces/ProjectHubWorkspace.tsx` |
 | Studio Agent tasks | Builds resumable multi-step production runs such as script, concepts, Director pass, storyboard images, and storyboard videos. | `src/services/studioAgentTaskService.ts`, `src/components/StudioAgentStrip.tsx`, `src/hooks/useStudioAgentRuntime.ts` |
 | Director pass | Converts script or scene material into a Director treatment and shot plan. | `src/services/geminiService.ts`, `src/workspaces/ProjectHubWorkspace.tsx`, `src/workspaces/ImageGenerationWorkspace.tsx` |
+| Look Development | Explores versioned looks, validates test frames, manages scene overrides, and publishes an approved Look Bible. | `src/workspaces/LookDevelopmentWorkspace.tsx`, `src/services/lookDevelopment.ts`, `src/services/lookDevelopmentRunner.ts` |
+| Shot Designer Board and Look Gallery | Displays and edits the Act → Scene → Shot → Beat hierarchy on a persistent React Flow canvas, with a filtered large-thumbnail gallery for visual look review. | `src/workspaces/shot-designer/BeatCanvas.tsx`, `src/workspaces/shot-designer/BeatGallery.tsx`, `src/services/shotDesignerHierarchy.ts`, `src/services/shotDesignerCanvas.ts` |
 | Scene Wall | Organizes larger scripts into scene-level planning blocks. | `src/workspaces/SceneWallWorkspace.tsx`, `src/workspaces/ProjectHubWorkspace.tsx` |
 | Storyboard and filming | Generates storyboard images and video shots from approved project context. | `src/workspaces/ProjectHubWorkspace.tsx`, `src/services/studioAutomationService.ts` |
 | Review and requests | Converts review feedback into actionable shot tasks and director requests. | `src/workspaces/ReviewWorkspace.tsx`, `src/workspaces/RequestsWorkspace.tsx` |
@@ -25,6 +27,8 @@ first, then come back here when you want code pointers.
 | Capability | What it does | Main code areas |
 | --- | --- | --- |
 | Creative DNA | Keeps director mode, pacing, camera behavior, edit rhythm, lighting intent, and scene/shot overrides consistent. | `src/services/creativeDnaService.ts`, `src/types.ts` |
+| Look inheritance and provenance | Resolves Project → Scene → Shot → Beat look overrides and records look/version metadata on generated takes. | `src/services/lookDevelopment.ts`, `src/services/beatDesigner.ts`, `src/services/shotDesignerRunner.ts` |
+| Portable Shot Designer projects | Saves nested beat, in-between, music, and dialogue media with project-relative paths and persists canvas layout. | `src/services/shotDesignerPersistence.ts`, `src/services/projectService.ts` |
 | Shot context composer | Builds shot context from concepts, world references, and project material. | `src/utils/shotContextComposer.ts` |
 | Gemini continuity review | Reviews rendered shots, scores alignment, detects drift, and creates review summaries. | `src/services/geminiEmbeddingService.ts`, `src/types.ts` |
 | Continuity refinement | Refines storyboard and filming prompts when continuity issues are detected. | `src/services/geminiService.ts` |

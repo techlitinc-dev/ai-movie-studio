@@ -26,8 +26,14 @@ import {
   WorldGenerationState,
   SceneMapState,
   SceneWallState,
+  ShotDesignerCanvasState,
 } from '../types';
 import { NamingTokens, renderNamingTemplate } from '../utils/naming';
+import {
+  hydrateShotDesignerFromProject,
+  serializeShotDesignerForProject,
+  type ProjectShotDesignerState,
+} from './shotDesignerPersistence.ts';
 
 type ProjectSnapshot = {
   storyBible: StoryBible;
@@ -57,6 +63,7 @@ type ProjectSnapshot = {
   previs?: PrevisState | null;
   sceneWall?: SceneWallState | null;
   worldGen?: WorldGenerationState | null;
+  shotDesignerCanvas?: ShotDesignerCanvasState | null;
 };
 
 type ProjectAsset = {
@@ -108,6 +115,7 @@ type ProjectShotRecord = Omit<
   | 'motionPromptIsGenerating'
   | 'openPoseIsGenerating'
   | 'contextReferences'
+  | 'shotDesigner'
 > & {
   imagePath?: string | null;
   imageVersionPaths?: string[];
@@ -120,6 +128,7 @@ type ProjectShotRecord = Omit<
   openPoseSourcePath?: string | null;
   openPoseReferencePath?: string | null;
   contextReferences?: ProjectShotContextReferenceRecord[];
+  shotDesigner?: ProjectShotDesignerState;
 };
 type ProjectHubRecord = {
   shotPrompts: ProjectShotRecord[];
@@ -153,6 +162,7 @@ type ProjectFile = {
   previs?: PrevisState | null;
   sceneWall?: SceneWallState | null;
   worldGen?: WorldGenerationState | null;
+  shotDesignerCanvas?: ShotDesignerCanvasState | null;
 };
 
 type ProjectLoadResult = {
@@ -185,6 +195,7 @@ type ProjectLoadResult = {
   previs?: PrevisState | null;
   sceneWall?: SceneWallState | null;
   worldGen?: WorldGenerationState | null;
+  shotDesignerCanvas?: ShotDesignerCanvasState | null;
 };
 
 type CollectProjectMediaInput = {
@@ -702,6 +713,7 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
     const { url, ...rest } = item;
     mediaItems.push({ ...rest, path });
   }
+  const mediaPathById = new Map(mediaItems.map((item) => [item.id, item.path]));
 
   for (let i = 0; i < snapshot.references.length; i++) {
     const reference = snapshot.references[i];
@@ -1001,10 +1013,28 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
         isFilming,
         voiceoverIsGenerating,
         contextReferences,
+        shotDesigner,
         ...rest
       } = shot;
 
       const record: ProjectShotRecord = { ...rest };
+      if (shotDesigner) {
+        record.shotDesigner = await serializeShotDesignerForProject(shotDesigner, async ({ url, mediaId, kind, fallbackPath }) => {
+          if (mediaId && mediaPathById.has(mediaId)) return mediaPathById.get(mediaId);
+          if (!/^https?:|^data:|^blob:|^file:/.test(url)) return url;
+          const { buffer, mime } = await fetchAsset(url, api);
+          const ext = resolveExtension(fallbackPath, mime, kind === 'video' ? 'mp4' : kind === 'audio' ? 'mp3' : 'png');
+          const path = applyNamingTemplate(fallbackPath.replace(/\.[^/.]+$/, `.${ext}`), {
+            ...baseTokens,
+            type: `shot_designer_${kind}`,
+            shot: shot.shot,
+            scene: shot.sceneNumber || shot.shot,
+            name: `shot_${shot.shot}_${kind}`,
+          });
+          assets.push({ relativePath: path, data: buffer });
+          return path;
+        });
+      }
 
       const imageVersionList = (shot.imageVersions || []).filter(Boolean);
       if (imageUrl && !imageVersionList.includes(imageUrl)) {
@@ -1262,6 +1292,7 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
     previs: snapshot.previs,
     sceneWall: snapshot.sceneWall,
     worldGen: snapshot.worldGen,
+    shotDesignerCanvas: snapshot.shotDesignerCanvas,
   };
 
   await api.saveProject({ folderPath, project: projectFile, assets });
@@ -1360,6 +1391,9 @@ export const loadProjectFromFolder = async (folderPath: string) => {
           motionReferenceUrl: resolveAssetUrl(shot.motionReferencePath || null) || undefined,
           openPoseSourceUrl: resolveAssetUrl(shot.openPoseSourcePath || null) || undefined,
           openPoseReferenceUrl: resolveAssetUrl(shot.openPoseReferencePath || null) || undefined,
+          shotDesigner: shot.shotDesigner
+            ? hydrateShotDesignerFromProject(shot.shotDesigner, (path) => resolveAssetUrl(path) || path)
+            : undefined,
           contextReferences: (shot.contextReferences || []).map((ctx) => ({
             ...ctx,
             imageUrl: resolveAssetUrl(ctx.imagePath || null) || undefined,
@@ -1453,6 +1487,7 @@ export const loadProjectFromFolder = async (folderPath: string) => {
     previs: project.previs,
     sceneWall: project.sceneWall,
     worldGen: project.worldGen,
+    shotDesignerCanvas: project.shotDesignerCanvas,
   };
 };
 

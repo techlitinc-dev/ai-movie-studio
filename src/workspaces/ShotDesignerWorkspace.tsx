@@ -3,6 +3,8 @@ import type {
   MediaItem,
   ReferenceItem,
   SceneWallState,
+  ShotDesignerBeat,
+  ShotDesignerCanvasState,
   ShotDesignerDialogue,
   ShotDesignerInBetweenMode,
   ShotDesignerState,
@@ -21,6 +23,9 @@ import {
   normalizeShotDesigner,
   removeBeat,
   removeDialogue,
+  reorderBeat,
+  duplicateBeatAfter,
+  moveBeatBetweenDesigners,
   setInBetween,
   updateBeat,
   upsertDialogue,
@@ -33,7 +38,9 @@ import {
   type StoredMediaItem,
 } from '../services/shotDesignerRunner';
 import { collectMediaIntoProject } from '../services/projectService';
-import { createMovieActs } from '../utils/movieHierarchy';
+import { buildShotDesignerHierarchy } from '../services/shotDesignerHierarchy';
+import { runShotDesignerBatch } from '../services/shotDesignerBatch';
+import BeatCanvas from './shot-designer/BeatCanvas';
 import { useComfyModelOptions } from '../hooks/useComfyWorkflows';
 import { toComfyModelId } from '../services/comfyWorkflowStore';
 import WorkflowGraphModal from '../components/comfy/WorkflowGraphModal';
@@ -71,6 +78,8 @@ export type ShotDesignerWorkspaceProps = {
   initialShotNumber?: number | null;
   onConsumeInitialShot?: () => void;
   onAnimateImage?: (item: MediaItem) => void;
+  shotDesignerCanvas?: ShotDesignerCanvasState | null;
+  onShotDesignerCanvasChange?: (next: ShotDesignerCanvasState) => void;
 };
 
 type Selection =
@@ -115,32 +124,20 @@ const ShotDesignerWorkspace: React.FC<ShotDesignerWorkspaceProps> = ({
   initialShotNumber,
   onConsumeInitialShot,
   onAnimateImage,
+  shotDesignerCanvas,
+  onShotDesignerCanvasChange,
 }) => {
-  const sceneCards = useMemo(() => sceneWallState?.scenes || [], [sceneWallState?.scenes]);
-  const acts = useMemo(() => {
-    if (sceneWallState?.acts?.length) return [...sceneWallState.acts].sort((a, b) => a.index - b.index);
-    const maxScene = Math.max(1, ...shotPrompts.map((s) => s.sceneNumber || 1), ...sceneCards.map((s) => s.sceneNumber));
-    return createMovieActs(maxScene);
-  }, [sceneWallState?.acts, shotPrompts, sceneCards]);
+  const hierarchy = useMemo(() => buildShotDesignerHierarchy({ shotPrompts, sceneWallState }), [shotPrompts, sceneWallState]);
+  const acts = useMemo(() => hierarchy.acts.map((entry) => entry.act), [hierarchy]);
+  const scenes = useMemo(() => hierarchy.acts.flatMap((entry) => entry.scenes.map((scene) => ({
+    sceneNumber: scene.sceneNumber,
+    actId: scene.actId,
+    label: scene.label,
+    linkedShotNumbers: scene.shots.map((shot) => shot.shot),
+  }))), [hierarchy]);
 
-  const scenes = useMemo(() => {
-    if (sceneCards.length) {
-      return [...sceneCards].sort((a, b) => a.order - b.order).map((sc) => ({
-        sceneNumber: sc.sceneNumber,
-        actId: sc.actId || acts.find((a) => sc.sceneNumber >= a.sceneRange.start && sc.sceneNumber <= a.sceneRange.end)?.id || acts[0]?.id,
-        label: `${sc.sceneCode || `Scene ${sc.sceneNumber}`}${sc.slugline ? ` · ${sc.slugline}` : ''}`,
-        linkedShotNumbers: sc.linkedShotNumbers || sc.shotCards?.map((c) => c.linkedShotNumber).filter((n): n is number => Number.isFinite(n)) || [],
-      }));
-    }
-    const numbers = Array.from(new Set(shotPrompts.map((s) => s.sceneNumber || 1))).sort((a, b) => a - b);
-    return (numbers.length ? numbers : [1]).map((n) => ({
-      sceneNumber: n,
-      actId: acts.find((a) => n >= a.sceneRange.start && n <= a.sceneRange.end)?.id || acts[0]?.id,
-      label: shotPrompts.find((s) => (s.sceneNumber || 1) === n)?.sceneSlugline || `Scene ${n}`,
-      linkedShotNumbers: [] as number[],
-    }));
-  }, [sceneCards, shotPrompts, acts]);
-
+  const [activeView, setActiveView] = useState<'board' | 'shot' | 'beat'>('board');
+  const [localCanvasState, setLocalCanvasState] = useState<ShotDesignerCanvasState | null>(null);
   const [actId, setActId] = useState<string>(() => acts[0]?.id || 'act-1');
   const [sceneNumber, setSceneNumber] = useState<number>(() => scenes[0]?.sceneNumber || 1);
   const [shotNumber, setShotNumber] = useState<number | null>(() => shotPrompts[0]?.shot ?? null);
@@ -159,6 +156,8 @@ const ShotDesignerWorkspace: React.FC<ShotDesignerWorkspaceProps> = ({
   const audioFileRef = useRef<HTMLInputElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const pendingUploadRef = useRef<{ kind: 'beat'; beatId: string } | { kind: 'music' } | { kind: 'dialogue'; dialogueId: string } | null>(null);
+  const batchCancelRef = useRef(false);
+  const detailReturnViewRef = useRef<'board' | 'shot'>('shot');
 
   const comfyImageOptions = useComfyModelOptions('image');
   const comfyVideoOptions = useComfyModelOptions('video');
@@ -176,6 +175,7 @@ const ShotDesignerWorkspace: React.FC<ShotDesignerWorkspaceProps> = ({
       setSelection(null);
       setPlayhead(0);
       setShowRendered(false);
+      setActiveView('shot');
     }
     onConsumeInitialShot?.();
   }, [initialShotNumber, shotPrompts, scenes, onConsumeInitialShot]);
@@ -200,16 +200,21 @@ const ShotDesignerWorkspace: React.FC<ShotDesignerWorkspaceProps> = ({
     }
   }, [shotsInScene, shotNumber]);
 
-  const selectedShot = useMemo(
-    () => shotPrompts.find((s) => s.shot === shotNumber) || null,
-    [shotPrompts, shotNumber],
-  );
+  const withCanonicalScene = useCallback((shot: ShotPrompt): ShotPrompt => {
+    const scene = scenes.find((entry) => entry.linkedShotNumbers.includes(shot.shot));
+    return scene ? { ...shot, sceneNumber: scene.sceneNumber } : shot;
+  }, [scenes]);
+
+  const selectedShot = useMemo(() => {
+    const shot = shotPrompts.find((entry) => entry.shot === shotNumber);
+    return shot ? withCanonicalScene(shot) : null;
+  }, [shotPrompts, shotNumber, withCanonicalScene]);
 
   useEffect(() => {
-    if (!selectedShot || selectedShot.shotDesigner) return;
+    if (activeView === 'board' || !selectedShot || selectedShot.shotDesigner) return;
     const seeded = createDefaultShotDesigner(selectedShot);
     setShotPrompts((prev) => prev.map((s) => (s.shot === selectedShot.shot && !s.shotDesigner ? { ...s, shotDesigner: seeded } : s)));
-  }, [selectedShot, setShotPrompts]);
+  }, [activeView, selectedShot, setShotPrompts]);
 
   const designer = useMemo(
     () => (selectedShot ? normalizeShotDesigner(selectedShot.shotDesigner, selectedShot) : null),
@@ -221,14 +226,18 @@ const ShotDesignerWorkspace: React.FC<ShotDesignerWorkspaceProps> = ({
     [designer],
   );
 
+  const updateDesignerForShot = useCallback((shotNumber: number, next: ShotDesignerState | ((prev: ShotDesignerState) => ShotDesignerState)) => {
+    setShotPrompts((prev) => prev.map((shot) => {
+      if (shot.shot !== shotNumber) return shot;
+      const current = normalizeShotDesigner(shot.shotDesigner, shot);
+      return { ...shot, shotDesigner: typeof next === 'function' ? next(current) : next };
+    }));
+  }, [setShotPrompts]);
+
   const updateDesigner = useCallback((next: ShotDesignerState | ((prev: ShotDesignerState) => ShotDesignerState)) => {
     if (!selectedShot) return;
-    setShotPrompts((prev) => prev.map((s) => {
-      if (s.shot !== selectedShot.shot) return s;
-      const current = normalizeShotDesigner(s.shotDesigner, s);
-      return { ...s, shotDesigner: typeof next === 'function' ? next(current) : next };
-    }));
-  }, [selectedShot, setShotPrompts]);
+    updateDesignerForShot(selectedShot.shot, next);
+  }, [selectedShot, updateDesignerForShot]);
 
   const patchShot = useCallback((patch: Partial<ShotPrompt>) => {
     if (!selectedShot) return;
@@ -327,25 +336,42 @@ const ShotDesignerWorkspace: React.FC<ShotDesignerWorkspaceProps> = ({
     }
   };
 
-  const handleGenerateBeat = (beatId: string) => {
-    if (!selectedShot || !designer) return;
-    void runTask(`beat-${beatId}`, async () => {
-      const res = await generateBeatImage({
-        shot: selectedShot,
-        designer,
-        beatId,
-        references,
-        mediaItems,
-        projectPath,
-        onMedia: onAddGeneratedMedia,
-        onDesignerChange: updateDesigner,
-        onProgress: setStatus,
-      });
-      updateDesigner(res.designer);
-      setSelection({ kind: 'beat', id: beatId });
-      setShowRendered(false);
-      setStatus(`${res.designer.beats.find((b) => b.id === beatId)?.title || 'Beat'} keyframe ready.`);
+  const handleGenerateBeatForShot = (shotNumber: number, beatId: string) => {
+    const sourceShot = shotPrompts.find((entry) => entry.shot === shotNumber);
+    if (!sourceShot) return;
+    const shot = withCanonicalScene(sourceShot);
+    const designer = normalizeShotDesigner(shot.shotDesigner, shot);
+    void runTask(`beat-${shotNumber}-${beatId}`, async () => {
+      updateDesignerForShot(shotNumber, (current) => updateBeat(current, beatId, { status: 'generating', error: undefined }));
+      try {
+        const res = await generateBeatImage({
+          storyBible,
+          shot,
+          designer,
+          beatId,
+          references,
+          mediaItems,
+          projectPath,
+          onMedia: onAddGeneratedMedia,
+          onDesignerChange: (next) => updateDesignerForShot(shotNumber, next),
+          onProgress: setStatus,
+        });
+        updateDesignerForShot(shotNumber, updateBeat(res.designer, beatId, { status: 'ready', error: undefined }));
+        if (shotNumber === selectedShot?.shot) {
+          setSelection({ kind: 'beat', id: beatId });
+          setShowRendered(false);
+        }
+        setStatus(`${res.designer.beats.find((beat) => beat.id === beatId)?.title || 'Beat'} keyframe ready.`);
+      } catch (error) {
+        updateDesignerForShot(shotNumber, (current) => updateBeat(current, beatId, { status: 'error', error: error instanceof Error ? error.message : String(error) }));
+        throw error;
+      }
     });
+  };
+
+  const handleGenerateBeat = (beatId: string) => {
+    if (!selectedShot) return;
+    handleGenerateBeatForShot(selectedShot.shot, beatId);
   };
 
   const handleGenerateAllMissing = () => {
@@ -355,6 +381,7 @@ const ShotDesignerWorkspace: React.FC<ShotDesignerWorkspaceProps> = ({
       for (const beat of current.beats) {
         if (beat.imageUrl) continue;
         const res = await generateBeatImage({
+          storyBible,
           shot: selectedShot,
           designer: current,
           designerOverride: current,
@@ -398,6 +425,7 @@ const ShotDesignerWorkspace: React.FC<ShotDesignerWorkspaceProps> = ({
     if (!selectedShot || !designer) return;
     void runTask('render', async () => {
       const result = await renderGuidedShot({
+        storyBible,
         shot: selectedShot,
         designer,
         references,
@@ -459,6 +487,114 @@ const ShotDesignerWorkspace: React.FC<ShotDesignerWorkspaceProps> = ({
     if (!selectedShot || !designer) return;
     void navigator.clipboard?.writeText(buildGuidedShotPrompt({ shot: selectedShot, designer }));
     setStatus('Guided beat-by-beat prompt copied to clipboard.');
+  };
+
+  const openShot = (shotNumber: number) => {
+    const target = shotPrompts.find((shot) => shot.shot === shotNumber);
+    if (!target) return;
+    const scene = scenes.find((entry) => entry.linkedShotNumbers.includes(shotNumber) || entry.sceneNumber === target.sceneNumber);
+    if (scene) {
+      setActId(scene.actId);
+      setSceneNumber(scene.sceneNumber);
+    }
+    setShotNumber(shotNumber);
+    setSelection(null);
+    setPlayhead(0);
+    setShowRendered(false);
+    setActiveView('shot');
+  };
+
+  const openBeatDesigner = (beatId: string) => {
+    detailReturnViewRef.current = activeView === 'board' ? 'board' : 'shot';
+    setBeatDesignerBeatId(beatId);
+    setActiveView('beat');
+  };
+
+  const openBeat = (shotNumber: number, beatId: string) => {
+    openShot(shotNumber);
+    openBeatDesigner(beatId);
+  };
+
+  const closeBeatDesigner = () => {
+    setBeatDesignerBeatId(null);
+    setActiveView(detailReturnViewRef.current);
+  };
+
+  const handleBoardGenerate = (shotNumbers: number[], beatIds?: string[], regenerate = false) => {
+    if (busy) return;
+    batchCancelRef.current = false;
+    void (async () => {
+      setBusy('batch');
+      const uniqueShotNumbers = Array.from(new Set(shotNumbers));
+      let completed = 0;
+      let failed = 0;
+      try {
+        for (const shotNumber of uniqueShotNumbers) {
+          const sourceShot = shotPrompts.find((entry) => entry.shot === shotNumber);
+          if (!sourceShot?.shotDesigner) continue;
+          const shot = withCanonicalScene(sourceShot);
+          let current = normalizeShotDesigner(shot.shotDesigner, shot);
+          const requested = beatIds?.length ? current.beats.filter((beat) => beatIds.includes(beat.id)) : current.beats;
+          const pending = requested.filter((beat) => regenerate || !beat.imageUrl);
+          for (const beat of pending) current = updateBeat(current, beat.id, { status: 'queued', error: undefined });
+          if (pending.length) updateDesignerForShot(shotNumber, current);
+          const result = await runShotDesignerBatch({
+            jobs: pending.map((beat) => ({ shotNumber, beatId: beat.id })),
+            isCancelled: () => batchCancelRef.current,
+            onJobStart: ({ beatId }) => {
+              current = updateBeat(current, beatId, { status: 'generating', error: undefined });
+              updateDesignerForShot(shotNumber, current);
+            },
+            run: async ({ beatId }) => {
+              const generated = await generateBeatImage({
+                storyBible,
+                shot,
+                designer: current,
+                designerOverride: current,
+                beatId,
+                references,
+                mediaItems,
+                projectPath,
+                onMedia: onAddGeneratedMedia,
+                onDesignerChange: (next) => {
+                  current = next;
+                  updateDesignerForShot(shotNumber, next);
+                },
+                onProgress: setStatus,
+              });
+              current = updateBeat(generated.designer, beatId, { status: 'ready', error: undefined });
+              updateDesignerForShot(shotNumber, current);
+            },
+            onJobError: ({ beatId }, error) => {
+              current = updateBeat(current, beatId, { status: 'error', error: error instanceof Error ? error.message : String(error) });
+              updateDesignerForShot(shotNumber, current);
+            },
+          });
+          completed += result.completed;
+          failed += result.failed;
+          if (batchCancelRef.current) {
+            current = { ...current, beats: current.beats.map((beat) => beat.status === 'queued' ? { ...beat, status: 'idle' as const } : beat) };
+            updateDesignerForShot(shotNumber, current);
+            break;
+          }
+        }
+        setStatus(batchCancelRef.current ? `Batch cancelled · ${completed} ready · ${failed} failed.` : `Batch complete · ${completed} ready · ${failed} failed.`);
+      } finally {
+        setBusy(null);
+      }
+    })();
+  };
+
+  const handleMoveBeatToShot = (sourceShotNumber: number, targetShotNumber: number, beatId: string) => {
+    setShotPrompts((previous) => {
+      const sourceShot = previous.find((shot) => shot.shot === sourceShotNumber);
+      const targetShot = previous.find((shot) => shot.shot === targetShotNumber);
+      if (!sourceShot?.shotDesigner || !targetShot?.shotDesigner) return previous;
+      const result = moveBeatBetweenDesigners(sourceShot.shotDesigner, targetShot.shotDesigner, beatId);
+      return previous.map((shot) => shot.shot === sourceShotNumber ? { ...shot, shotDesigner: result.source } : shot.shot === targetShotNumber ? { ...shot, shotDesigner: result.target } : shot);
+    });
+    setSelection(null);
+    setStatus(`Beat moved from Shot ${sourceShotNumber} to Shot ${targetShotNumber}.`);
   };
 
   const persistUploadedFile = async (file: File, kind: 'image' | 'audio'): Promise<StoredMediaItem> => {
@@ -549,9 +685,68 @@ const ShotDesignerWorkspace: React.FC<ShotDesignerWorkspaceProps> = ({
   const audioItems = useMemo(() => mediaItems.filter((m) => m.type === 'audio'), [mediaItems]);
   const imageItems = useMemo(() => mediaItems.filter((m) => m.type === 'image'), [mediaItems]);
 
+  const viewSwitcher = (
+    <div className="shot-designer__view-switcher" aria-label="Shot Designer views">
+      <button type="button" className={activeView === 'board' ? 'is-active' : ''} onClick={() => setActiveView('board')}>Board</button>
+      <button type="button" className={activeView === 'shot' ? 'is-active' : ''} disabled={!selectedShot} onClick={() => setActiveView('shot')}>Shot</button>
+      {beatDesignerBeat && <button type="button" className={activeView === 'beat' ? 'is-active' : ''}>Beat · {beatDesignerBeat.title}</button>}
+    </div>
+  );
+
+  const beatDesignerModal = beatDesignerBeat && selectedShot && designer ? (
+    <BeatDesignerModal
+      open={Boolean(beatDesignerBeat)}
+      storyBible={storyBible}
+      shot={selectedShot}
+      designer={designer}
+      beat={beatDesignerBeat}
+      references={references}
+      mediaItems={mediaItems}
+      projectPath={projectPath}
+      onClose={closeBeatDesigner}
+      onAddMedia={onAddGeneratedMedia}
+      onDesignerChange={updateDesigner}
+      onSendToVideoGen={onAnimateImage ? (item) => { onAddGeneratedMedia(item); onAnimateImage(item); } : undefined}
+      onNavigateBeat={setBeatDesignerBeatId}
+    />
+  ) : null;
+
+  if (activeView === 'board') {
+    return (
+      <div className="shot-designer__board-shell">
+        {viewSwitcher}
+        <BeatCanvas
+          hierarchy={hierarchy}
+          shotPrompts={shotPrompts}
+          storyBible={storyBible}
+          canvasState={shotDesignerCanvas || localCanvasState}
+          onCanvasStateChange={onShotDesignerCanvasChange || setLocalCanvasState}
+          onInitialize={(shotNumber) => updateDesignerForShot(shotNumber, (current) => current)}
+          onAddBeat={(shotNumber) => updateDesignerForShot(shotNumber, (current) => addBeatAfter(current, current.beats[current.beats.length - 1]?.id))}
+          onOpenShot={openShot}
+          onOpenBeat={openBeat}
+          onOpenTransition={(shotNumber, fromBeatId) => {
+            openShot(shotNumber);
+            setSelection({ kind: 'inbetween', fromBeatId });
+          }}
+          onGenerate={handleBoardGenerate}
+          onCancelBatch={() => { batchCancelRef.current = true; }}
+          onUpdateBeat={(shotNumber, beatId, patch) => updateDesignerForShot(shotNumber, (current) => updateBeat(current, beatId, patch))}
+          onDuplicateBeat={(shotNumber, beatId) => updateDesignerForShot(shotNumber, (current) => duplicateBeatAfter(current, beatId))}
+          onDeleteBeat={(shotNumber, beatId) => updateDesignerForShot(shotNumber, (current) => removeBeat(current, beatId))}
+          onReorderBeat={(shotNumber, beatId, targetIndex) => updateDesignerForShot(shotNumber, (current) => reorderBeat(current, beatId, targetIndex))}
+          onMoveBeatToShot={handleMoveBeatToShot}
+          busy={busy}
+        />
+        {beatDesignerModal}
+      </div>
+    );
+  }
+
   if (!selectedShot || !designer) {
     return (
       <div className="shot-designer" data-automation-id="shot-designer">
+        {viewSwitcher}
         <div className="app-card p-8 text-center space-y-3">
           <ClapperboardIcon className="w-10 h-10 mx-auto app-muted" />
           <h2 className="text-lg font-bold">Shot Designer</h2>
@@ -570,6 +765,7 @@ const ShotDesignerWorkspace: React.FC<ShotDesignerWorkspaceProps> = ({
       <input ref={beatFileRef} type="file" accept="image/*" className="hidden" onChange={onBeatFilePicked} />
       <input ref={audioFileRef} type="file" accept="audio/*" className="hidden" onChange={onBeatFilePicked} />
 
+      {viewSwitcher}
       <header className="shot-designer__topbar">
         <div>
           <div className="shot-designer__title">Shot Designer</div>
@@ -790,7 +986,7 @@ const ShotDesignerWorkspace: React.FC<ShotDesignerWorkspaceProps> = ({
                         type="button"
                         className="text-indigo-300 hover:text-indigo-200 font-semibold disabled:opacity-50"
                         disabled={Boolean(busy)}
-                        onClick={(e) => { e.stopPropagation(); setBeatDesignerBeatId(seg.beat.id); }}
+                        onClick={(e) => { e.stopPropagation(); openBeatDesigner(seg.beat.id); }}
                         data-automation-id={`shot-designer.design-beat.${seg.index}`}
                       >
                         Design Beat…
@@ -802,7 +998,7 @@ const ShotDesignerWorkspace: React.FC<ShotDesignerWorkspaceProps> = ({
                         disabled={Boolean(busy)}
                         onClick={(e) => { e.stopPropagation(); handleGenerateBeat(seg.beat.id); }}
                       >
-                        {busy === `beat-${seg.beat.id}` ? '…' : 'Quick Gen'}
+                        {busy === `beat-${selectedShot.shot}-${seg.beat.id}` ? '…' : 'Quick Gen'}
                       </button>
                       <span>·</span>
                       <button
@@ -1037,11 +1233,11 @@ const ShotDesignerWorkspace: React.FC<ShotDesignerWorkspaceProps> = ({
               <textarea rows={2} className="app-textarea text-xs" value={activeBeat.prompt} onChange={(e) => updateDesigner((prev) => updateBeat(prev, activeBeat.id, { prompt: e.target.value }))} placeholder="What happens in this keyframe moment?" />
             </label>
             <div className="flex flex-wrap items-center gap-2 self-end">
-              <button type="button" className="app-button app-primary text-xs" onClick={() => setBeatDesignerBeatId(activeBeat.id)} data-automation-id="shot-designer.open-beat-designer">
+              <button type="button" className="app-button app-primary text-xs" onClick={() => openBeatDesigner(activeBeat.id)} data-automation-id="shot-designer.open-beat-designer">
                 <WandSparklesIcon className="w-3.5 h-3.5" /> Design Beat (All Options)…
               </button>
               <button type="button" className="app-button text-xs" disabled={Boolean(busy)} onClick={() => handleGenerateBeat(activeBeat.id)}>
-                <SparklesIcon className="w-3.5 h-3.5" /> {busy === `beat-${activeBeat.id}` ? 'Generating…' : 'Quick Generate'}
+                <SparklesIcon className="w-3.5 h-3.5" /> {busy === `beat-${selectedShot.shot}-${activeBeat.id}` ? 'Generating…' : 'Quick Generate'}
               </button>
               <button type="button" className="app-button text-xs" onClick={() => { pendingUploadRef.current = { kind: 'beat', beatId: activeBeat.id }; beatFileRef.current?.click(); }}>
                 <UploadIcon className="w-3.5 h-3.5" /> Upload
@@ -1232,22 +1428,7 @@ const ShotDesignerWorkspace: React.FC<ShotDesignerWorkspaceProps> = ({
 
       {status && <div className="shot-designer__log" role="status" data-automation-id="shot-designer.status">{busy ? '⏳ ' : ''}{status}</div>}
 
-      {beatDesignerBeat && (
-        <BeatDesignerModal
-          open={Boolean(beatDesignerBeat)}
-          storyBible={storyBible}
-          shot={selectedShot}
-          designer={designer}
-          beat={beatDesignerBeat}
-          references={references}
-          mediaItems={mediaItems}
-          projectPath={projectPath}
-          onClose={() => setBeatDesignerBeatId(null)}
-          onAddMedia={onAddGeneratedMedia}
-          onDesignerChange={updateDesigner}
-          onSendToVideoGen={onAnimateImage ? (item) => { onAddGeneratedMedia(item); onAnimateImage(item); } : undefined}
-        />
-      )}
+      {beatDesignerModal}
 
       <WorkflowGraphModal
         open={comfyModalOpen}

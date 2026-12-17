@@ -1,4 +1,7 @@
 import type {
+  BeatAnchorToggles,
+  BeatGenerationOptions,
+  BeatPalette,
   CharacterOutfit,
   ReferenceItem,
   ShotDesignerBeat,
@@ -6,6 +9,9 @@ import type {
   ShotPrompt,
   StoryBible,
 } from '../types.ts';
+import { buildLookPromptContract, resolveLookProfile } from './lookDevelopment.ts';
+
+export type { BeatAnchorToggles, BeatGenerationOptions, BeatPalette } from '../types.ts';
 import type { MoodboardItem } from '../data/moodboardTypes.ts';
 import { getProductionFormat } from '../data/productionFormats.ts';
 import {
@@ -24,46 +30,6 @@ export const BEAT_IMAGE_MODELS = [
 ] as const;
 
 export type BeatImageModelId = typeof BEAT_IMAGE_MODELS[number]['id'] | `comfyui:${string}`;
-
-export type BeatAnchorToggles = {
-  previousBeat: boolean;
-  shotStartFrame: boolean;
-  characters: boolean;
-  environment: boolean;
-  props: boolean;
-  moodboard: boolean;
-  styleReferences: boolean;
-};
-
-export type BeatPalette = {
-  dominant: string;
-  secondary: string;
-  accent: string;
-};
-
-export type BeatGenerationOptions = {
-  modelId: string;
-  aspectRatio: string;
-  imageSize: '1K' | '2K' | '4K';
-  quality: 'low' | 'medium' | 'high';
-  seed?: number;
-  guidanceScale?: number;
-  negativePrompt?: string;
-  loraUrl?: string;
-  loraScale?: number;
-  takeCount: number;
-  shotTypePresetId?: string;
-  lightingPresetId?: string;
-  lensPresetId?: string;
-  stylePresetId?: string;
-  palette?: BeatPalette;
-  anchors: BeatAnchorToggles;
-  /** characterId -> outfitId ('base' forces the base reference look). */
-  outfitSelections?: Record<string, string>;
-  /** Extra excluded reference ids from the reference stack. */
-  excludedReferenceIds?: string[];
-  customPrompt?: string;
-};
 
 export const DEFAULT_BEAT_ANCHORS: BeatAnchorToggles = {
   previousBeat: true,
@@ -85,6 +51,7 @@ export type BeatPresetPrompts = {
 
 export const createDefaultBeatOptions = (storyBible?: StoryBible | null, designer?: ShotDesignerState | null): BeatGenerationOptions => {
   const format = getProductionFormat(storyBible?.productionFormat);
+  const look = resolveLookProfile({ storyBible });
   return {
     modelId: designer?.imageModelId || 'nano-banana-2',
     aspectRatio: designer?.aspectRatio || format.aspectRatio || '16:9',
@@ -94,10 +61,31 @@ export const createDefaultBeatOptions = (storyBible?: StoryBible | null, designe
     shotTypePresetId: '',
     lightingPresetId: '',
     lensPresetId: '',
-    stylePresetId: '',
+    stylePresetId: look.stylePresetId || '',
+    negativePrompt: look.negativePrompt || undefined,
+    palette: look.palette ? { ...look.palette } : undefined,
     anchors: { ...DEFAULT_BEAT_ANCHORS },
     outfitSelections: {},
     excludedReferenceIds: [],
+  };
+};
+
+export const resolveBeatGenerationOptions = (
+  storyBible: StoryBible | null | undefined,
+  designer: ShotDesignerState,
+  beat: ShotDesignerBeat,
+  takeCount = 1,
+): BeatGenerationOptions => {
+  const defaults = createDefaultBeatOptions(storyBible, designer);
+  const saved = beat.generationOptions;
+  return {
+    ...defaults,
+    ...(saved || {}),
+    takeCount: Math.max(1, Math.min(4, Math.round(takeCount))),
+    anchors: { ...defaults.anchors, ...(saved?.anchors || {}) },
+    outfitSelections: saved?.outfitSelections || defaults.outfitSelections,
+    excludedReferenceIds: saved?.excludedReferenceIds || defaults.excludedReferenceIds,
+    palette: saved ? saved.palette : defaults.palette,
   };
 };
 
@@ -115,6 +103,10 @@ export type CharacterContinuityRule = {
 };
 
 export type ProjectLookContract = {
+  lookId: string;
+  lookVersion: number;
+  lookName: string;
+  lookPrompt: string;
   worldLines: string[];
   worldRules: string[];
   worldLookNotes: string;
@@ -187,6 +179,8 @@ export const buildProjectLookContract = (input: {
   const { storyBible, shot, references, beat, options, presets } = input;
   const world = storyBible?.worldbuilding;
   const format = getProductionFormat(storyBible?.productionFormat);
+  const look = resolveLookProfile({ storyBible, sceneNumber: shot.sceneNumber, shot, beat });
+  const lookPrompt = buildLookPromptContract(look, storyBible);
 
   const worldLines = [
     world?.universeName ? `Universe: ${clean(world.universeName)}` : '',
@@ -289,6 +283,10 @@ export const buildProjectLookContract = (input: {
   });
 
   return {
+    lookId: look.id,
+    lookVersion: look.version,
+    lookName: look.name,
+    lookPrompt,
     worldLines,
     worldRules,
     worldLookNotes: clean(world?.lookNotes),
@@ -324,6 +322,7 @@ export const collectContinuityReferences = (input: {
   options: BeatGenerationOptions;
 }): ContinuityReference[] => {
   const { storyBible, shot, references, designer, beat, options } = input;
+  const look = resolveLookProfile({ storyBible, sceneNumber: shot.sceneNumber, shot, beat });
   const anchors = options.anchors;
   const excluded = new Set(options.excludedReferenceIds || []);
   const result: ContinuityReference[] = [];
@@ -433,6 +432,7 @@ export const collectContinuityReferences = (input: {
 
   if (anchors.moodboard) {
     const moodboardImages = getMoodboardEntries(storyBible)
+      .filter((item) => look.referenceIds.length === 0 || look.referenceIds.includes(item.id))
       .filter((item): item is MoodboardItem & { url: string } => Boolean(item.url))
       .sort((a, b) => {
         const ia = MOODBOARD_PRIORITY.indexOf(a.categoryId);
@@ -451,7 +451,9 @@ export const collectContinuityReferences = (input: {
   }
 
   if (anchors.styleReferences) {
-    for (const [index, styleRef] of (storyBible?.styleReferences || []).slice(0, 2).entries()) {
+    const styleReferences = (storyBible?.styleReferences || [])
+      .filter((reference) => look.styleReferenceIds.length === 0 || look.styleReferenceIds.includes(reference.id));
+    for (const [index, styleRef] of styleReferences.slice(0, 2).entries()) {
       push({
         id: `style-${styleRef.id || index}`,
         role: 'style',
@@ -519,6 +521,7 @@ export const buildBeatDesignerPrompt = (input: {
   }).join(' ');
 
   const lookBlock = [
+    contract.lookPrompt,
     contract.formatLook,
     contract.visualStyle,
     contract.creativeDna,

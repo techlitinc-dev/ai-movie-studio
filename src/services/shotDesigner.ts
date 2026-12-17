@@ -64,6 +64,7 @@ export const createDefaultShotDesigner = (shot: ShotPrompt): ShotDesignerState =
 };
 
 const VALID_MODES = new Set<ShotDesignerInBetweenMode>(['cut', 'video', 'image']);
+const VALID_BEAT_STATUSES = new Set(['idle', 'queued', 'generating', 'ready', 'error']);
 
 export const normalizeShotDesigner = (raw: unknown, shot: ShotPrompt): ShotDesignerState => {
   const fallback = createDefaultShotDesigner(shot);
@@ -81,6 +82,14 @@ export const normalizeShotDesigner = (raw: unknown, shot: ShotPrompt): ShotDesig
       ...(typeof b.imageMediaId === 'string' ? { imageMediaId: b.imageMediaId } : {}),
       ...(typeof b.generatedBy === 'string' ? { generatedBy: b.generatedBy } : {}),
       ...(typeof b.cameraNote === 'string' ? { cameraNote: b.cameraNote } : {}),
+      ...(typeof b.generationOptions === 'object' && b.generationOptions ? { generationOptions: b.generationOptions } : {}),
+      ...(typeof b.lookId === 'string' ? { lookId: b.lookId } : {}),
+      ...(Number.isFinite(b.lookVersion) ? { lookVersion: b.lookVersion } : {}),
+      ...(typeof b.updatedAt === 'string' ? { updatedAt: b.updatedAt } : {}),
+      ...(typeof b.error === 'string' && b.error ? { error: b.error } : {}),
+      status: b.status === 'generating' || b.status === 'queued'
+        ? 'idle'
+        : VALID_BEAT_STATUSES.has(b.status || '') ? b.status : b.imageUrl ? 'ready' : 'idle',
     }));
   if (beats.length === 0) return fallback;
 
@@ -97,7 +106,10 @@ export const normalizeShotDesigner = (raw: unknown, shot: ShotPrompt): ShotDesig
       ...(Number.isFinite(source?.frameCount) ? { frameCount: clamp(Math.round(source!.frameCount!), 1, 4) } : {}),
       ...(typeof source?.prompt === 'string' && source.prompt.trim() ? { prompt: source.prompt } : {}),
       ...(Array.isArray(source?.frameUrls) && source.frameUrls.length ? { frameUrls: source.frameUrls.filter((u) => typeof u === 'string') } : {}),
-      ...(typeof source?.videoUrl === 'string' && source.videoUrl ? { videoUrl: source.videoUrl, status: 'ready' as const } : {}),
+      ...(typeof source?.videoUrl === 'string' && source.videoUrl ? { videoUrl: source.videoUrl } : {}),
+      ...(typeof source?.videoMediaId === 'string' ? { videoMediaId: source.videoMediaId } : {}),
+      ...(typeof source?.error === 'string' && source.error ? { error: source.error } : {}),
+      status: source?.status === 'generating' ? 'idle' : source?.videoUrl ? 'ready' : source?.status || 'idle',
     };
   });
 
@@ -189,7 +201,7 @@ export const updateBeat = (
   patch: Partial<Omit<ShotDesignerBeat, 'id'>>,
 ): ShotDesignerState => touch({
   ...designer,
-  beats: designer.beats.map((b) => (b.id === beatId ? { ...b, ...patch, durationSeconds: patch.durationSeconds !== undefined ? clampBeatDuration(patch.durationSeconds) : b.durationSeconds } : b)),
+  beats: designer.beats.map((b) => (b.id === beatId ? { ...b, ...patch, durationSeconds: patch.durationSeconds !== undefined ? clampBeatDuration(patch.durationSeconds) : b.durationSeconds, updatedAt: new Date().toISOString() } : b)),
 });
 
 export const addBeatAfter = (designer: ShotDesignerState, afterBeatId?: string | null): ShotDesignerState => {
@@ -234,6 +246,55 @@ export const moveBeat = (designer: ShotDesignerState, beatId: string, delta: -1 
     beats: beats.map((b, i) => ({ ...b, title: b.title.replace(/^Beat \d+/, `Beat ${i + 1}`) })),
     inBetweens,
   });
+};
+
+const withBeatOrder = (designer: ShotDesignerState, beats: ShotDesignerBeat[]): ShotDesignerState => touch({
+  ...designer,
+  beats: beats.map((beat, index) => ({ ...beat, title: beat.title.replace(/^Beat \d+/, `Beat ${index + 1}`) })),
+  inBetweens: beats.slice(0, -1).map((beat) => designer.inBetweens.find((entry) => entry.fromBeatId === beat.id) || { fromBeatId: beat.id, mode: 'cut', status: 'idle' }),
+});
+
+export const reorderBeat = (designer: ShotDesignerState, beatId: string, targetIndex: number): ShotDesignerState => {
+  const index = designer.beats.findIndex((beat) => beat.id === beatId);
+  if (index < 0) return designer;
+  const beats = [...designer.beats];
+  const [moved] = beats.splice(index, 1);
+  const bounded = Math.max(0, Math.min(beats.length, Math.round(targetIndex)));
+  beats.splice(bounded, 0, moved);
+  return withBeatOrder(designer, beats);
+};
+
+export const insertBeatAfter = (designer: ShotDesignerState, beat: ShotDesignerBeat, afterBeatId?: string | null): ShotDesignerState => {
+  const beats = [...designer.beats];
+  const afterIndex = afterBeatId ? beats.findIndex((entry) => entry.id === afterBeatId) : beats.length - 1;
+  beats.splice(afterIndex < 0 ? beats.length : afterIndex + 1, 0, beat);
+  return withBeatOrder(designer, beats);
+};
+
+export const duplicateBeatAfter = (designer: ShotDesignerState, beatId: string): ShotDesignerState => {
+  const source = designer.beats.find((beat) => beat.id === beatId);
+  if (!source) return designer;
+  return insertBeatAfter(designer, {
+    ...source,
+    id: createShotDesignerId('beat'),
+    title: `${source.title} Copy`,
+    status: source.imageUrl ? 'ready' : 'idle',
+    updatedAt: new Date().toISOString(),
+  }, beatId);
+};
+
+export const moveBeatBetweenDesigners = (
+  source: ShotDesignerState,
+  target: ShotDesignerState,
+  beatId: string,
+  afterTargetBeatId?: string | null,
+): { source: ShotDesignerState; target: ShotDesignerState } => {
+  const beat = source.beats.find((entry) => entry.id === beatId);
+  if (!beat || source.beats.length <= 1) return { source, target };
+  return {
+    source: removeBeat(source, beatId),
+    target: insertBeatAfter(target, beat, afterTargetBeatId),
+  };
 };
 
 export const setInBetween = (

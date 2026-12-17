@@ -55,12 +55,14 @@ Recommended phase order:
 2. Script: write or import the story base.
 3. World: define setting, rules, locations, and recurring constraints.
 4. Director: choose creative direction and convert story intent into shots.
-5. Concept: lock characters, environments, props, and style references.
-6. Scene Wall: arrange larger scripts into scene-level blocks.
-7. Storyboard: create shot frames and prompt context.
-8. Filming: generate motion clips from ready prompts and frames.
-9. Review: check continuity, quality, pacing, and requested fixes.
-10. Marketing: derive posters, thumbnails, trailers, or social cuts.
+5. Look Development: explore candidates, validate test frames, and approve the Look Bible.
+6. Concept: lock characters, environments, props, and style references under the approved look.
+7. Scene Wall: arrange larger scripts into scene-level blocks.
+8. Storyboard: create shot frames and prompt context.
+9. Shot Designer: review the Act → Scene → Shot → Beat Board and design keyframes.
+10. Filming: generate motion clips from ready prompts and frames.
+11. Review: check continuity, quality, pacing, and requested fixes.
+12. Marketing: derive posters, thumbnails, trailers, or social cuts.
 
 #### Three-hour feature mode
 
@@ -73,6 +75,29 @@ After adding a screenplay with scene headings, choose **Build production reels**
 The editor creates time-labelled reels and imports scene cards. Rebuilding keeps
 scene cards, storyboard links, and concept references. Run Director, Storyboard,
 and Filming scene by scene; grade and export the completed reels individually.
+
+### Look Development Workspace
+
+Look Development turns Moodboard research and the Director Treatment into a tested visual contract. Use its five views in order:
+
+1. **Brief:** define the visual thesis, pillars, palette, lighting, lens, texture, avoid list, and curated references.
+2. **Directions:** create look versions, generate candidate takes from the same source, compare results, and use Edit, Relight, or Style Transfer.
+3. **Test Frames:** validate a character close-up, wide environment, prop/material, lighting stress case, and representative storyboard. Record a director pass/fail decision for each required test.
+4. **Scene Looks:** assign story-driven scene overrides and review their affected shots.
+5. **Look Bible:** review readiness, approve and publish the master look, create later versions, export JSON, or print the Look Bible.
+
+Approving a look publishes it to Concept, Storyboard, Shot Designer, and review prompts. Generated takes retain the look ID and version so later revisions can be identified. Use **Apply in Color** to send the suggested finishing preset to the selected timeline clip.
+
+### Shot Designer Board and Beat Editor
+
+Shot Designer has three connected views:
+
+- **Board:** inspect Act → Scene → Shot → Beat hierarchy, readiness, duration, look versions, and errors. Pan/zoom, drag nodes, collapse groups, fit content, auto-arrange, and save the layout with the project.
+- **Look Gallery:** compare large beat thumbnails grouped by act, scene, and shot. Filter both Board and Gallery by act or scene, select cards for the shared inspector, or open Beat view for detailed editing.
+- **Shot:** edit the existing keyframe timeline, in-betweens, music, dialogue, and guided-shot render.
+- **Beat:** edit one keyframe with the complete continuity reference stack, generation options, prompt, and takes.
+
+Use **Create 3 Beats** for an uninitialized shot. Double-click a shot for its timeline or a beat for its editor. Drag a beat onto a sibling to reorder it, use the inspector for duplication/deletion/cross-shot moves, and select multiple beats for sequential generation. **Generate Missing** preserves approved keyframes; **Regenerate Selected** asks for confirmation before creating new paid takes.
 
 ### Image Generation Workspace
 

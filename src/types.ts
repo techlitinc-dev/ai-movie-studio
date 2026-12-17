@@ -29,6 +29,7 @@ export type Workspace =
   | 'REVIEW'
   | 'REQUESTS'
   | 'MOODBOARD'
+  | 'LOOK_DEV'
   | 'PLUGINS'
   | 'LOCAL_AI'
   | 'TEAM'
@@ -169,6 +170,18 @@ export type MediaProvenance =
       beatId: string;
       beatTitle: string;
       role: 'keyframe' | 'in-between';
+      modelId?: string;
+      takeIndex?: number;
+      lookId?: string;
+      lookVersion?: number;
+    }
+  | {
+      kind: 'look-development';
+      lookId: string;
+      lookVersion: number;
+      lookName: string;
+      role: 'candidate' | 'test' | 'approved-frame' | 'motion-proof';
+      testKind?: LookTest['kind'];
       modelId?: string;
       takeIndex?: number;
     };
@@ -1306,6 +1319,52 @@ export type WorldbuildingState = {
   templateId?: string;
 };
 
+export type LookStatus = 'draft' | 'exploring' | 'in_review' | 'approved' | 'locked';
+export type LookTestStatus = 'pending' | 'passed' | 'failed';
+
+export type LookProfile = {
+  id: string;
+  version: number;
+  name: string;
+  status: LookStatus;
+  visualThesis: string;
+  visualPillars: string[];
+  stylePresetId?: string;
+  palette?: BeatPalette;
+  lightingRules: string;
+  cameraLensRules: string;
+  textureFinishRules: string;
+  positivePrompt: string;
+  negativePrompt: string;
+  referenceIds: string[];
+  styleReferenceIds: string[];
+  approvedFrameMediaIds: string[];
+  colorPresetId?: string;
+  createdAt: string;
+  updatedAt: string;
+  approvedAt?: string;
+  approvedBy?: string;
+};
+
+export type LookTest = {
+  id: string;
+  lookId: string;
+  lookVersion: number;
+  kind: 'character' | 'environment' | 'prop' | 'lighting' | 'storyboard' | 'motion';
+  sourceMediaId?: string;
+  resultMediaId?: string;
+  status: LookTestStatus;
+  notes?: string;
+};
+
+export type LookDevelopmentState = {
+  activeLookId?: string;
+  looks: LookProfile[];
+  tests: LookTest[];
+  sceneOverrides: Record<string, string>;
+  updatedAt?: string;
+};
+
 export type StoryBible = {
   title?: string;
   logline: string;
@@ -1352,6 +1411,8 @@ export type StoryBible = {
   styleWeight?: number;
   /** Midjourney defaults appended to every prompt, e.g. "--v 8.2 --style raw". */
   midjourneyParams?: string;
+  /** Versioned visual directions, test frames, and approved Look Bible. */
+  lookDevelopment?: LookDevelopmentState;
 };
 
 export type StyleReference = {
@@ -1788,6 +1849,8 @@ export type ShotPrompt = {
   voiceoverUrl?: string;
   voiceoverIsGenerating?: boolean;
   creativeDNAOverride?: CreativeDNAShotOverride;
+  /** Optional Look Development profile overriding project and scene looks. */
+  lookId?: string;
   continuityRefinedPrompt?: string;
   continuityRefinementSummary?: string;
   continuityRefinementPasses?: number;
@@ -1848,6 +1911,46 @@ export type ShotPrompt = {
 
 export type ShotDesignerInBetweenMode = 'cut' | 'video' | 'image';
 
+export type BeatAnchorToggles = {
+  previousBeat: boolean;
+  shotStartFrame: boolean;
+  characters: boolean;
+  environment: boolean;
+  props: boolean;
+  moodboard: boolean;
+  styleReferences: boolean;
+};
+
+export type BeatPalette = {
+  dominant: string;
+  secondary: string;
+  accent: string;
+};
+
+export type BeatGenerationOptions = {
+  modelId: string;
+  aspectRatio: string;
+  imageSize: '1K' | '2K' | '4K';
+  quality: 'low' | 'medium' | 'high';
+  seed?: number;
+  guidanceScale?: number;
+  negativePrompt?: string;
+  loraUrl?: string;
+  loraScale?: number;
+  takeCount: number;
+  shotTypePresetId?: string;
+  lightingPresetId?: string;
+  lensPresetId?: string;
+  stylePresetId?: string;
+  palette?: BeatPalette;
+  anchors: BeatAnchorToggles;
+  outfitSelections?: Record<string, string>;
+  excludedReferenceIds?: string[];
+  customPrompt?: string;
+};
+
+export type ShotDesignerBeatStatus = 'idle' | 'queued' | 'generating' | 'ready' | 'error';
+
 export type ShotDesignerBeat = {
   id: string;
   title: string;
@@ -1860,6 +1963,12 @@ export type ShotDesignerBeat = {
   generatedBy?: string;
   /** Optional camera move for the segment starting at this beat. */
   cameraNote?: string;
+  status?: ShotDesignerBeatStatus;
+  error?: string;
+  generationOptions?: BeatGenerationOptions;
+  lookId?: string;
+  lookVersion?: number;
+  updatedAt?: string;
 };
 
 export type ShotDesignerInBetween = {
@@ -1949,6 +2058,15 @@ export type NodeGraphState = {
   nodes: NodeGraphNode[];
   edges: NodeGraphEdge[];
   viewport?: NodeGraphViewport;
+};
+
+export type ShotDesignerCanvasState = {
+  version: 1;
+  positions: Record<string, { x: number; y: number }>;
+  viewport?: NodeGraphViewport;
+  collapsedActIds: string[];
+  collapsedSceneIds: string[];
+  updatedAt?: string;
 };
 
 export type ReviewFeedback = {

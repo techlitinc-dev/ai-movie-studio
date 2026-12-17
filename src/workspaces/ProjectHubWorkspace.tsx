@@ -138,6 +138,7 @@ import ExtraAssetsSection from '../components/ExtraAssetsSection';
 import ProjectWorldbuildingPanel from '../components/ProjectWorldbuildingPanel';
 import { buildExtraAssetPrompt } from '../data/extraAssetTypes';
 import SceneWallWorkspace from './SceneWallWorkspace';
+import LookDevelopmentWorkspace from './LookDevelopmentWorkspace';
 import { buildSceneWallFromProjectContext, type SceneWallContextEntry, parseSluglinesFromScript } from '../data/sceneWallTypes';
 import { DEFAULT_LONG_FORM_SETTINGS, type LongFormPlan } from '../utils/longFormProduction';
 import BurstScenePanel from '../components/BurstScenePanel';
@@ -231,6 +232,7 @@ interface ProjectHubWorkspaceProps {
     onRoughCutReady: (newMedia: MediaItem[]) => void;
     apiKeyReady: boolean;
     setApiKeyReady: (isReady: boolean) => void;
+    mediaItems?: MediaItem[];
     setMediaItems: React.Dispatch<React.SetStateAction<MediaItem[]>>;
     references: ReferenceItem[];
     setReferences: React.Dispatch<React.SetStateAction<ReferenceItem[]>>;
@@ -262,7 +264,7 @@ interface ProjectHubWorkspaceProps {
     teamMode?: boolean;
 }
 
-type ProductionPhase = 'library' | 'script' | 'worldbuilding' | 'director' | 'concept' | 'scene_wall' | 'storyboard' | 'filming' | 'review' | 'marketing' | 'team';
+type ProductionPhase = 'library' | 'script' | 'worldbuilding' | 'director' | 'lookdev' | 'concept' | 'scene_wall' | 'storyboard' | 'filming' | 'review' | 'marketing' | 'team';
 type ConceptEntityTab = 'characters' | 'environments' | 'props' | 'branding';
 type ConceptCharacterSubtab = 'base_ref' | 'angles' | 'outfits' | 'ages';
 type ConceptEnvironmentSubtab = 'base_ref' | 'angles' | 'time_of_day';
@@ -961,6 +963,7 @@ const ALL_PHASES: Array<{ id: ProductionPhase; label: string; icon: React.Compon
     { id: 'library', label: 'Projects', icon: FolderIcon, kind: 'tool', parent: 'script' },
     { id: 'script', label: 'Script', icon: ScriptIcon, kind: 'step' },
     { id: 'worldbuilding', label: 'World', icon: LandscapeIcon, kind: 'step' },
+    { id: 'lookdev', label: 'Look Dev', icon: PaletteIcon, kind: 'step' },
     { id: 'concept', label: 'Concept', icon: UserCircleIcon, kind: 'step' },
     { id: 'storyboard', label: 'Storyboard', icon: GridIcon, kind: 'step' },
     { id: 'director', label: 'Director', icon: ClapperboardIcon, kind: 'tool', parent: 'storyboard' },
@@ -977,6 +980,7 @@ const PHASE_DESCRIPTIONS: Record<ProductionPhase, string> = {
     script: 'Write the story base',
     worldbuilding: 'World rules and lore · optional',
     director: 'Shot list with cinematic direction',
+    lookdev: 'Explore, test and approve the film look',
     concept: 'Cast, sets, props and style',
     scene_wall: 'Reels and scene cards for long scripts',
     storyboard: 'Shots and frames, scene by scene',
@@ -4244,6 +4248,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     shotPrompts,
     setShotPrompts,
     onRoughCutReady,
+    mediaItems = [],
     setMediaItems,
     references,
     setReferences,
@@ -4292,6 +4297,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
     // The breakdown just created cast, sets and props, so land on Concept; World stays one click away and optional.
     const postScriptPhase = useMemo<ProductionPhase>(() => {
+        if (allowedPhaseIds.includes('lookdev')) return 'lookdev';
         if (allowedPhaseIds.includes('concept')) return 'concept';
         if (allowedPhaseIds.includes('worldbuilding')) return 'worldbuilding';
         if (allowedPhaseIds.includes('storyboard')) return 'storyboard';
@@ -4303,6 +4309,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         return allowedPhaseIds[0] || 'script';
     }, [allowedPhaseIds]);
     const nextFromWorldbuildingPhase = useMemo<ProductionPhase>(() => {
+        if (allowedPhaseIds.includes('lookdev')) return 'lookdev';
         if (allowedPhaseIds.includes('concept')) return 'concept';
         if (allowedPhaseIds.includes('storyboard')) return 'storyboard';
         return allowedPhaseIds[0] || 'script';
@@ -14924,6 +14931,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const phaseDone: Partial<Record<ProductionPhase, boolean>> = {
         script: Boolean(storyBible.script?.trim()),
         worldbuilding: hasWorldbuildingContent,
+        lookdev: (storyBible.lookDevelopment?.looks || []).some((look) => look.status === 'approved' || look.status === 'locked'),
         concept: references.some((ref) => Boolean(ref.imageUrl)),
         storyboard: shotPrompts.some((shot) => Boolean(shot.imageUrl)),
         filming: shotPrompts.some((shot) => Boolean(shot.videoUrl)),
@@ -16506,6 +16514,20 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                             />
                         )}
 
+
+                        {activePhase === 'lookdev' && (
+                            <LookDevelopmentWorkspace
+                                storyBible={storyBible}
+                                setStoryBible={setStoryBible}
+                                mediaItems={mediaItems}
+                                references={references}
+                                shotPrompts={shotPrompts}
+                                projectPath={projectPath}
+                                currentProjectName={projectLabel}
+                                activeProfileName={activeProfileName}
+                                onAddGeneratedMedia={(item) => setMediaItems((previous) => previous.some((entry) => entry.id === item.id) ? previous : [...previous, item])}
+                            />
+                        )}
 
                         {/* Director Phase */}
                         {activePhase === 'director' && (
