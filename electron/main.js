@@ -1,5 +1,7 @@
 
 const { app, BrowserWindow, shell, ipcMain, dialog, powerSaveBlocker } = require('electron');
+const http = require('http');
+const https = require('https');
 const path = require('path');
 const fs = require('fs/promises');
 const fsSync = require('fs');
@@ -176,6 +178,7 @@ function createWindow() {
   ].filter(Boolean);
 
   let devServerIndex = 0;
+  let devServerLoaded = false;
   const showDevServerHelp = (reason) => {
     const message = `
       <html>
@@ -193,26 +196,44 @@ function createWindow() {
     win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(message)}`);
   };
 
-  const tryLoadDevServer = () => {
-    if (devServerIndex >= devServerCandidates.length) {
-      showDevServerHelp('No reachable dev server URL found.');
-      return;
-    }
-    const targetUrl = devServerCandidates[devServerIndex];
-    devServerIndex += 1;
-    win.loadURL(targetUrl).catch((error) => {
-      console.error(`Failed to load dev server ${targetUrl}:`, error);
-      setTimeout(tryLoadDevServer, 600);
+  const probeDevServer = (url) => new Promise((resolve) => {
+    const client = url.startsWith('https:') ? https : http;
+    const request = client.get(url, { timeout: 1500 }, (response) => {
+      response.resume();
+      resolve(Boolean(response.statusCode && response.statusCode >= 200 && response.statusCode < 400));
     });
+    request.on('timeout', () => { request.destroy(); resolve(false); });
+    request.on('error', () => resolve(false));
+  });
+
+  const tryLoadDevServer = async () => {
+    while (devServerIndex < devServerCandidates.length) {
+      const targetUrl = devServerCandidates[devServerIndex];
+      devServerIndex += 1;
+      if (!(await probeDevServer(targetUrl))) continue;
+      try {
+        await win.loadURL(targetUrl);
+        devServerLoaded = true;
+        return;
+      } catch (error) {
+        console.error(`Failed to load dev server ${targetUrl}:`, error);
+      }
+    }
+    if (!devServerLoaded && !win.isDestroyed()) {
+      showDevServerHelp('No reachable dev server URL found.');
+    }
   };
 
   if (isDev) {
+    win.webContents.session.clearCache().catch(() => {}).finally(() => {
+      tryLoadDevServer();
+    });
     win.webContents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL, isMainFrame) => {
-      if (!isMainFrame) return;
+      if (!isMainFrame || devServerLoaded || validatedURL.startsWith('data:')) return;
       console.error(`did-fail-load (${errorCode}) ${errorDescription} for ${validatedURL}`);
+      devServerIndex = 0;
       setTimeout(tryLoadDevServer, 600);
     });
-    tryLoadDevServer();
     if (process.env.AI_MOVIE_STUDIO_DEVTOOLS === '1') win.webContents.openDevTools();
   } else {
     win.loadFile(path.join(__dirname, '../dist/studio.html'));

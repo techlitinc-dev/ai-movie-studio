@@ -9,6 +9,12 @@ export default defineConfig({
   define: {
     'process.env': {} // Polyfill process.env to prevent crashes in renderer
   },
+  server: {
+    headers: {
+      // Keep Electron/Chromium from persisting stale HMR ?t= module responses on disk.
+      'Cache-Control': 'no-store',
+    },
+  },
   build: {
     outDir: 'dist',
     emptyOutDir: true,
