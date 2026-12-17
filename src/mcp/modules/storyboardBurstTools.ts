@@ -134,11 +134,15 @@ const stillsFor = (ctx: StudioToolContext, jobId: string): { stills: BurstStill[
     if (job.status !== 'ready') throw new Error(`Burst job ${jobId} is ${job.status}${job.status === 'failed' ? `: ${job.error}` : ''}; stills are not ready.`);
     return { stills: job.stills, sceneNumber: job.sceneNumber, sourceShot: job.sourceShot, modelLabel: job.modelLabel };
   }
-  const items = ctx.getState().mediaItems.filter((item) => item.provenance?.kind === 'burst-frame' && item.provenance.jobId === jobId && item.provenance.stillIndex);
+  const items = ctx.getState().mediaItems.flatMap((item) => (
+    item.provenance?.kind === 'burst-frame' && item.provenance.jobId === jobId && item.provenance.stillIndex
+      ? [{ item, provenance: item.provenance }]
+      : []
+  ));
   if (!items.length) throw new Error(`Burst job ${jobId} not found.`);
-  const first = items[0].provenance!;
+  const first = items[0].provenance;
   return {
-    stills: items.map((item) => ({ index: item.provenance!.stillIndex!, time: item.provenance!.time ?? 0, url: item.url, mediaId: item.id, line: item.provenance!.shotLine || item.prompt || '' })),
+    stills: items.map(({ item, provenance }) => ({ index: provenance.stillIndex!, time: provenance.time ?? 0, url: item.url, mediaId: item.id, line: provenance.shotLine || item.prompt || '' })),
     sceneNumber: first.sceneNumber,
     sourceShot: first.sourceShot,
     modelLabel: getBurstModel(first.modelId)?.label,

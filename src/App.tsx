@@ -9026,6 +9026,7 @@ function App() {
                     onAddGeneratedMedia={(item) => setMediaItems((prev) => prev.some((entry) => entry.id === item.id) ? prev : [...prev, item])}
                     references={references}
                     sceneWallState={sceneWallState}
+                    storyBible={storyBible}
                     projectPath={projectPath}
                     currentProjectName={projectName || storyBible.title}
                     initialShotNumber={shotDesignerSeedShot}

@@ -7,6 +7,7 @@ import type {
   ShotDesignerInBetweenMode,
   ShotDesignerState,
   ShotPrompt,
+  StoryBible,
 } from '../types';
 import {
   addBeatAfter,
@@ -36,6 +37,8 @@ import { createMovieActs } from '../utils/movieHierarchy';
 import { useComfyModelOptions } from '../hooks/useComfyWorkflows';
 import { toComfyModelId } from '../services/comfyWorkflowStore';
 import WorkflowGraphModal from '../components/comfy/WorkflowGraphModal';
+import BeatDesignerModal from './shot-designer/BeatDesignerModal';
+import { getMoodboardEntries } from '../services/beatDesigner';
 import { fileToBase64 } from '../utils/helpers';
 import {
   CheckCircleIcon,
@@ -62,6 +65,7 @@ export type ShotDesignerWorkspaceProps = {
   onAddGeneratedMedia: (item: MediaItem) => void;
   references: ReferenceItem[];
   sceneWallState?: SceneWallState | null;
+  storyBible?: StoryBible | null;
   projectPath?: string | null;
   currentProjectName?: string;
   initialShotNumber?: number | null;
@@ -105,6 +109,7 @@ const ShotDesignerWorkspace: React.FC<ShotDesignerWorkspaceProps> = ({
   onAddGeneratedMedia,
   references,
   sceneWallState,
+  storyBible,
   projectPath,
   currentProjectName,
   initialShotNumber,
@@ -146,6 +151,7 @@ const ShotDesignerWorkspace: React.FC<ShotDesignerWorkspaceProps> = ({
   const [busy, setBusy] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [comfyModalOpen, setComfyModalOpen] = useState(false);
+  const [beatDesignerBeatId, setBeatDesignerBeatId] = useState<string | null>(null);
   const [libraryTarget, setLibraryTarget] = useState<LibraryTarget | null>(null);
   const [resizeState, setResizeState] = useState<{ beatId: string; startX: number; startDuration: number } | null>(null);
 
@@ -300,6 +306,14 @@ const ShotDesignerWorkspace: React.FC<ShotDesignerWorkspaceProps> = ({
     () => (selectedShot ? findShotReferences(selectedShot, references) : []),
     [selectedShot, references],
   );
+  const beatDesignerBeat = beatDesignerBeatId
+    ? designer?.beats.find((b) => b.id === beatDesignerBeatId) || null
+    : null;
+  const worldRuleCount = useMemo(
+    () => (storyBible?.worldbuilding?.rules || '').split(/\r?\n+|;\s+/).map((r) => r.trim()).filter(Boolean).length,
+    [storyBible?.worldbuilding?.rules],
+  );
+  const moodboardCount = useMemo(() => getMoodboardEntries(storyBible).length, [storyBible]);
 
   const runTask = async (label: string, fn: () => Promise<void>) => {
     setBusy(label);
@@ -776,9 +790,19 @@ const ShotDesignerWorkspace: React.FC<ShotDesignerWorkspaceProps> = ({
                         type="button"
                         className="text-indigo-300 hover:text-indigo-200 font-semibold disabled:opacity-50"
                         disabled={Boolean(busy)}
+                        onClick={(e) => { e.stopPropagation(); setBeatDesignerBeatId(seg.beat.id); }}
+                        data-automation-id={`shot-designer.design-beat.${seg.index}`}
+                      >
+                        Design Beat…
+                      </button>
+                      <span>·</span>
+                      <button
+                        type="button"
+                        className="hover:text-white disabled:opacity-50"
+                        disabled={Boolean(busy)}
                         onClick={(e) => { e.stopPropagation(); handleGenerateBeat(seg.beat.id); }}
                       >
-                        {busy === `beat-${seg.beat.id}` ? 'Generating…' : seg.beat.imageUrl ? 'Regenerate' : 'Generate Image'}
+                        {busy === `beat-${seg.beat.id}` ? '…' : 'Quick Gen'}
                       </button>
                       <span>·</span>
                       <button
@@ -1013,8 +1037,11 @@ const ShotDesignerWorkspace: React.FC<ShotDesignerWorkspaceProps> = ({
               <textarea rows={2} className="app-textarea text-xs" value={activeBeat.prompt} onChange={(e) => updateDesigner((prev) => updateBeat(prev, activeBeat.id, { prompt: e.target.value }))} placeholder="What happens in this keyframe moment?" />
             </label>
             <div className="flex flex-wrap items-center gap-2 self-end">
-              <button type="button" className="app-button app-primary text-xs" disabled={Boolean(busy)} onClick={() => handleGenerateBeat(activeBeat.id)}>
-                <WandSparklesIcon className="w-3.5 h-3.5" /> {busy === `beat-${activeBeat.id}` ? 'Generating…' : 'Generate Keyframe'}
+              <button type="button" className="app-button app-primary text-xs" onClick={() => setBeatDesignerBeatId(activeBeat.id)} data-automation-id="shot-designer.open-beat-designer">
+                <WandSparklesIcon className="w-3.5 h-3.5" /> Design Beat (All Options)…
+              </button>
+              <button type="button" className="app-button text-xs" disabled={Boolean(busy)} onClick={() => handleGenerateBeat(activeBeat.id)}>
+                <SparklesIcon className="w-3.5 h-3.5" /> {busy === `beat-${activeBeat.id}` ? 'Generating…' : 'Quick Generate'}
               </button>
               <button type="button" className="app-button text-xs" onClick={() => { pendingUploadRef.current = { kind: 'beat', beatId: activeBeat.id }; beatFileRef.current?.click(); }}>
                 <UploadIcon className="w-3.5 h-3.5" /> Upload
@@ -1197,7 +1224,30 @@ const ShotDesignerWorkspace: React.FC<ShotDesignerWorkspaceProps> = ({
         </details>
       </section>
 
+      {(worldRuleCount > 0 || moodboardCount > 0 || storyBible?.creativeDNA) && (
+        <p className="text-[11px] app-muted px-1" data-automation-id="shot-designer.rules-summary">
+          Enforced on every beat: {worldRuleCount > 0 ? `${worldRuleCount} World rule(s)` : ''}{worldRuleCount > 0 && moodboardCount > 0 ? ' · ' : ''}{moodboardCount > 0 ? `${moodboardCount} Moodboard item(s)` : ''}{(worldRuleCount > 0 || moodboardCount > 0) && storyBible?.creativeDNA ? ' · ' : ''}{storyBible?.creativeDNA ? 'Creative DNA & scene/shot look overrides' : ''}. Open <strong>Design Beat…</strong> on any beat for full generation options, reference binding and takes.
+        </p>
+      )}
+
       {status && <div className="shot-designer__log" role="status" data-automation-id="shot-designer.status">{busy ? '⏳ ' : ''}{status}</div>}
+
+      {beatDesignerBeat && (
+        <BeatDesignerModal
+          open={Boolean(beatDesignerBeat)}
+          storyBible={storyBible}
+          shot={selectedShot}
+          designer={designer}
+          beat={beatDesignerBeat}
+          references={references}
+          mediaItems={mediaItems}
+          projectPath={projectPath}
+          onClose={() => setBeatDesignerBeatId(null)}
+          onAddMedia={onAddGeneratedMedia}
+          onDesignerChange={updateDesigner}
+          onSendToVideoGen={onAnimateImage ? (item) => { onAddGeneratedMedia(item); onAnimateImage(item); } : undefined}
+        />
+      )}
 
       <WorkflowGraphModal
         open={comfyModalOpen}

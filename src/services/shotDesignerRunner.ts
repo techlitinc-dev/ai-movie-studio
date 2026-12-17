@@ -4,6 +4,7 @@ import type {
   ShotDesignerBeat,
   ShotDesignerState,
   ShotPrompt,
+  StoryBible,
 } from '../types';
 import {
   buildBeatImagePrompt,
@@ -16,6 +17,14 @@ import {
   setInBetween,
   updateBeat,
 } from './shotDesigner';
+import {
+  buildBeatDesignerPrompt,
+  buildProjectLookContract,
+  collectContinuityReferences,
+  type BeatGenerationOptions,
+} from './beatDesigner';
+import { resolveBeatPresetPrompts } from './beatPresetResolver';
+import { settingKey } from './comfyWorkflow';
 import { getComfyWorkflow, parseComfyModelId } from './comfyWorkflowStore';
 import { runSavedComfyWorkflow, type ReferenceImageInput } from './comfyWorkflowRunner';
 import {
@@ -78,38 +87,145 @@ const saveBeatImage = async (ctx: ShotDesignerRunContext, beatId: string, item: 
   return next;
 };
 
+export type ImageModelRunOptions = {
+  imageSize?: '1K' | '2K' | '4K';
+  quality?: 'low' | 'medium' | 'high';
+  seed?: number;
+  guidanceScale?: number;
+  negativePrompt?: string;
+  loraUrl?: string;
+  loraScale?: number;
+};
+
 const runImageModel = async (
   modelId: string,
   prompt: string,
   refs: ReferenceImageInput[],
   aspectRatio: string,
+  opts?: ImageModelRunOptions,
 ): Promise<MediaItem> => {
   const comfyId = parseComfyModelId(modelId);
   if (comfyId) {
     const workflow = getComfyWorkflow(comfyId);
     if (!workflow) throw new Error('Saved ComfyUI workflow not found. Re-import it in Manage ComfyUI workflows.');
-    return runSavedComfyWorkflow(workflow, prompt, { referenceImages: refs });
+    const overrides: Record<string, unknown> = {};
+    const slots = workflow.review.slots;
+    if (Number.isFinite(opts?.guidanceScale) && slots.cfg) {
+      overrides[settingKey(slots.cfg.nodeId, slots.cfg.input)] = opts!.guidanceScale;
+    }
+    if (opts?.loraUrl?.trim() && slots.loras.length > 0) {
+      const lora = slots.loras[0];
+      overrides[settingKey(lora.nodeId, lora.nameInput)] = opts.loraUrl.trim();
+      if (lora.strengthInput && Number.isFinite(opts.loraScale)) {
+        overrides[settingKey(lora.nodeId, lora.strengthInput)] = opts.loraScale;
+      }
+    }
+    return runSavedComfyWorkflow(workflow, prompt, {
+      referenceImages: refs,
+      negativePrompt: opts?.negativePrompt,
+      overrides,
+      ...(Number.isFinite(opts?.seed) && opts!.seed! >= 0 ? { seed: Math.round(opts!.seed!) } : {}),
+    });
   }
   if (modelId === 'qwen') {
+    const seed = Number.isFinite(opts?.seed) && opts!.seed! >= 0 ? Math.round(opts!.seed!) : -1;
     if (refs.length === 0) {
-      return generateImageWithRunPodZImageTurbo(prompt, { aspectRatio });
+      return generateImageWithRunPodZImageTurbo(prompt, { aspectRatio, seed });
     }
-    return generateImageWithRunPodQwenImageEdit2511(prompt, refs, { aspectRatio, outputFormat: 'png' });
+    return generateImageWithRunPodQwenImageEdit2511(prompt, refs, { aspectRatio, outputFormat: 'png', seed });
+  }
+  if (modelId === 'z-turbo') {
+    const seed = Number.isFinite(opts?.seed) && opts!.seed! >= 0 ? Math.round(opts!.seed!) : -1;
+    return generateImageWithRunPodZImageTurbo(prompt, { aspectRatio, seed });
   }
   if (modelId === 'gpt-image-2') {
+    const quality = opts?.quality || 'high';
     if (refs.length > 0) {
-      const edited = await editImageWithFalGptImage2(prompt, refs, { aspectRatio: aspectRatio as '16:9' | '9:16' | '1:1' | '4:3' | '3:4', numOutputs: 1, quality: 'high', outputFormat: 'png' });
+      const edited = await editImageWithFalGptImage2(prompt, refs, { aspectRatio: aspectRatio as '16:9' | '9:16' | '1:1' | '4:3' | '3:4', numOutputs: 1, quality, outputFormat: 'png' });
       if (!edited[0]) throw new Error('GPT Image 2 Edit returned no image.');
       return edited[0];
     }
-    return generateImageWithFalGptImage2(prompt, { aspectRatio: aspectRatio as '16:9' | '9:16' | '1:1' | '4:3' | '3:4', numOutputs: 1, quality: 'high', outputFormat: 'png' });
+    return generateImageWithFalGptImage2(prompt, { aspectRatio: aspectRatio as '16:9' | '9:16' | '1:1' | '4:3' | '3:4', numOutputs: 1, quality, outputFormat: 'png' });
   }
+  const resolution = opts?.imageSize || '2K';
   if (refs.length > 0) {
-    const edited = await editImageWithFalNanoBanana2(prompt, refs, { aspectRatio: aspectRatio as '16:9' | '9:16' | '1:1' | '4:3' | '3:4', resolution: '2K', numOutputs: 1 });
+    const edited = await editImageWithFalNanoBanana2(prompt, refs, { aspectRatio: aspectRatio as '16:9' | '9:16' | '1:1' | '4:3' | '3:4', resolution, numOutputs: 1 });
     if (!edited[0]) throw new Error('Nano Banana 2 Edit returned no image.');
     return edited[0];
   }
-  return generateImageWithFalNanoBanana2(prompt, { aspectRatio: aspectRatio as '16:9' | '9:16' | '1:1' | '4:3' | '3:4', resolution: '2K', numOutputs: 1 });
+  return generateImageWithFalNanoBanana2(prompt, { aspectRatio: aspectRatio as '16:9' | '9:16' | '1:1' | '4:3' | '3:4', resolution, numOutputs: 1 });
+};
+
+export type BeatTakeResult = {
+  designer: ShotDesignerState;
+  takes: StoredMediaItem[];
+  prompt: string;
+  errors: string[];
+};
+
+export const generateBeatTakes = async (
+  ctx: ShotDesignerRunContext & {
+    storyBible?: StoryBible | null;
+    beatId: string;
+    options: BeatGenerationOptions;
+  },
+): Promise<BeatTakeResult> => {
+  const index = ctx.designer.beats.findIndex((b) => b.id === ctx.beatId);
+  if (index < 0) throw new Error('Beat not found.');
+  const beat = ctx.designer.beats[index];
+  const presets = resolveBeatPresetPrompts(ctx.options, ctx.storyBible);
+  const contract = buildProjectLookContract({ storyBible: ctx.storyBible, shot: ctx.shot, references: ctx.references || [], designer: ctx.designer, beat, options: ctx.options, presets });
+  const continuityRefs = collectContinuityReferences({ storyBible: ctx.storyBible, shot: ctx.shot, references: ctx.references || [], designer: ctx.designer, beat, options: ctx.options });
+  const { prompt } = buildBeatDesignerPrompt({ storyBible: ctx.storyBible, shot: ctx.shot, references: ctx.references || [], designer: ctx.designer, beat, options: ctx.options, presets, contract, continuityRefs });
+
+  const refs = await toBase64List(continuityRefs.map((r) => r.url), 8);
+  const takeCount = Math.max(1, Math.min(4, Math.round(ctx.options.takeCount || 1)));
+  const takes: StoredMediaItem[] = [];
+  const errors: string[] = [];
+  let currentDesigner = ctx.designer;
+
+  for (let takeIndex = 0; takeIndex < takeCount; takeIndex += 1) {
+    ctx.onProgress?.(`Generating take ${takeIndex + 1}/${takeCount} for ${beat.title} (${continuityRefs.length} continuity refs, ${contract.worldRules.length} world rules)…`);
+    try {
+      const seed = Number.isFinite(ctx.options.seed) && ctx.options.seed! >= 0
+        ? Math.round(ctx.options.seed!) + takeIndex
+        : undefined;
+      const item = await runImageModel(ctx.options.modelId, prompt, refs, ctx.options.aspectRatio, { ...ctx.options, seed });
+      const localized = await localizeItem(item, ctx.projectPath);
+      const stored: StoredMediaItem = {
+        ...localized,
+        prompt,
+        generatedBy: item.generatedBy || ctx.options.modelId,
+        provenance: {
+          kind: 'shot-designer',
+          shotNumber: ctx.shot.shot,
+          ...(ctx.shot.sceneNumber !== undefined ? { sceneNumber: ctx.shot.sceneNumber } : {}),
+          beatId: beat.id,
+          beatTitle: beat.title,
+          role: 'keyframe',
+          modelId: ctx.options.modelId,
+          takeIndex: takeIndex + 1,
+        },
+      };
+      ctx.onMedia?.(stored);
+      takes.push(stored);
+      if (takes.length === 1) {
+        currentDesigner = updateBeat(currentDesigner, beat.id, {
+          imageUrl: stored.url,
+          imageMediaId: stored.id,
+          generatedBy: stored.generatedBy || 'AI',
+        });
+        ctx.onDesignerChange?.(currentDesigner);
+      }
+    } catch (error) {
+      errors.push(`Take ${takeIndex + 1}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
+  if (takes.length === 0) {
+    throw new Error(errors.join('\n') || 'Beat generation returned no images.');
+  }
+  return { designer: currentDesigner, takes, prompt, errors };
 };
 
 export const generateBeatImage = async (

@@ -144,23 +144,34 @@ export type MediaItem = {
   provenance?: MediaProvenance;
 };
 
-export type MediaProvenance = {
-  kind: 'burst-frame';
-  jobId: string;
-  sceneNumber?: number;
-  /** Storyboard shot whose frame was the start frame. */
-  sourceShot?: number | null;
-  modelId?: string;
-  /** Full burst prompt (on the burst video). */
-  prompt?: string;
-  /** Still number 1–20 and its time in the burst video. */
-  stillIndex?: number;
-  time?: number;
-  /** The shot-list line of this still. */
-  shotLine?: string;
-  /** Media id of the burst video the still was cut from. */
-  videoMediaId?: string;
-};
+export type MediaProvenance =
+  | {
+      kind: 'burst-frame';
+      jobId: string;
+      sceneNumber?: number;
+      /** Storyboard shot whose frame was the start frame. */
+      sourceShot?: number | null;
+      modelId?: string;
+      /** Full burst prompt (on the burst video). */
+      prompt?: string;
+      /** Still number 1–20 and its time in the burst video. */
+      stillIndex?: number;
+      time?: number;
+      /** The shot-list line of this still. */
+      shotLine?: string;
+      /** Media id of the burst video the still was cut from. */
+      videoMediaId?: string;
+    }
+  | {
+      kind: 'shot-designer';
+      shotNumber: number;
+      sceneNumber?: number;
+      beatId: string;
+      beatTitle: string;
+      role: 'keyframe' | 'in-between';
+      modelId?: string;
+      takeIndex?: number;
+    };
 
 export type DesignCanvasPreset = '16:9' | '9:16' | '1:1' | '4:5';
 
