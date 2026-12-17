@@ -238,6 +238,7 @@ interface ProjectHubWorkspaceProps {
     onOpenRecentProject: (path: string) => void;
     onOpenProjectPicker: () => void;
     onOpenSettings?: () => void;
+    onOpenShotDesigner?: (shotNumber: number) => void;
     canUseSceneWall?: boolean;
     sceneWallEnabled?: boolean;
     sceneWallState?: SceneWallState | null;
@@ -4252,6 +4253,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     onOpenRecentProject,
     onOpenProjectPicker,
     onOpenSettings,
+    onOpenShotDesigner,
     canUseSceneWall = false,
     sceneWallEnabled = false,
     sceneWallState = null,
@@ -20557,7 +20559,20 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             {/* Shot Details */}
                                                             <div className="p-4 flex-grow flex flex-col justify-between border-r border-gray-700 min-w-[200px]">
                                                                 <div>
-                                                                    <h4 className="font-bold text-white mb-2">Shot {formatShotLabel(shot)}</h4>
+                                                                    <div className="flex items-center justify-between gap-2 mb-2">
+                                                                        <h4 className="font-bold text-white">Shot {formatShotLabel(shot)}</h4>
+                                                                        {onOpenShotDesigner && (
+                                                                            <button
+                                                                                type="button"
+                                                                                className="app-button app-secondary text-[10px]"
+                                                                                onClick={() => onOpenShotDesigner(shot.shot)}
+                                                                                data-automation-id={`filming.open-shot-designer.${shot.shot}`}
+                                                                                title="Design beat keyframes, in-betweens, music and dialogue for this shot"
+                                                                            >
+                                                                                Shot Designer →
+                                                                            </button>
+                                                                        )}
+                                                                    </div>
                                                                     <div className="mb-2">
                                                                         <label className="text-[10px] uppercase tracking-wider text-gray-500">Director Persona</label>
                                                                         <select

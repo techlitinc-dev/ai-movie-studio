@@ -10,6 +10,7 @@ export type Workspace =
   | 'EDIT'
   | 'IMAGE_GEN'
   | 'VIDEO_GEN'
+  | 'SHOT_DESIGNER'
   | 'NODES'
   | 'SET_DESIGN'
   | 'SCENE_MAP'
@@ -1830,6 +1831,69 @@ export type ShotPrompt = {
     note?: string;
     createdAt: string;
   }>;
+  /** Beat keyframes, in-betweens and audio timeline designed in Shot Designer. */
+  shotDesigner?: ShotDesignerState;
+};
+
+export type ShotDesignerInBetweenMode = 'cut' | 'video' | 'image';
+
+export type ShotDesignerBeat = {
+  id: string;
+  title: string;
+  /** Action, acting and framing for this keyframe moment. */
+  prompt: string;
+  /** Length in seconds of the segment starting at this beat. */
+  durationSeconds: number;
+  imageUrl?: string;
+  imageMediaId?: string;
+  generatedBy?: string;
+  /** Optional camera move for the segment starting at this beat. */
+  cameraNote?: string;
+};
+
+export type ShotDesignerInBetween = {
+  /** Transition from this beat to the next beat in the list. */
+  fromBeatId: string;
+  mode: ShotDesignerInBetweenMode;
+  /** Intermediate stills to generate between the two keyframes when mode === 'image'. */
+  frameCount?: number;
+  /** Custom transition description; derived from the two beats when blank. */
+  prompt?: string;
+  frameUrls?: string[];
+  videoUrl?: string;
+  videoMediaId?: string;
+  status?: 'idle' | 'generating' | 'ready' | 'error';
+  error?: string;
+};
+
+export type ShotDesignerMusic = {
+  mediaId?: string;
+  url?: string;
+  name?: string;
+  startSeconds: number;
+  volume: number;
+  enabled: boolean;
+};
+
+export type ShotDesignerDialogue = {
+  id: string;
+  character: string;
+  text: string;
+  startSeconds: number;
+  durationSeconds: number;
+  audioUrl?: string;
+  audioMediaId?: string;
+};
+
+export type ShotDesignerState = {
+  beats: ShotDesignerBeat[];
+  inBetweens: ShotDesignerInBetween[];
+  music?: ShotDesignerMusic;
+  dialogue: ShotDesignerDialogue[];
+  aspectRatio: string;
+  imageModelId: string;
+  videoModelId: string;
+  updatedAt?: string;
 };
 
 export type RecentProject = {

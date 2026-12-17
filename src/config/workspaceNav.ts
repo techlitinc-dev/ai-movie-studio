@@ -74,6 +74,7 @@ export const WORKSPACE_NAV_GROUPS: WorkspaceNavGroup[] = [
       { id: 'DESIGN', name: 'Design', description: 'Compose title cards and social assets', icon: ImageIcon },
       { id: 'IMAGE_GEN', name: 'Images', description: 'Create stills and references', icon: WandSparklesIcon },
       { id: 'VIDEO_GEN', name: 'Video', description: 'Generate motion clips', icon: VideoIcon },
+      { id: 'SHOT_DESIGNER', name: 'Shot Designer', description: 'Beat keyframes, in-betweens, music and dialogue to guide video generation', icon: ClapperboardIcon },
       { id: 'NODES', name: 'Nodes', description: 'Build advanced AI chains', icon: LayersIcon },
       { id: 'SET_DESIGN', name: 'Set Design', description: 'Arrange props and cameras', icon: CameraIcon },
       { id: 'SCENE_MAP', name: 'Scene Map', description: 'Floor plan, blocking and camera plan', icon: GridIcon },

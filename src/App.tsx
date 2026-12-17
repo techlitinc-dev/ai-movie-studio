@@ -103,6 +103,7 @@ import AssetLibraryWorkspace from './workspaces/AssetLibraryWorkspace';
 import DesignWorkspace from './workspaces/DesignWorkspace';
 import ImageGenerationWorkspace from './workspaces/ImageGenerationWorkspace';
 import VideoGenerationWorkspace from './workspaces/VideoGenerationWorkspace';
+import ShotDesignerWorkspace from './workspaces/ShotDesignerWorkspace';
 import NodeWorkspace from './workspaces/NodeWorkspace';
 import SetDesignWorkspace from './workspaces/SetDesignWorkspace';
 import PrevisWorkspace from './workspaces/PrevisWorkspace';
@@ -1045,6 +1046,7 @@ function App() {
     const [analysisScriptText, setAnalysisScriptText] = useState('');
     const [analysisResult, setAnalysisResult] = useState<NeurocinematicsAnalysisResult | null>(null);
     const [videoGenSeed, setVideoGenSeed] = useState<MediaItem | null>(null);
+    const [shotDesignerSeedShot, setShotDesignerSeedShot] = useState<number | null>(null);
     const [photoSeedImage, setPhotoSeedImage] = useState<string | null>(null);
     const [compositingSeedVideo, setCompositingSeedVideo] = useState<string | null>(null);
     const [apiKeyReady, setApiKeyReady] = useState(false);
@@ -8813,6 +8815,10 @@ function App() {
                         onOpenRecentProject={handleOpenRecentProject}
                         onOpenProjectPicker={() => handleLoadProject()}
                         onOpenSettings={() => setShowSettings(true)}
+                        onOpenShotDesigner={(shotNumber) => {
+                            setShotDesignerSeedShot(shotNumber);
+                            setActiveWorkspace('SHOT_DESIGNER');
+                        }}
                         canUseSceneWall={sceneWallFeatureAvailable}
                         sceneWallEnabled={sceneWallEnabled}
                         sceneWallState={sceneWallState}
@@ -9010,6 +9016,21 @@ function App() {
                     onValidateHostedGeneration={validateHostedGeneration}
                     seedImage={videoGenSeed}
                     onConsumeSeed={() => setVideoGenSeed(null)}
+                />
+            );
+            case 'SHOT_DESIGNER': return (
+                <ShotDesignerWorkspace
+                    shotPrompts={shotPrompts}
+                    setShotPrompts={setShotPrompts}
+                    mediaItems={mediaItems}
+                    onAddGeneratedMedia={(item) => setMediaItems((prev) => prev.some((entry) => entry.id === item.id) ? prev : [...prev, item])}
+                    references={references}
+                    sceneWallState={sceneWallState}
+                    projectPath={projectPath}
+                    currentProjectName={projectName || storyBible.title}
+                    initialShotNumber={shotDesignerSeedShot}
+                    onConsumeInitialShot={() => setShotDesignerSeedShot(null)}
+                    onAnimateImage={handleAnimateImage}
                 />
             );
             case 'SOUND': return (

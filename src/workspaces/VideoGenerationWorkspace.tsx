@@ -985,6 +985,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
     if (!seedImage?.url) return;
     setReferenceUrl(seedImage.url);
     setReferenceFile(null);
+    if (seedImage.prompt?.trim()) setPrompt(seedImage.prompt.trim());
     onConsumeSeed?.();
   }, [seedImage, onConsumeSeed]);
 
