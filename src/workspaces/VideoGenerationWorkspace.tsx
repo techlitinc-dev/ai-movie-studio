@@ -660,7 +660,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
   const needsAudio = modelOption?.requiresAudio === true || modelId === 'aurora-fal';
   const supportsAudioInput = modelOption?.supportsAudio === true || modelId === 'aurora-fal';
   const supportsEndFrame = modelOption?.supportsEndFrame === true || supportsKlingAdvanced;
-  const durationConfig = VIDEO_DURATION_OPTIONS[modelId];
+  const durationConfig = VIDEO_DURATION_OPTIONS[modelId] || { supported: false, options: [5], fallback: 5 };
   const hasPrompt = prompt.trim().length > 0;
   const hasStartFrame = Boolean(referenceFile || referenceUrl);
   const hasEndFrame = Boolean(endFrameFile || endFrameUrl);
@@ -687,6 +687,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
     });
   }, [costRates, estimatedDurationSeconds, modelId]);
   const generationCostDetail = useMemo(() => {
+    if (isComfyWorkflowSelected) return 'Billed by your ComfyUI target: RunPod pod uptime (after confirmation), hosted endpoint, or your existing local server.';
     if (modelId.endsWith('-local')) return 'Runs on your computer; not billed. Download the model in Local AI first.';
     if (!generationCostEstimate) return 'No price mapping found for the selected model.';
     const base = `Based on ${formatUnitSummary(generationCostEstimate.units, generationCostEstimate.unitLabel)}.`;
@@ -695,12 +696,15 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
       return `${base} PixVerse audio generation can increase the final provider cost above the base 720p estimate.`;
     }
     return base;
-  }, [generationCostEstimate, modelId, needsAudio, pixverseGenerateAudio]);
+  }, [generationCostEstimate, isComfyWorkflowSelected, modelId, needsAudio, pixverseGenerateAudio]);
   const selectedModelBadges = useMemo(() => {
-    const durationLabel = durationConfig.supported
-      ? `${durationConfig.options[0]}-${durationConfig.options[durationConfig.options.length - 1]}s`
-      : `${durationConfig.fallback}s fixed`;
+    const durationLabel = isComfyWorkflowSelected
+      ? 'Workflow length'
+      : durationConfig.supported
+        ? `${durationConfig.options[0]}-${durationConfig.options[durationConfig.options.length - 1]}s`
+        : `${durationConfig.fallback}s fixed`;
     const badges = [modelOption?.provider || 'Provider', durationLabel];
+    if (isComfyWorkflowSelected) badges.push('Graph locked · settings editable');
     if (modelOption?.requiresImage) {
       badges.push('Start frame required');
     } else if (modelOption?.supportsImage === false) {
@@ -719,8 +723,9 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
       badges.push('Native audio');
     }
     return badges;
-  }, [durationConfig, modelId, modelOption, needsAudio, supportsAudioInput, supportsEndFrame]);
+  }, [durationConfig, isComfyWorkflowSelected, modelId, modelOption, needsAudio, supportsAudioInput, supportsEndFrame]);
   const selectedModelGuidance = useMemo(() => {
+    if (isComfyWorkflowSelected) return 'Runs your saved ComfyUI workflow on its configured target. Edit node settings via Manage ComfyUI workflows; RunPod pods ask for cost confirmation before creation.';
     if (!modelOption) return 'Select a model to see required inputs before you generate.';
     if (modelId === 'wan-30-t2v-fal') {
       return 'Wan 3.0 renders 2–30 s in one pass at up to 1080p with native audio; describe the shot beat by beat for long takes.';
@@ -1952,9 +1957,11 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                   ))}
                 </select>
                 <p className="text-[11px] text-gray-500 mt-2">
-                  {durationConfig.supported
-                    ? 'Adjustable for this model.'
-                    : `Fixed by provider (uses ${durationConfig.fallback}s).`}
+                  {isComfyWorkflowSelected
+                    ? 'Controlled by the duration/frames node in your ComfyUI workflow.'
+                    : durationConfig.supported
+                      ? 'Adjustable for this model.'
+                      : `Fixed by provider (uses ${durationConfig.fallback}s).`}
                 </p>
               </div>
               </div>

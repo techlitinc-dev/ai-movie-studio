@@ -2,7 +2,12 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import SplashHost from './splash/SplashHost';
 
+let fatalErrorShown = false;
+
 const renderFatalError = (error: unknown) => {
+  if (fatalErrorShown) return;
+  fatalErrorShown = true;
+
   const message = error instanceof Error ? error.message : String(error);
   const stack = error instanceof Error && error.stack ? error.stack : '';
 
@@ -16,10 +21,13 @@ const renderFatalError = (error: unknown) => {
     overlay.style.color = '#e5e7eb';
     overlay.style.fontFamily = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
     overlay.style.padding = '24px';
-    overlay.style.zIndex = '9999';
+    overlay.style.zIndex = '2147483647';
     overlay.style.whiteSpace = 'pre-wrap';
     overlay.style.overflow = 'auto';
-    document.body.innerHTML = '';
+    for (const id of ['root', 'splash-root']) {
+      const el = document.getElementById(id);
+      if (el) el.style.display = 'none';
+    }
     document.body.appendChild(overlay);
   }
 
@@ -27,6 +35,7 @@ const renderFatalError = (error: unknown) => {
 };
 
 window.addEventListener('error', (event) => {
+  if (!event.error && event.message === 'Script error.') return;
   renderFatalError(event.error || event.message);
 });
 
