@@ -840,27 +840,35 @@ Shows how deep Story Spine data compiles differently for MiniMax H3 Ref2VA (vide
   - `1.8–4.5s` sister denies → 0.4s still breath pause → Stage 0 pre-cry (`peakSnapshot` B at **4.2s**: inner brow corners pulled up in faint slant, lips pressed firm with slight center tremor, bright wet tear meniscus pooled along lower eyelid waterlines catching window light — tears pooled not fallen — jaw muscle slight pulse, neck throat tendon slight tension from swallow, gaze held on partner's eyes); left thumb rubs ring once.
   - `4.5–7.0s` recovery into cold quiet line (`releaseInto: cold polite composure with wet lower lids remaining`), speaks at `4.9s`.
 
-**Output 1 — MiniMax H3 Ref2VA prompt (`prompt_expansion_mode: 'disabled'`, `reference_image_urls` = `[MaraRef, KitchenRef]`, 7s, `expectedDialogue: ['You did it again.']`)**
-Full `prompt` string sent to `minimax/h3/reference-to-video` (canonical 6-section layout — dialogue embedded inside prompt):
+**Output 1 — MiniMax H3 Ref2VA prompt (official 6 sections + `<d>` tag, `prompt_expansion_mode: 'disabled'`, `reference_image_urls` = `[MaraRef, KitchenRef]`, 7s, `expectedDialogue: ['You did it again.']`)**
+Full `prompt` string sent to `minimax/h3/reference-to-video` (no `<Audio>` labels because FAL helper attaches only images; voice timbre inline in `voicePromptLock` prose):
 
-> References:
-> Image 1 is Mara — use her exact face, bone structure, nose shape, eye spacing, dark hair colour and identity 100% from Image 1; ignore the grey blazer she wears in Image 1. In this shot she wears only the white cotton button-down shirt with the top two buttons open and sleeves rolled to mid-forearm, and her grey wool blazer hangs off on the back of the wooden chair behind her right shoulder. Image 2 is the harbor kitchen — use its room layout and salt-stained window.
+> subject_definitions:
+> <Subject 1> is Mara, the woman in <Picture 1>, with an oval face, dark eyes, damp dark hair tucked behind her left ear, natural skin texture, wearing the white cotton button-down shirt with top two buttons open and sleeves rolled to mid-forearm. Her grey wool blazer from <Picture 1> is not worn; it hangs off on the back of a wooden chair behind her right shoulder. <Subject 2> is the harbor kitchen in <Picture 2>, with salt-stained window frame left, worn wooden counter and cool dawn window light.
 >
-> Scene, framing and light:
-> Medium close-up of Mara framed chest-up, natural perspective at 29° field of view, camera at her eye level, locked-off static camera with no movement. Cool dawn window light from frame left with soft shadow falloff, crisp rectangular window catchlights at upper-left of both irises, fine natural skin pores and texture, no smoothing.
+> summary:
+> [reference generation] The target video shows <Subject 1> in <Subject 2> holding back hurt as she confronts her sister, settling into cold calm with one quiet line. <Picture 1> supplies Mara's identity and <Picture 2> supplies the room geometry and light direction.
 >
-> Action and acting:
-> From 0.0s to 4.5s Mara stands at the left third of frame facing screen right toward her sister off-screen right, weight on her left leg. At 0.9s she swallows once with a visible movement of her throat, her eyes flick briefly down toward her sister's hands and back up before her head turns slightly. Around 1.8s her breathing pauses in a brief half-second stillness; her inner eyebrows draw slightly upward into a faint slant, her jaw muscle pulses once, her chin skin gathers subtly, and her lower eyelid rims fill with pooled tears into a bright wet watery line without tears running down her cheeks. Her left thumb hooks her ring finger and rubs the ring once. From 4.5s onward she makes one slow controlled blink leaving a bright wet sheen on her lashes and her face smooths back into cold calm — lips relaxed in a firm line, brow smoothed, holding steady unblinking eye contact on her sister as she speaks.
+> retention_analysis:
+> <Subject 1> (appears in [Shot 1]): fully_preserved - Mara's facial structure, nose shape, eye spacing, dark hair and age remain identical; wardrobe is the white cotton shirt stated in her definition.
+> <Picture 1> (identity reference): partially_preserved - facial identity and hair retained while the grey blazer in the reference photo is excluded and replaced by the stated shirt.
+> <Subject 2> (appears in [Shot 1]): fully_preserved - kitchen counter, window position and cool dawn light direction remain consistent.
+> <Picture 2> (location reference): fully_preserved - room geometry and light direction anchors retained.
 >
-> Dialogue — speak these exact words aloud in this order:
-> Speak every line inside double quotation marks clearly and word for word in natural spoken English, matching Mara's lips in sync.
-> At 4.9s, Mara (the woman in the white shirt on the left) says very quietly and evenly in English with her low warm female alto voice with slight smoky husk, slow and measured and tightly controlled, stressing the word "again" and dropping her pitch on the last word: "You did it again." (Mara's lip movement matches these exact words)
+> detailed_description:
+> The target video uses photorealistic naturalistic live-action cinema, muted grey, cream and desaturated blue palette, cool soft dawn window light from frame left with gentle negative fill on the shadow side and natural skin texture. [Shot 1] An eye-level medium close-up holds on <Subject 1> at the left third of frame facing screen right, chest-up, camera locked-off static. She begins composed with a closed neutral mouth and weight settled on her left leg, her right fingertips resting on the counter edge. At 00:00.900 she swallows once and her eyes flick briefly down and back up. At 00:01.800 a brief stillness follows before her lower eyelid rims fill with pooled tears into a bright wet line and her lips press together firmly — tears stay pooled on the rims and do not run down her cheeks, no grimace. Her left thumb rubs her ring once. By 00:04.600 her lower eyelids still shine wetly while her brow smooths into cold calm. <Subject 1> (S1), with her low warm slightly husky female alto voice, says very quietly and measured, stressing the word "again" and dropping her pitch at the end, <d>[English] You did it again.</d> Immediately after the final word her mouth closes completely and her shoulders lower only slightly, while her wet eyes hold cold steady gaze on her sister off-screen right. No one else speaks or moves lips.
 >
-> Sound and ambience:
-> Quiet room tone with a distant wall clock tick and faint gull outside; a tiny throat swallow sound at 0.9s and a faint shaky nasal inhale around 2.3s; Mara's spoken line is close, clear, low and intimate with slight husky grain sitting above the quiet room tone, no music, no subtitles, no captions.
+> overall_soundscape:
+> Continuous quiet room tone with a soft ticking wall clock and faint distant gulls outside. One subtle throat swallow sound around 00:00.900, a faint shaky nasal inhale around 00:02.300 and a quiet controlled breath before she speaks. No additional speech or room sounds after her line ends.
 >
-> Consistency and end state:
-> Keep her grey wool blazer off on the chair back behind her; her shirt stays with two buttons open and sleeves rolled to mid-forearm; tears stay pooled on her lower eyelid rims and never run down her cheeks; her face shape, nose and eye spacing stay identical to Image 1 throughout. By the end of the clip, Mara holds still looking calmly and wet-eyed screen right at her sister, holding the look for one second.
+> non_diegetic_music:
+> N/A
+
+Note how this compiles Mara from Section 3/4.9.A rules:
+- Only **2–3 compatible cues per transition** (swallow+gaze flick; tear meniscus+lips press; blink+wet sheen) instead of 15 micro features — fits word budget and prevents overacting.
+- Explicit outfit exclusion via `<Picture 1>` `partially_preserved` while `<Subject 1>` identity is `fully_preserved`.
+- Verbatim dialogue inside `<d>[English] You did it again.</d>` with `(S1)` speaker ID and inline voice descriptor; immediate mouth closure + residual wet-eyed tension.
+- Zero `<Audio>` labels on image-only FAL request; `non_diegetic_music: N/A` with zero contradictory score mentions.
 
 **Output 2 — Krea 3 Edit (`krea-3-edit-fal`) — still at `peakSec = 4.2s` (Stage 0 brimming `peakSnapshot` B)**
 
@@ -1285,72 +1293,70 @@ Universal guarantees:
 - **Spoken words inserted by code, never by LLM:** the LLM writer designs action/acting descriptions around slots, and compiler inserts `line.surfaceText` into exact quotes programmatically — **zero risk of LLM paraphrasing, softening profanity, dropping words or rewriting line lengths**, which breaks reviewer verbatim checks. Template slot placeholder `{{LINE_0}}` replaced post-LLM by code — LLM literally never sees a reason to rewrite spoken words (or sees them read-only with hard instruction, then code verifies and replaces placeholders or validates exact string!).
 - Every dialogue video prompt ends with explicit guardrail sentence outside quotes: `Only the specified speakers move their lips for their own lines; other visible characters keep their lips closed. No subtitles, no captions, no on-screen text.`
 
-#### A. MiniMax H3 Ref2VA and MiniMax H3 native-audio video
+#### A. MiniMax H3 Ref2VA (`minimax-h3-reference-fal`) and MiniMax H3 native-audio — OFFICIAL FORMAT
 
-> **MANDATORY INVARIANT (non-negotiable): for MiniMax H3 Ref2VA (`minimax-h3-reference-fal`) every spoken dialogue line scheduled in the shot is embedded directly inside the MiniMax `prompt` string sent to `minimax/h3/reference-to-video`.**
-> - Dialogue is **never** left only in `voiceoverText`, script text, timeline audio or TTS — it goes **verbatim into the MiniMax prompt** so H3 speaks it with native audio and matching lip-sync.
-> - Spoken words are inserted **verbatim by code** (`surfaceText` / scheduled `partText` inside straight double quotes `"..."`) — never paraphrased, summarized, shortened or sanitized by an LLM prompt writer, and never re-ordered by `promptStyle` adapters.
-> - `prompt_expansion_mode: 'disabled'` by default on H3 Ref2VA dialogue shots so FAL server-side prompt expansion cannot rewrite quoted dialogue words (`ProjectHubWorkspace.tsx:13383` currently passes `'balanced'` on normal shots — fixed to `'disabled'` default; if user toggles expansion on, show explicit warning *"MiniMax prompt expansion may change exact dialogue wording"*).
-> - Pre-flight hard guard (below) **blocks any H3 Ref2VA API call** where an expected spoken line is missing from the final `prompt` string.
+> **MANDATORY INVARIANT (non-negotiable): for MiniMax H3 Ref2VA (`minimax-h3-reference-fal`) every spoken dialogue line scheduled in the shot is embedded verbatim inside the MiniMax `prompt` string sent to `minimax/h3/reference-to-video` using official `<d>[Language] Exact line.</d>` dialogue tags inside `detailed_description:`.**
+> - Dialogue is **never** left only in `voiceoverText`, script text, timeline audio or external TTS — it goes **into the MiniMax prompt inside `<d>` tags** so H3 speaks it with native audio and matching lip-sync. (MiniMax official format uses `<d>` tags with `(S1)` speaker IDs, not bare `"..."` quote conventions — full official rules in **Section 14** merged from `research/MiniMax_H3_Cinematic_Prompting_Guide.md`.)
+> - Spoken words inside `<d>[Language] ` ... `</d>` are inserted **verbatim by code** (`surfaceText` / scheduled `partText` — exact wording and punctuation preserved) — never paraphrased or shortened by an LLM prompt writer and never reordered by `promptStyle` adapters.
+> - `prompt_expansion_mode: 'disabled'` by default on H3 dialogue shots so FAL/Context-IR prompt expansion cannot rewrite our `<d>` lines (`ProjectHubWorkspace.tsx:13383` currently passes `'balanced'` — fixed default `'disabled'`; if user enables expansion, UI warns *"Prompt expansion can rewrite exact dialogue wording"* and pre-flight verification re-checks the **actual final prompt sent** before API call).
 
-**Canonical MiniMax H3 Ref2VA prompt layout (6 plain-prose labelled sections — no Seedance block headers):**
+**Host capability rule for our current FAL Ref2VA helper (`refInputMode: 'images-only'`):**
+- `generateVideoWithFalMinimaxH3Reference` (`src/services/falAiService.ts:2209`) currently sends **`reference_image_urls` only (≤9 images)** plus `prompt`, `duration`, `resolution`, `aspect_ratio`, `prompt_expansion_mode` — **it attaches NO audio files and NO video files**.
+- Therefore on this FAL endpoint compiler uses `<Subject N>` and `<Picture N>` mapped 1:1 to `reference_image_urls` (`<Picture N>` = `reference_image_urls[N-1]`), and **never** writes `<Audio N>` or `<Video N>` labels, never `fully_copy` / `partially_copy` / `audio reuse` / `audio reference` task tags, and never `says ... from <Audio 1>` — because no audio files exist in the request! Voice timbre uses inline `voicePromptLock` text at vocal events; score is described in `non_diegetic_music` (or exact `N/A` when external master track plays in Edit).
+- On official multimodal Ref2VA hosts (official MiniMax API / Context IR / local ComfyUI H3 graph with audio/video refs attached — capability matrix in Section 14.0): compiler also supports `<Video N>` / `<Audio N>` labels, `fully_copy`/`partially_copy`/`reference` retention markers and `<Audio N>` voice-timbre bindings to `(SN)` **strictly for files actually attached in the request** (`attachedAudioCount` / `attachedVideoCount` checked in pre-flight!).
+
+**Official Ref2VA `prompt` string layout — 6 official section keys in exact order (these ARE plain lines inside the single `prompt` string, not JSON fields):**
 ```text
-References:
-Image 1 is {role & identity/outfit notes}. Image 2 is {role}. …   (names match exact reference_image_urls order — 1..N, ≤9 images)
+subject_definitions:
+<Subject 1> is {character/person identity description} in <Picture 1>, wearing {resolved outfit from costumeState — explicit override if different from photo clothing}. <Subject 2> is {location/room} in <Picture 2>, with {fixed geometry/light anchors}.
 
-Scene, framing and light:
-{shot size & framing, FOV° field of view, camera height and single motivated move or locked-off, character positions & metric blocking, key light direction/quality and colour notes}
+summary:
+[reference generation] The target video is a {treatment/style} scene in which <Subject 1> {one-sentence dramatic event with changed end state}. <Picture 1> defines <Subject 1> identity; <Picture 2> guides room layout and light anchors.
 
-Action and acting:
-{timed second ranges of physical action, body language, expressionCurve micro-expression channels, eye-work, breath and fabric motion — coordinated with line timestamps; NO spoken quote strings inside Action and acting}
+retention_analysis:
+<Subject 1> (appears in [Shot 1]): fully_preserved - {face identity, hair, distinguishing marks, age and body proportions; wardrobe explicitly stated in timeline}.
+<Picture 1> (identity reference): partially_preserved - facial identity, hair and proportions retained; clothing in <Picture 1> photo is not used where it differs from stated outfit.
+<Subject 2> (appears in [Shot 1]): fully_preserved - {room layout, window/door positions, materials, key light direction}.
+<Picture 2> (location reference): fully_preserved - room geometry and light anchor positions retained.
+(One retention line for EVERY defined label — NO (S1) speaker IDs anywhere in retention_analysis; only official retention markers.)
 
-Dialogue — speak these exact words aloud in this order:
-Speak every line inside double quotation marks clearly and word for word in natural spoken {scriptLanguage}, matching the named speaker's lips in sync.
-{one line per scheduled dialogue entry, chronological by startSecInShot, using templates below}
+detailed_description:
+The target video uses {medium, treatment, palette and motivated lighting formula}.
+[Shot 1] {Shot size + camera angle/height + placement + light. Baseline → trigger → 2–3 restrained compatible cues + 1 breath/hand cue → small purposeful action.} {speakerRef} ({sId}), {voiceTimbreProseOrAudioLabelIfAttached}, {speechVerb} {deliveryClause}, <d>[{LanguageLabel}] {surfaceText}</d> Immediately after the final word, {pronoun} closes {possessive} mouth and settles into {changedRestingState}; {settlingBehavior} while {remainingTension} stays visible. {listenerMouthClosedLockAndBoundaryClauses} {one camera idea in official motion type + amplitude + speed prose}
 
-Sound and ambience:
-{room tone & ambience bed, footsteps and prop sounds with timestamps, non-verbal breaths/sighs/swallows with timestamps (never inside quotes), dialogue mixed clear above ambience, no music unless scripted, no subtitles, no captions}
+overall_soundscape:
+{1–4 sentences: continuous roomTonePrompt ambience, physical/Foley sounds, footsteps, cloth, breath, swallows and non-verbal sounds with timestamps — NEVER <d> dialogue tags or (SN) IDs here.}
 
-Consistency and end state:
-{positive continuity locks — costume state, tear/wetness locks, facial identity lock to reference; ends with natural sentence: "By the end of the clip, {final frame visual state}."}
+non_diegetic_music:
+{1–3 sentences describing newly generated score with instrumentation, tempo, rhythm, cue entry/exit times and ending — OR exact N/A when no score / external master track in Edit. NEVER <d> tags.}
 ```
-- **Wordless H3 Ref2VA shots also state dialogue/lip behavior explicitly:** when a shot has no spoken lines (`expectedDialogue: []`), the `Dialogue — speak these exact words aloud in this order:` section header line still appears and immediately states: `"No spoken dialogue in this shot. All visible characters keep their lips closed and do not speak — only natural breathing, physical action and room sounds."` (prevents H3 from inventing whispered/mumbled chatter during intimate silent beats). `lintCompiledDialoguePrompt` checks for this explicit no-speech sentence whenever expected dialogue list is empty, and checks verbatim quoted lines when non-empty.
-- Section labels above are plain prose (`Scene, framing and light:`, `Action and acting:`, `Dialogue — speak these exact words aloud in this order:`, `Sound and ambience:`, `Consistency and end state:`) — they never contain Seedance headers (`ACTING TASK`, `SCENE CONTEXT`, `LENS LOCK`, `Final frame:`), so H3 lints clean and humans can read/edit them clearly in Prompt Preview.
-- **Line templates inside the `Dialogue — speak these exact words aloud in this order:` section** (each scheduled item is one line in the section, ordered by `startSecInShot`):
+- **Label & numbering discipline (Section 14.2 / 14.8):**
+  - Every `<Subject N>`, `<Picture N>` (and on full hosts `<Video N>`/`<Audio N>`) label is defined **once** in `subject_definitions` and covered by a `retention_analysis` entry with official markers (`fully_preserved`, `partially_preserved`, `attribute_transfer`, `weak_reference` for visible; `fully_copy`, `partially_copy`, `reference`, `weak_reference` for audio). Visual and audio indices are independent (`<Picture 1>` and `<Audio 1>` do not pair by number!).
+  - Outfit mismatch fix using official semantics: `<Subject 1>` identity = `fully_preserved` (face/hair/body), `<Picture 1>` photo = `partially_preserved` (photo's old jacket not retained; explicit outfit written on `<Subject 1>` and in timeline) — plus explicit outfit description in `detailed_description` first frame so model dresses character right immediately.
+  - `summary` bracket task types computed by code from manifest only (`reference generation` default on FAL images-only — never `audio reference`/`audio reuse` when no audio attached).
+- **Line templates inside `detailed_description` (official `<d>` forms):**
+  - On-camera visible speaker: `{speakerRef} ({sId}){voiceTimbreClause}, {speechVerb} {deliveryClause}, <d>[{LangLabel}] {surfaceText}</d>` + immediately after final word `{mouth closes phrase and changed resting state}`.
+  - Off-screen present speaker (speaker O.S. on listener reaction shot): `<Subject 2> (S2), off-screen, {speechVerb} {deliveryClause}, <d>[{LangLabel}] {surfaceText}</d> — {listenerRef} listens with lips completely closed and does not mime the speaker's words.`
+  - Voiceover / inner thought / narration (exact official phrase!): `{The/SubjectRef} ({sId}) says in an off-screen voiceover: <d>[{LangLabel}] {surfaceText}</d> while {pronoun} lips remain completely closed.` (linter checks exact `says in an off-screen voiceover` substring + closed-lips clause in same sentence!).
+  - Non-verbal sounds (sigh, swallow, gasp, chuckle, footsteps) are prose with timestamps in main timeline when tied to visible moment and summarized in `overall_soundscape` — **never inside `<d>` tags** and never using `[sighs]` bracket tags in H3 prompts (`<d>` and `<Subject>`/`<Picture>` tags only!).
+  - Wordless shot (`expectedDialogue: []`): `detailed_description` explicitly states `"No spoken dialogue occurs in this shot; all visible characters keep their lips completely closed and do not speak."` and pre-flight asserts `<d>` count in `detailed_description` is `0`.
+  - Stable `(S1)`, `(S2)` speaker IDs assigned deterministically per request in order of first vocal event by `characterRefId` (non-speakers get no `(SN)` ID); same `(SN)` reused across all `[Shot N]` blocks in multi-shot prompts; `(SN)` only in `subject_definitions` voice-binding line (on audio hosts) and at vocal events — never in `retention_analysis` or `overall_soundscape`.
+- **Dialogue timing & turn budget on H3 (consecutive, not overlapping mouths):**
+  - H3 guide + Issue #100 evidence: overlapping open-mouth speech and A→B→A→B rapid alternating turns cause listener mouth movement, voice loss or voice swaps. Therefore H3 native compiler schedules spoken lines **consecutively** (next line begins `immediately after the previous speaker's final word` with `0.15–0.3s` beat, non-overlapping timestamps in `MM:SS.mmm` or natural seconds) — even if `DialogueLine` had `overlapsPrevious` planned for external TTS mixing (flag noted: `native H3 prompt uses consecutive delivery to prevent mouth/voice overlap`).
+  - **Turn budget per H3 clip:** sweet spot **1 spoken line** or **2 lines from 2 speakers in a single A→B exchange** (ideally ≤1 line per speaker per clip). Warn `H3_MULTI_TURN_RISK` at A→B→A (≥3 returning turns) and **auto-recommend/split** A→B→A→B (≥4 alternating turns) into separate clips/coverage cuts rather than packing into one generation (Section 14.3).
+  - `[Shot 1]` has no opening timestamp; internal action moments can use `At 00:SS.mmm`; multi-shot cuts use `[Shot N] At MM:SS.mmm,` strictly increasing `< durationSeconds` (Section 14.2 / 14.6 shot-count heuristics 4–5s/6–8s/9–12s/13–15s and ~350–500 word target for non-dialogue-dense `detailed_description`).
 
-Line template — on-camera visible speaker (dialogue that H3 must lip-sync):
-`At {startSec}s, {speakerName} ({speakerVisualTag}) {deliveryVerbPhrase} in {spokenLanguage} with {voicePromptLock}, {naturalDeliveryClause}: "{surfaceText}" (lip movement matching these exact words)` — clean neutral closing phrase `lip movement matching these exact words` used for all genders (or pronoun-appropriate phrasing when character profile specifies pronouns).
-
-Line template — off-screen speaker (`speaker-O.S.-reaction-shot` where camera shows listener):
-`At {startSec}s, {speakerName}'s voice comes from off-screen {side}, {naturalDeliveryClause}, in {voicePromptLock}: "{surfaceText}" — {speakerName} is off-camera; {onScreenCharacterName} on screen keeps their lips closed and only listens` (plus their listener micro-action in Action and acting at that time range).
-
-Line template — voiceover / inner thought / narration:
-`At {startSec}s, {speakerName}'s voice is heard as {voiceover or inner thought} in {spokenLanguage} with {voicePromptLock}, {naturalDeliveryClause}: "{surfaceText}" — heard in voiceover over the picture, not spoken by anyone on screen; all visible characters keep their lips closed and still`
-- `deliveryVerbPhrase` chosen from delivery style: `says quietly`, `whispers`, `answers flatly`, `asks softly`, `mutters under breath`, `calls out`, `laughs and says`, `murmurs` — natural verbs matched to volume/quality (consistent vocabulary H3 understands: `says`, `whispers`, `asks`, `shouts`, `murmurs` in clear simple phrasing).
-- `naturalDeliveryClause`: plain English cue from `LineDelivery` (`her voice low and controlled, stressing the word "again" and slowing on the last word` — all outside quotes).
-- Chronological ordering by `startSecInShot`, each with its timestamp; explicit inter-line pause clauses when pause >0.6s (`Between lines, 1.2 seconds of silence where only the clock ticks`).
-- Overlaps (`overlapsPrevious` / tail-overlap): write clear handoff (`At 3.2s, just as Mara finishes the word "again", Nora cuts in from the right: "..."`) — simple causal sequence models execute better than two floating timestamps.
-- Voiceover / inner thought / narration:
-  `From {startSec}s, {speakerName}'s voice is heard in voiceover ({voicePromptLock}), {deliveryCue}: "{surfaceText}" — this is voiceover narration heard over the scene; no character on screen speaks these words and all visible characters keep their lips closed and do not move their mouths to these words.` (`inner-thought` adds `her inner thought heard only by us, close and intimate in her head, no lip movement`).
-- Off-screen in-scene speaker (O.S. or speaker shown off-camera in reaction shot):
-  `At {startSec}s, {speakerName}'s voice comes from off-screen to the {side}, {deliveryCue}: "{surfaceText}" — the speaker is off-camera; {onScreenListenerName} on screen keeps her lips closed and reacts only by listening.` (On a reaction shot, include listener's specific `bystanderReactions` micro-actions during timestamps!).
-- Phone / radio / intercom / TV remote voice vs on-screen phone speaker:
-  - Remote voice via earpiece (`phoneRole: 'remote-voice-from-earpiece'`): `At {startSec}s, {remoteSpeaker}'s voice comes thinly through the phone earpiece speaker ({voicePromptLock} with light telephone band coloration): "{surfaceText}" — her mouth does not move for this remote voice; only her earpiece carries the sound.`
-  - On-screen speaker into phone: `At {startSec}s, holding the phone to her ear, Mara says into the phone {deliveryCue}: "{surfaceText}"` (her lips DO move for her line; reviewers told both roles so they don't penalize phone earpiece voice for not lip-syncing!).
-  - Walkie-talkie: `a burst of radio static click precedes the voice, {deliveryCue}, band-limited radio crackle quality, ending with a short radio squelch click` — static click cues in AUDIO block with timestamps, not inside spoken quote!
-- Ear-piece secret (only one character hears): `Only Mara can hear the voice in her hidden earpiece: "..." — other people in the room do not hear it and do not react to it.` Prevents whole crowd turning to stare at earpiece!
-- Silence beats: compiled as `From {startSec}s to {endSec}s nobody speaks — {visualBehaviorPerCharacter} while {soundFloor} continues quietly` so model fills silence with specified non-verbal action and room sound instead of invented mumbled gibberish!
-
-- **Pre-flight hard guard — enforced in code before FAL API call:**
-  - `compileMiniMaxH3Ref2Va(shot, context)` returns `{ prompt, expectedSpokenTexts: string[], expectedNonSpeakerLocks: string[] }` where `expectedSpokenTexts` is the exact ordered list of `surfaceText` (or scheduled `partText` slices for lines split across cuts) for every shot line whose audio must be voiced (`syncTarget !== 'none-silent-mouth'` and volume ≠ silent). Silent `mouthed-silent` lines also appear in prompt as mouthed-silently instructions without being listed as spoken audio.
-  - Add optional `expectedDialogue?: string[]` parameter to `generateVideoWithFalMinimaxH3Reference(prompt, opts)` (`src/services/falAiService.ts:2209`) — when supplied, `assertDialogueInPrompt(prompt, opts.expectedDialogue)` runs **before** `runFalQueue`:
-    1. Extract all straight double-quoted spans `"..."` from final `prompt`.
-    2. For each `expected` string, require an **exact character-for-character match** against a quoted span in prompt (not merely loose words elsewhere — prevents `"You did it again."` being shortened or paraphrased, and ensures it sits inside quotes H3 reads as speech). Normalize whitespace-only differences when comparing, but store exact text in prompt.
-    3. Verify each expected entry appears **in ascending timestamp order** matching `startSecInShot`.
-    4. Verify no unreplaced template tokens (`{{` / `}}`) remain in `prompt`.
-    - If any check fails → throw `MiniMaxDialogueMissingError` with the missing `lineId` and text. **Never send a dialogue shot to MiniMax H3 Ref2VA without its dialogue text.** At the Filming caller, catch this early and re-run compiler repair once before showing error — never auto-fallback to sending prompt minus dialogue.
-  - Ensure MiniMax H3 native audio is not disabled by API params (current helper sends `prompt`, `duration`, `resolution`, `aspect_ratio`, `prompt_expansion_mode`, `reference_image_urls` — no audio-off flag; verify FAL schema at implementation that audio generation is enabled by default and never pass a silent/audio-off flag on dialogue shots). Also check `promptModeration` policy runs on the compiled prompt normally (never bypass existing safety policy — exact dialogue insertion prevents LLM paraphrasing *before* moderation, moderation still applies).
-  - Remove legacy trailing `REFERENCE IMAGES: Image 1 = …` append at `ProjectHubWorkspace.tsx:13378` — reference bindings belong in the `References:` section at the **start** of prompt (models attend strongly to early reference-role mapping; trailing map after end-state sentence dilutes end focus and duplicates bindings).
+- **Pre-flight hard guard — updated to official `<d>` tags (`assertDialogueInPrompt` / `assertH3MechanicalPrompt`):**
+  - `compileMiniMaxH3Ref2Va(shot, context)` returns `{ prompt, expectedDialogue: string[], h3PromptFormat: 'ref2va', attachedAudioCount: 0, attachedVideoCount: 0 }` (values computed from real attached manifest — non-zero on full hosts).
+  - `generateVideoWithFalMinimaxH3Reference(prompt, opts)` gets optional `opts.expectedDialogue?: string[]`, `opts.h3PromptFormat?: 'ref2va' | 'base'`, `opts.attachedAudioCount?: number`, `opts.attachedVideoCount?: number` — runs assertions **before** `runFalQueue`:
+    1. Extracts main timeline substring (`detailed_description:` … `overall_soundscape:` for Ref2VA; `integrated_multimodal_description:` … `overall_soundscape:` for base) and parses all `<d>` tags via `/<d>\[([^\]]+)\] ([\s\S]*?)<\/d>/g` into spoken text list.
+    2. Asserts parsed spoken text list **length and order exactly equal `expectedDialogue`**, and every element matches its `expectedDialogue[i]` **character-for-character** (Unicode NFC; original punctuation preserved) — not substring match, not fuzzy match!
+    3. Asserts each `<d>` tag is preceded in its sentence by `(S\d+)` outside tags (speaker ID) and that `<d>` tags count outside main timeline is **0** (never in `overall_soundscape` / `non_diegetic_music` / `retention_analysis`), and `(S\d+)` never appears in `retention_analysis`.
+    4. When `expectedDialogue` empty: asserts main timeline `<d>` count = `0` and explicit `No spoken dialogue` + `lips` closed statement present.
+    5. Section key order & count exact (6 Ref2VA or 3 base keys once each, exact order); every `<(Subject|Picture|Video|Audio) N>` referenced label is defined and has `retention_analysis` entry with official marker; max `<Audio N>` ≤ `attachedAudioCount` and max `<Video N>` ≤ `attachedVideoCount`; `summary` task tags match attached manifest; if `fully_copy` present → asserts zero `<d>` tags and no new SFX/speech requests.
+    6. Cut header timestamps `MM:SS.mmm` valid and strictly increasing `< duration`; zero unreplaced `{` template braces.
+    - On failure → throw `MiniMaxH3PromptValidationError` listing failed rules before spending credits; never auto-fallback to sending prompt without dialogue.
+  - Remove legacy trailing `REFERENCE IMAGES: Image 1 = …` append at `ProjectHubWorkspace.tsx:13378` — reference jobs live in official `subject_definitions` and `retention_analysis` at front of `prompt`.
 
 #### B. Seedance 2.x structured block path
 - Emits exact `8. DIALOGUE` section position per `SHOT_VIDEO_PROMPT_GUIDE` so `isStructuredShotPrompt` stays true and `lintShotVideoPrompt` passes:
@@ -1364,7 +1370,7 @@ Line template — voiceover / inner thought / narration:
   - Remove overlapping `seedance` / `kling` / generic-audio quote tips from `VideoGenerationWorkspace` prompt-structure path for shots that use Dialogue Spine — `VideoGenerationWorkspace` and `ProjectHub` Filming and `ShotDesignerRunner` all call the **same** `dialogueCompiler` for dialogue + `promptStyle`/`shotVideoPrompt` for non-dialogue visual text. One prompt has one coherent block order.
 
 #### D. Silent / non-audio video models (dubbed in post)
-Applies **only** to genuinely non-audio video models. **Never applies to MiniMax H3 Ref2VA (`minimax-h3-reference-fal`) or any audio-capable MiniMax H3 variant** — H3 Ref2VA always receives its dialogue verbatim in prompt via Section 4.9.A.
+Applies **only** to genuinely non-audio video models. **Never applies to MiniMax H3 Ref2VA (`minimax-h3-reference-fal`) or any audio-capable MiniMax H3 variant** — H3 Ref2VA always receives its dialogue verbatim in prompt inside `<d>` tags via Section 4.9.A.
 When a genuinely non-audio video model is selected (and user accepts external dub workflow — note app currently integrates no lip-sync generation endpoint, only lip-sync review):
 - Video prompt omits spoken quote strings as audio instructions and instead specifies **performance of speaking/listening visually** for timing: `speaker's lips move speaking quietly to partner` (or `mouth shapes matching spoken dialogue` where a verified lip-sync model is wired) — keeps `lipSyncTarget` metadata for downstream **TTS + lip-sync / voiceover dubbing stage** on Edit timeline (`shot.spokenLines` schedules exact audio clips into `shotDesigner.dialogue` and timeline audio tracks at measured offsets!). Never include `"Name says: '...'"` as if model will produce voice on a silent model.
 
@@ -1406,7 +1412,7 @@ When a genuinely non-audio video model is selected (and user accepts external du
    - Speech rate feasibility: `wordsInPart / (endSec - startSec - pauseSec)` within human range (~1.4–4.8 words/sec depending language/pace; emotional slow speech ~1.2–2 w/s; flag line too fast or too slow for slot).
    - Complexity budget per model: 5s clip with >2 speakers or >4 lines, or >35 spoken words at slow emotional pace → `dialogueOverloadForClip` warning recommending split into coverage shots or longer model duration tier.
 6. `lintCompiledDialoguePrompt(compiledPrompt, targetModel, spokenLines)`:
-   - For video native-audio targets: every scheduled line's `partText` appears **verbatim as exact substring** inside a double-quoted span in prompt (`missingOrParaphrasedLine` error if not!), `no subtitles` instruction present, `voicePromptLock` present for each on-camera speaker, lip-state lock present for non-speakers, zero bracket audio tags `[...]` left in H3 prompts.
+   - For video native-audio targets: every scheduled line's `partText`/`surfaceText` appears **verbatim** in that model's dialogue format — on **MiniMax H3** as exact body of a `<d>[LanguageLabel] ...</d>` tag inside main timeline (`detailed_description` or `integrated_multimodal_description`) in chronological order (pre-flight `assertDialogueInPrompt` enforces exact array match), and on **non-H3 models** (Seedance/Veo/Kling) inside a straight double-quoted span (`missingOrParaphrasedLine` error if not!). `no subtitles` / `no on-screen text` guard present; `voicePromptLock` or bound `<Audio>` voice ref for each speaker; lip-closed locks for non-speakers; zero square-bracket audio tags `[...]` on H3 (H3 uses `<d>` and `<Subject>`/`<Picture>` tags only!). Also model-aware `project_set_video_prompts` lint dispatch (`lintPromptForModel(modelId, prompt)`): H3 prompts run `assertH3MechanicalPrompt`/`lintH3Prompt` and save verbatim as structured (extend `isStructuredShotPrompt` or H3 check so they aren't stripped), never Seedance's `lintShotVideoPrompt` `Final frame:` complaint on H3 prompts.
    - For Krea/Qwen still prompts: **zero spoken-line `surfaceText` substrings present** (guard that no dialogue leaked into still prompt!), `no speech bubbles` / `no subtitles` instruction present, any quoted strings in prompt belong **exclusively** to declared `inImageText` entries (exact allowlist match — prevents hidden stray quotes from rendering text on screen!).
 
 #### Line-patch Dialogue Doctor (granular edits, never whole-script blind rewrite)
@@ -1505,34 +1511,40 @@ Master scene clock runs continuously across shots (`Shot 12` occupies scene time
 - **Shot 13** (`sceneTimelineStartSec = 6.0`, `durationSeconds = 7.5`, two-shot medium, Mara left / Nora right, `dialogueRole: 'two-shot-exchange'`):
   - Silence beat `0.0–2.4s` shot-local: no speech — Mara holds hand still on counter, swallows at `0.9s`, Stage 0 brimming peaks, clock tick audible (`soundFloor`).
   - `L3` (`primaryPlaybackForLine: true`): `startSecInShot = 2.4`, `endSecInShot = 3.9` (speech `1.5s`, speaker visual tag `'Mara (woman in white shirt) on the left'`), `presentationInShot: 'speaker-on-camera'`, `lipSyncRequired: true`, `speakerMouthVisible: true`, `syncTarget: 'speaker-lips'`, `overlapGroupId: 'ov-3-4'`.
-  - `L4` (`primaryPlaybackForLine: true`): tail-overlap `startSecInShot = 3.6` (0.3s overlap on Mara's last word `"again"`, inside L3's `3.9` end) → `endSecInShot = 5.85` (`durationSeconds` measured 2.25s; speaker visual tag `'Nora (woman in grey raincoat) on the right'`), `presentationInShot: 'speaker-on-camera'`, `lipSyncRequired: true`, `speakerMouthVisible: true`, `syncTarget: 'speaker-lips'`, `overlapGroupId: 'ov-3-4'`. From `3.9s` onward Mara stops moving lips while Nora continues.
+  - `L4` (`primaryPlaybackForLine: true`): `startSecInShot` depends on audio target mode — for **external TTS timeline mix** `3.6s` (`0.3s` tail-overlap ending `5.85s`); for **MiniMax H3 native prompt** scheduled **consecutively immediately after Mara's final word at `3.9s`** → `endSecInShot = 6.15s` (prompt speech events never overlap mouths on H3 per Section 4.9.A/14.3 — `nativeScheduleNote: 'consecutive-for-H3'`). `speakerVisualTag: 'Nora (woman in grey raincoat) on the right'`, `presentationInShot: 'speaker-on-camera'`, `lipSyncRequired: true`, `speakerMouthVisible: true`, `syncTarget: 'speaker-lips'` (`overlapGroupId` kept for external TTS mix only, omitted from H3 prompt overlap).
   - Post-line reaction hold `5.85–7.5s` (`1.65s`): both lips closed, Nora's chin still lifted, Mara wet-eyed steady gaze — ambient clock/rain only.
 
-#### Compiled MiniMax H3 Ref2VA prompt for Shot 13 (7.5s, two characters visible, tail-overlap)
-Full `prompt` string sent to `minimax/h3/reference-to-video` with `reference_image_urls` = `[Mara ref, Nora ref, Kitchen ref]` (one shared ordered array → `Image 1` Mara, `Image 2` Nora, `Image 3` Kitchen) and `expectedDialogue: ['You did it again.', "Don't do that. Don't look at me like that."]` — **both dialogue lines are embedded verbatim inside this prompt string**:
+#### Compiled MiniMax H3 Ref2VA prompt for Shot 13 (7.5s, official Ref2VA format — two speakers, consecutive non-overlapping turns on H3)
+Full `prompt` sent to `minimax/h3/reference-to-video` with `reference_image_urls` = `[Mara ref, Nora ref, Kitchen ref]` (`<Picture 1>` Mara, `<Picture 2>` Nora, `<Picture 3>` kitchen; `<Subject 1>` Mara, `<Subject 2>` Nora, `<Subject 3>` kitchen — labels defined explicitly in `subject_definitions`) and `expectedDialogue: ['You did it again.', "Don't do that. Don't look at me like that."]` — **both dialogue lines are embedded verbatim inside `<d>` tags in this prompt string**:
 
-> References:
-> Image 1 is Mara — use her exact face, dark hair colour and facial structure from Image 1; in this shot she wears the white cotton shirt with two top buttons open and sleeves rolled to mid-forearm. Image 2 is Nora — use her exact face and hair from Image 2; she wears the wet grey raincoat. Image 3 is the harbor kitchen — use its room layout and cool dawn window light from frame left.
+> subject_definitions:
+> <Subject 1> is Mara, the woman in <Picture 1>, with her exact face and dark hair, wearing a white cotton shirt with two top buttons open and sleeves rolled to mid-forearm. <Subject 2> is Nora, the woman in <Picture 2>, with her exact face and hair, wearing the wet grey raincoat. <Subject 3> is the harbor kitchen in <Picture 3>, with cool dawn window light from frame left.
 >
-> Scene, framing and light:
-> A locked-off medium two-shot at eye level and natural 47° field of view, Mara on the left and Nora on the right, both framed waist-up with clear lip visibility, soft shallow background focus. Soft cool dawn window light from frame left with natural skin texture and clear eye catchlights.
+> summary:
+> [reference generation] The target video shows <Subject 1> confronting <Subject 2> in <Subject 3>, <Subject 1> speaking one quiet controlled line and <Subject 2> answering defensively, ending in tense silence. <Picture 1> and <Picture 2> supply the two women's identities and <Picture 3> supplies room layout and light direction.
 >
-> Action and acting:
-> From 0.0s to 2.4s Mara stands with her right hand resting flat on the counter beside the salt cellar, swallows once at 0.9s and holds a bright wet sheen on her lower eyelids without tears falling. Nora stands by the doorway on the right, breathing unevenly, watching Mara. From 2.4s Mara holds steady eye contact on Nora while speaking; around 3.6s Nora leans slightly forward from the doorway interrupting with urgency; after 5.85s both hold their positions and gaze on each other.
+> retention_analysis:
+> <Subject 1> (appears in [Shot 1]): fully_preserved - Mara's face, hair and identity remain identical to <Picture 1> in the white shirt outfit stated.
+> <Picture 1> (identity reference): partially_preserved - identity retained while any outer jacket from reference is replaced by the stated white shirt.
+> <Subject 2> (appears in [Shot 1]): fully_preserved - Nora's face, hair and wet grey raincoat remain identical to <Picture 2>.
+> <Picture 2> (identity and wardrobe reference): fully_preserved - Nora's identity and raincoat retained.
+> <Subject 3> (appears in [Shot 1]): fully_preserved - kitchen layout and window light direction remain consistent.
+> <Picture 3> (location reference): fully_preserved - room geometry and dawn light retained.
 >
-> Dialogue — speak these exact words aloud in this order:
-> Speak every line inside double quotation marks clearly and word for word in natural spoken English, matching each named speaker's lips in sync.
-> At 2.4s, Mara (the woman in the white shirt on the left) says in English with her low warm female alto voice with slight smoky husk, very quietly and low, tightly controlled and measured, stressing the word "again" and dropping her pitch at the end: "You did it again." (Mara's lip movement matches these exact words; Nora's lips stay closed before 3.6s)
-> At 3.6s, Nora (the woman in the wet grey raincoat on the right) cuts in over the last word of Mara's line and says in English with her brighter, tighter soprano voice with a nervous defensive edge, quickly and firmly: "Don't do that. Don't look at me like that." (Nora's lip movement matches these exact words; Mara stops speaking at 3.9s and keeps her lips closed from 3.9s onward while Nora continues)
-> From 5.85s to 7.5s nobody speaks — both hold their gaze in silence.
+> detailed_description:
+> The target video uses photorealistic naturalistic live-action cinema with muted grey and cream tones, soft cool window light from frame left and clear eye catchlights. [Shot 1] A static locked-off medium two-shot at eye level frames <Subject 1> on the left and <Subject 2> on the right, both waist-up with lips clearly visible. From 00:00.000 to 00:02.400 nobody speaks: <Subject 1> stands still with her right hand flat on the counter beside a small salt cellar, swallows once around 00:00.900 and holds a bright wet sheen on her lower eyelids without tears falling. At 00:02.400 <Subject 1> (S1), with her low warm husky female alto voice, says very quietly and controlled, stressing the word "again" softly and dropping her pitch at the end, <d>[English] You did it again.</d> Mara closes her mouth immediately after the final word while <Subject 2> keeps her lips completely closed listening. Immediately after Mara's mouth closes, at 00:03.900 <Subject 2> (S2), with her brighter, tighter female voice with a defensive edge, says quickly and firmly, <d>[English] Don't do that. Don't look at me like that.</d> Nora closes her mouth right after the line and lifts her chin slightly while Mara stays silent with wet eyes locked on her. After 00:06.150 both keep their lips completely closed, holding tense stillness while only their breathing moves.
 >
-> Sound and ambience:
-> Soft room tone and faint rain on the window beneath the dialogue so both spoken lines are clear and forward; a tiny throat swallow at 0.9s, a subtle controlled breath from Mara around 2.1s, soft fabric rustle at 0.3s; quiet wall clock ticking during the opening and closing silences; no music, no subtitles, no captions.
+> overall_soundscape:
+> Continuous quiet kitchen room tone with faint rain on the window and a distant wall clock tick throughout all beats. One soft throat swallow around 00:00.900, a subtle controlled exhale around 00:02.100 and a small fabric rustle from Nora's raincoat at 00:03.850. No other speech, whispers or vocal mumbling occurs in the silent intervals.
 >
-> Consistency and end state:
-> Mara stays on the left in her white shirt with two buttons open and sleeves rolled; Nora stays on the right in her wet grey raincoat; both faces stay identical to their reference images; only the named speaker's mouth moves for each line. By the end of the clip, Mara holds her wet-eyed steady gaze on Nora on the left and Nora looks back from the doorway on the right, both silent.
+> non_diegetic_music:
+> N/A
 
-Both lines (`"You did it again."` and `"Don't do that. Don't look at me like that."`) are present verbatim in quotes inside `prompt` — verified by `assertDialogueInPrompt` before FAL is called.
+What this H3 prompt guarantees:
+- Both `<d>` lines (`<d>[English] You did it again.</d>` and `<d>[English] Don't do that. Don't look at me like that.</d>`) appear verbatim inside `detailed_description` — verified by `assertDialogueInPrompt` against `expectedDialogue` before `runFalQueue`.
+- Consecutive speech on H3 (no overlapping mouths): Nora starts at `00:03.900` only after Mara's mouth closes — avoids H3 listener-mouth / voice-swap failures. (`3.6s` tail-overlap applies only to external TTS audio mixing in post, not H3 native prompt.)
+- Explicit speaker IDs `(S1)` and `(S2)` at vocal events only, `(S)` IDs absent from `retention_analysis`, and lip-state pairing so Mara never mouths Nora's words.
+- Zero `<Audio>` labels on image-only FAL request; `non_diegetic_music: N/A` without contradictory music words elsewhere; silence intervals explicitly describe closed lips so H3 never fills quiet moments with invented mumbles.
 
 #### Compiled still prompt snippets for Shot 13 peak instant (Krea 3 Edit and Qwen Edit — no spoken lines!)
 For storyboard frame at `2.95s` (Mara just finished/mid-line — choose frozen instant **2.8s** when Mara is mid-line):
@@ -1556,24 +1568,26 @@ For storyboard frame at `2.95s` (Mara just finished/mid-line — choose frozen i
   "description": "Two-shot: Mara says quietly 'You did it again', Nora cuts in on 'again' defensively",
   "spokenLines": [
     { "speaker": "Mara (woman in white shirt on left)", "line": "You did it again.", "channel": "spoken-on-camera", "presentationInShot": "speaker-on-camera", "lipSyncRequired": true, "speakerMouthVisible": true, "startSeconds": 2.4, "expectedAudio": "voice", "voiceDescriptor": "low warm husky alto, very quiet and controlled" },
-    { "speaker": "Nora (woman in grey raincoat on right)", "line": "Don't do that. Don't look at me like that.", "channel": "spoken-on-camera", "presentationInShot": "speaker-on-camera", "lipSyncRequired": true, "speakerMouthVisible": true, "startSeconds": 3.6, "overlapDurationSec": 0.3, "expectedAudio": "voice", "voiceDescriptor": "brighter tight defensive soprano, quick" }
+    { "speaker": "Nora (woman in grey raincoat on right)", "line": "Don't do that. Don't look at me like that.", "channel": "spoken-on-camera", "presentationInShot": "speaker-on-camera", "lipSyncRequired": true, "speakerMouthVisible": true, "startSeconds": 3.9, "expectedAudio": "voice", "voiceDescriptor": "brighter tight defensive soprano, quick" }
   ],
-  "overlapWindows": [{ "startSec": 3.6, "endSec": 3.9, "winner": "Nora" }],
+  "overlapWindows": [],
   "durationSeconds": 7.5,
   "videoModel": "minimax-h3-reference-fal"
 }
 ```
 - Reviewer checks:
   - Both exact lines spoken clearly (`heardWords` per line; missing `L4` fails even when `L3` is perfect — impossible with old single-line extractor).
-  - Mara's mouth moves during `2.4–3.9s` and closes by `3.9s` (`lips remain closed during other speaker` after overlap — reviewer flags if Mara keeps mouthing through Nora's speech).
-  - Nora's mouth closed before `3.6s` and moves during her words (correct speaker binding, not Mara mouthing Nora's line).
-  - Overlap `3.6–3.9s` matches `overlapWindows` (intentional — not penalized as an error, while garbled mush or wrong speaker IS flagged). Add optional `overlapWindows?: Array<{ startSec: number; endSec: number; winner?: string }>` to `VideoReviewShotInput` for this.
+  - Mara's mouth moves during `2.4–3.9s` and closes right after her final word (`lips remain closed` while Nora speaks — reviewer flags if Mara keeps mouthing through Nora's line).
+  - Nora's mouth stays closed before `3.9s` and moves only during her words (correct speaker binding, not Mara mouthing Nora's line).
+  - In H3 native mode `overlapWindows` is `[]` because H3 schedules speech consecutively; `overlapWindows?: Array<{ startSec: number; endSec: number; winner?: string }>` is still supported on `VideoReviewShotInput` for external TTS/dub takes that intentionally overlap (`tts-first-dub`/`hybrid` modes).
   - Zero subtitle/text overlays on screen.
   - Voice timbre matches `voiceDescriptor` (catches wrong voice gender/register on native mode — not applicable when post-dubbed with known locked TTS files, where review instead checks lip sync to dub!). Extends existing `lipSync`, `audio`, `consistency` and `dialogueHeard` fields without breaking `ShotVideoReview` UI types.
 
 ---
 
 ## 5. Story framework skills (editable guides + code linters)
+
+The H3 model prompt guide strings (`H3_OFFICIAL_PROMPT_GUIDE`, `H3_BASE_PROMPT_SKELETON`, `H3_REF2VA_PROMPT_SKELETON`, `H3_LLM_WRITER_META_PROMPT` — Section 14.2 / 14.13) live in `src/utils/h3PromptGuide.ts` alongside `shotVideoPrompt.ts` (pure TS exports + H3 lint functions), so agents and compilers import them from code (never reading markdown files at runtime in production app!).
 
 > **Two layers of "skills" — keep separate and connected:** Section 5 defines **model prompt guides** (methodology strings injected into *media-generation* prompts and read by `project_*_guide` tools). Section **13.10** defines **Agent `SKILL.md` role skills** (`name`/`description` YAML frontmatter — Showrunner router + 8 specialist roles like `emotional-story-architect`, `scene-screenplay-writer`, `dialogue-subtext-editor`, `shot-cinematography-director`, `generation-continuity-supervisor`, `editor-sound-storyteller`, `audience-truth-realism-reviewer`, `character-performance-director`) that guide *LLM agents* on what artifacts, linters, version locks and human gates to use. Agent skills load Section 5 / Section 3 / Section 4 guides when needed; media model prompts never receive `SKILL.md` role text.
 
@@ -1671,25 +1685,29 @@ Rules:
 - **Never bypass adaptation for structured prompts:** remove `isStructuredShotPrompt` early-return for non-Seedance targets (`promptStyle.ts:301` and `if (!structuredPrompt)` at `ProjectHubWorkspace.tsx:13146`) — compile structured `SHOT_VIDEO_PROMPT_GUIDE` blocks into target model format instead of passing Seedance text verbatim.
 - **One ordered reference array per call:** derive reference tokens/manifest text AND `reference_image_urls` / `image_urls` / `images` payloads from the **same ordered array** so labels never mismatch uploaded images.
 
-### 7.1 MiniMax H3 Ref2VA (`minimax-h3-reference-fal` → `minimax/h3/reference-to-video`)
-Verified API facts: `minimax/h3/reference-to-video` takes `reference_image_urls` (**up to 9 images**, named `"Image 1"`, `"Image 2"`… in order), `duration`, `aspect_ratio`, `resolution` (768P native, 2K/4K upscaled), `prompt_expansion_mode`.
+### 7.1 MiniMax H3 family (`minimax-h3-reference-fal` Ref2VA and `minimax-h3-fal` base modes — official H3 format)
 
-Current bugs to fix:
-- Today normal Filming shots pass `promptExpansion: 'balanced'` (`ProjectHubWorkspace.tsx:13383`) so FAL rewrites curated prompts on server. Change default to **`'disabled'` for pipeline-curated prompts** with an optional UI toggle ("Let MiniMax expand prompt").
-- Strip Seedance 11-block headers/labels and emit **reference-first natural prose with timed beats**:
-  1. **Reference role bindings first** — `Image 1 is Mara (exact face, hairstyle, grey wool coat). Image 2 is the harbor kitchen (room layout and window light direction).` One explicit role per image, ≤9 images, every uploaded image named or intentionally assigned.
-  2. **Scene & spatial blocking** — positions relative to landmarks (metric distance, left/right thirds, depth layer), time of day.
-  3. **Timed action & acting beats** — second ranges sized to clip `duration` (`0–3s: …; 3–6s: …`), physical behavior and eye-work from `direction.acting`, max 1 dominant action per segment, complexity budget per duration (4–8s one action; 8–12s action + reveal; 12–15s 2–3 simple beats).
-  4. **Camera & optics** — shot size + FOV degrees (not mm/brands), camera height, ≤1 motivated camera move or locked-off, observable optical outcome.
-  5. **Dialogue (MANDATORY — always inside `prompt`)** — dedicated `Dialogue — speak these exact words aloud in this order:` section containing **every scheduled spoken line verbatim in straight double quotes** (`"{surfaceText}"`), code-inserted (never LLM-rewritten), each with `At {s}s`, speaker name + visual tag (`Mara (woman in white shirt on the left)`), `voicePromptLock` voice descriptor and delivery cues **outside** quotes, explicit spoken-language tag, lip-sync / mouth-closed pairing, then `Sound and ambience:` section with non-verbal breaths/SFX timestamps and `no subtitles` (Section 4.9.A canonical 6-section layout). Remove old trailing `REFERENCE IMAGES: ...` append at `ProjectHubWorkspace.tsx:13378`.
-- Lint & hard pre-flight assert (`assertDialogueInPrompt` inside `generateVideoWithFalMinimaxH3Reference` via `opts.expectedDialogue` before `runFalQueue`): every expected spoken line appears **verbatim inside a `"..."` span** in ascending time order; every `Image N` index `1..k` maps to uploaded ref `k`; no leftover Seedance block labels (`ACTING TASK`, `SCENE CONTEXT`, `LENS LOCK`, `Final frame:`) and no `{` template tokens; timed ranges stay within `duration`; `prompt_expansion_mode` is `'disabled'` unless user explicitly overrides with warning.
+Official format authority: MiniMax `base-en.txt` and `ref-en.txt` syntax as documented in `research/MiniMax_H3_Cinematic_Prompting_Guide.md` (full skeletons, examples, checklists and meta-prompt in **Section 14**). H3 prompts use **official named sections, `<Subject N>`/`<Picture N>` labels, `(SN)` speaker IDs and `<d>[Language] ...</d>` dialogue tags** — never Seedance's 11-block `SHOT_VIDEO_PROMPT_GUIDE` headers and never Higgsfield `FOV°` jargon.
 
-Note on other H3 variants: `minimax-h3-fal` is t2v/i2v (`minimax/h3/text-to-video`, `minimax/h3/image-to-video` — start-frame animation, not Ref2VA), MachGen `machgen-minimax-h3*` are H3/Turbo video endpoints — profiles match exact model IDs so Ref2VA rules aren't misapplied.
+**A. `minimax-h3-reference-fal` Ref2VA profile (`compileMiniMaxH3Ref2Va`):**
+- FAL helper `generateVideoWithFalMinimaxH3Reference` (`src/services/falAiService.ts:2209`, endpoint `minimax/h3/reference-to-video`) sends `prompt` (whole structured text string with section keys inside), `duration` (integer 4–15s per host), `resolution` (`768P` default; host 2K/4K upscale), `aspect_ratio` (`adaptive` default or chosen ratio API field), `prompt_expansion_mode` and `reference_image_urls` (**≤9 images only on current helper — no audio or video files attached**).
+- Compiles into **official 6 ordered section keys** (`Section 4.9.A` / `14.2.A`): `subject_definitions` → `summary` → `retention_analysis` → `detailed_description` → `overall_soundscape` → `non_diegetic_music`.
+- **Mandatory dialogue in prompt:** all scheduled spoken lines embedded verbatim by code in `detailed_description` as `<Subject 1> (S1), ... <speech verb> <delivery>, <d>[English] Exact line.</d>` with immediate mouth closure & changed resting state; V.O. uses exact `says in an off-screen voiceover` + `lips remain completely closed`. Stable `(SN)` IDs per character (speakers only), never inside `retention_analysis`/`overall_soundscape`/`non_diegetic_music`. Wordless shots explicitly state `No spoken dialogue` + closed lips in `detailed_description`.
+- **Labels & retention on FAL images-only:** `<Picture N>` = `reference_image_urls[N-1]`; `<Subject N>` defined from `<Picture>` files (character/room/prop identity) and every defined label has a `retention_analysis` entry using official markers (`fully_preserved`, `partially_preserved`, `attribute_transfer`, `weak_reference`). `<Subject>` `fully_preserved` identity + `<Picture>` `partially_preserved` clothing-exclusion handles outfit overrides cleanly. **Zero `<Audio N>` / `<Video N>` labels and zero audio `reference`/`partially_copy`/`fully_copy` or `audio reuse`/`audio reference` task tags on FAL image-only calls** — voice uses inline `voicePromptLock` prose and score is new-description in `non_diegetic_music` (or exact `N/A`).
+- **Acting & word budget:** `detailed_description` selects **2–3 compatible facial cues + 1 breath/hand cue per transition** from Section 3 `expressionCurve` (never dumps 15 features), `baseline → trigger → response → speech/action → changed resting state` (residual emotion kept — not snap back to neutral), 1–3 specific nearby boundary phrases per beat, natural target **~350–500 English words** for `detailed_description` when non-dialogue-dense (dialogue-dense clips prioritize `<d>` timeline over word count).
+- **Camera in H3 official prose:** motion **type + meaningful amplitude + speed** (`push in with small amplitude at slow speed`, `trucks left slowly`, `holds a static eye-level medium close-up`, `rack focus` with `camera position remains fixed`) inside shot sentence — **not** Higgsfield `FOV°` strings or mm brands; one main camera idea per shot; cuts only for new information (`[Shot 1]` no opening timestamp; `[Shot N] At MM:SS.mmm,` strictly increasing `< duration` on multi-shot clips).
+- **Settings & pre-flight:** `prompt_expansion_mode: 'disabled'` default (prevents server expansion rewriting `<d>` lines); remove trailing `REFERENCE IMAGES:` append at `ProjectHubWorkspace.tsx:13378`. `generateVideoWithFalMinimaxH3Reference` gains `opts.expectedDialogue` + `opts.h3PromptFormat` and runs `assertDialogueInPrompt` + `assertH3MechanicalPrompt` **before** `runFalQueue` (Section 14.3 `<d>`-based verbatim array equality + full mechanical audit). Non-H3 `promptStyle` adapters must **never** touch an H3 prompt (`isH3OfficialPrompt` guard + route directly to FAL helper).
 
-### 7.2 MiniMax H3 Image — OPEN ITEM
-- No MiniMax H3 image-generation model exists in the codebase (H3 models present are all video). `minimax/h3/image-to-video` is video from an image, not an image model.
-- Need exact endpoint/model ID from user (e.g. FAL MiniMax image endpoint or local ComfyUI workflow) before writing `minimax-h3-image` profile and `resolvePromptFamily` mapping (`kind === 'image'` currently has no `minimax-h3` branch and falls into `generic-image`).
-- If user meant **image models that render keyframes for H3 Ref2VA**, those are Krea / Qwen Edit / other concept models below.
+**B. MiniMax H3 base modes (`minimax-h3-fal` — `minimax/h3/text-to-video` and `minimax/h3/image-to-video`, plus local/API FL2VA/L2VA):**
+- Profile `compileMiniMaxH3Base` emits optional exact official alignment sentence (`Section 14.2.B` verbatim strings for I2VA/FL2VA) + **3 official fields**: `integrated_multimodal_description:` (`[Shot 1]` timeline with `<d>` dialogue tags, `(SN)` IDs, acting & camera inside shot sentences) → `overall_soundscape:` → `non_diegetic_music:` (`N/A` or score description). Same `<d>` pre-flight check and consecutive speech / turn-budget rules.
+- Mode router (`resolveH3Mode` Section 14.1) selects `T2VA` / `I2VA` / `FL2VA` / `L2VA` / `Ref2VA` from actual input roles and **enforces first/last-frame API role mutual exclusivity with reference-media roles** on official API — conflict triggers `H3_FRAME_ROLE_CONFLICT` with 3 routes (exact frame mode without loose refs; Ref2VA composition approximation; or **two-pass Krea/Qwen keyframe → `I2VA`**). Never send a `characterSheetUrl` contact sheet as an exact `I2VA` first frame (`purpose` check Section 14.9)!
+
+Note on other MiniMax/MachGen H3 variants:
+- `minimax-h3-fal` is base t2v/i2v (`Section 7.1.B`); MachGen `machgen-minimax-h3` / `machgen-minimax-h3-turbo` are H3 video endpoints with native audio (profile uses base 3-field `<d>` rules with host settings verified — local ComfyUI H3 graphs use official structured brief unless host's own node serializer expects raw fields — verify host adapter). Profile matching uses exact model IDs and endpoint capabilities, never generic `'minimax'` Hailuo 2.3 camera-command recipes on H3 (`promptStyle.ts` `hailuo` `[Push in]` bracket recipe must NOT apply to H3 — `resolvePromptFamily` already routes `minimax-h3` separately, keep it isolated from Hailuo `hailuo` recipe!).
+
+### 7.2 MiniMax H3 image generation — OPEN ITEM (not an H3 video mode)
+- Still **no MiniMax H3 image-generation model endpoint in the codebase** — H3 models in app are video (`T2VA`/`I2VA`/`FL2VA`/`Ref2VA`); `minimax/h3/image-to-video` is video from a start frame, not image generation. The new H3 research guide's Section 10 still-image prompts are **model-agnostic still prompts** (for Krea, Qwen Edit, etc. to create sheets/panels/keyframes used by H3) — they do not define an H3 image model ID.
+- Need exact endpoint/model ID from user to add a `minimax-h3-image` profile. Meanwhile all H3 storyboard/keyframe still creation uses **Section 14.9** universal still skeleton + asset-specific templates compiled for **Krea 3 Edit** and **Qwen Edit** (Section 7.3/7.4).
 
 ### 7.3 Krea — separate T2I and Edit families
 Current bugs: `promptStyleGuide` always returns `"Target model: Krea 2…"` even for Krea 3 and Krea 3 Edit; no `<image-N>` tokens generated anywhere; `RECIPES.krea` `negatives: 'drop'` drops negatives even though Krea 3 T2I accepts `negative_prompt`.
@@ -1702,6 +1720,7 @@ Current bugs: `promptStyleGuide` always returns `"Target model: Krea 2…"` even
   - Structure: Reference roles (with tokens) → **Change** → **Preserve** → **Compose & Light**.
   - Explicitly separate what changes from what must stay identical (face features, hairstyle, skin texture, body proportions, wardrobe items not being changed, room geometry, key light direction) so multi-ref edits don't average identities or restyle backgrounds.
   - Uses `reasoning_level` (`low`/`medium`/`high` — support medium/high default for complex multi-ref composition) and `image_size` param for ratio.
+  - Asset-type templates from Section 14.9 (character sheet, 4-portrait expression sheet for `expressionSet`, 2-view location sheet, clean scene image, individual storyboard panel, `S1, S2` storyboard grid, and exact-keyframe suffix banning borders/labels): content uses Section 14.9 `Purpose / Medium / Dramatic instant / Exclusions` skeleton wrapped in Krea `<image-N>` Change/Preserve format — **never** contains `<d>` tags or `<Subject N>` labels (H3-only labels!). Character/expression sheets used only as Ref2VA identity sources, never as I2VA exact first frames.
 
 ### 7.4 Qwen Edit — dedicated `qwen-edit` family
 Current bugs: no `qwen` family in `promptStyle.ts` (falls into `generic-image` with `Avoid:` negatives and no preserve rules); ignores different backend image caps.
@@ -1736,11 +1755,11 @@ Krea (T2I and Edit) and Qwen Edit produce **still images**; MiniMax H3 Ref2VA pr
 
 ### 7.6 Model-specific dialogue compilation (one compiler — Section 4.9 full rules)
 All dialogue in video and still prompts goes through `src/services/dialogueCompiler.ts` (`compileDialogueForModel`) called identically from Project Hub Filming, Video Generation Workspace and Shot Designer Runner:
-- **Verbatim spoken words by code:** `LineDelivery.surfaceText` / scheduled `partText` is inserted into straight double quotes programmatically after LLM visual prompt drafting (or via placeholder replacement verified by `lintCompiledDialoguePrompt`) — LLMs never paraphrase spoken words.
+- **Verbatim spoken words by code:** scheduled spoken text is inserted programmatically into each model's official dialogue wrapper — inside `<d>[LanguageLabel] ...</d>` tags on MiniMax H3, and inside straight double quotes `"..."` on Seedance/Veo/Kling native-audio models (never rewritten by LLM; verified by model-specific `assertDialogueInPrompt` / `lintCompiledDialoguePrompt`).
 - **Visual speaker tags:** speaker phrases always pair name with position/wardrobe anchor (`Mara (woman in white shirt on the left)`) tied to `Image N` role bindings so model animates the correct mouth in multi-person shots.
 - **Voice identity lock:** each character's `voicePromptLock` prose pasted verbatim for every spoken line on native-audio models; locked ElevenLabs `voiceId` used in TTS paths.
 - **Mouth-state roster & V.O. rules:** explicit lip-closed instructions for non-speakers/listeners, V.O./inner-thought lines marked voiceover with no on-screen lip movement, device voices (phone/radio/intercom/earpiece) attributed to source device (not character's lips), silence beats filled with non-verbal action + sound floor.
-- **Per-family templates (Section 4.9):** MiniMax H3 Ref2VA (**mandatory dialogue embedded in prompt** — canonical 6-section layout with `Dialogue — speak these exact words aloud in this order:` section containing every scheduled line verbatim in `"..."` with speaker visual tag + `voicePromptLock` + spoken-language tag, `prompt_expansion_mode: 'disabled'` default, pre-flight `expectedDialogue` hard assert inside `generateVideoWithFalMinimaxH3Reference` blocking any call missing dialogue), Seedance 2.x (strict `8. DIALOGUE` block + ≥1s gaps unless requested + locked Voice prompt verbatim — only Seedance bypasses generic adapters), Veo 3.1 (`Name says: "..."` Veo convention), Kling v3 audio vs older non-audio Kling separated (`supportsAudioCues` fixed per version!), silent video models (no fake audio promise — mouth motion + post-dub schedule).
+- **Per-family templates (Section 4.9 / Section 14):** MiniMax H3 (**official format — Section 4.9.A and Section 14**): Ref2VA emits 6 official section keys (`subject_definitions` … `non_diegetic_music`) and base modes emit 3 (`integrated_multimodal_description`, `overall_soundscape`, `non_diegetic_music` + exact alignment sentence for I2VA/FL2VA); `<Subject N>`/`<Picture N>` labels with `retention_analysis` markers; `(SN)` stable speaker IDs; **mandatory dialogue embedded inside `<d>[Language] Exact line.</d>` tags in main timeline** (never in `overall_soundscape`); `prompt_expansion_mode: 'disabled'` default on FAL dialogue shots; pre-flight `assertDialogueInPrompt` + `assertH3MechanicalPrompt` inside `generateVideoWithFalMinimaxH3Reference` (and `project_set_video_prompts` model-aware lint dispatch via `lintPromptForModel`) blocking any H3 call with missing/paraphrased `<d>` dialogue, unattached `<Audio>` labels or bad section/marker/cut-time order. Also update `lintCompiledDialoguePrompt` (Section 4.10) for H3 to check `<d>` tag bodies rather than `"..."` spans, and `assertH3MechanicalPrompt` for base modes inside any H3 base helper. Seedance 2.x (strict `8. DIALOGUE` block + ≥1s gaps unless requested + locked Voice prompt verbatim — only Seedance bypasses generic adapters), Veo 3.1 (`Name says: "..."` Veo convention), Kling v3 audio vs older non-audio Kling separated (`supportsAudioCues` fixed per version!), silent video models (no fake audio promise — mouth motion + post-dub schedule).
 - **Krea and Qwen Edit stills (Section 4.9.E):** **zero spoken dialogue quotes** ever enter still prompts — speaker gets static lip state (`lips slightly parted mid-word speaking quietly`) and listeners get `lips closed, listening` bound to visual position; `no speech bubbles, no subtitles` always present. Typography uses **only** explicit `inImageText` prop strings — physically separating `text` from `dialogue` so dialogue can never land in a text-to-render slot.
 - Fix legacy regex paths too even when prompts didn't come from Story Spine: correct `promptStyle.ts` `RX.audio` (`asks`, `says,`, `whispers`/`whispered`, `shouts`, `murmurs`, `replies`, `answers`, `speaking`), move `audio` check **before** `RX.text` and tighten `RX.text` so words like `letter`/`sign` inside spoken quotes aren't treated as typography, protect single quotes and attribution-split dialogue pairs in `splitPrompt`, include `'audio'` properly in slot orders, and remove `/kling/i` blanket `supportsAudioCues: false` for Kling v3 audio models in `modelPromptGuides.ts` (add MiniMax entries or bypass unused adapters via single compiler). Covered by regression unit tests.
 
@@ -1750,7 +1769,12 @@ Add unit tests (alongside `src/services/promptStyle.test.ts`):
 - Zero leftover Seedance block headers in H3 prompts; expansion disabled for curated H3 prompts; non-Seedance models never receive raw Seedance blocks.
 - Negatives routed to `negative_prompt` for Krea 3 T2I / FAL Qwen 2.1 and absent from prompt text where profile says so.
 - No aspect-ratio prose where forbidden; timed beats within `duration`.
-- Dialogue compiler tests (`dialogueCompiler.test.ts` and `promptStyle` regression tests): multi-line/multi-speaker prompts contain every expected `surfaceText` verbatim once; `"Read the letter."` and `Mara asks, "Why?"` and `"Stay," she whispers.` never enter `text` slot and never lose speaker tag; Krea/Qwen still prompts contain zero spoken `surfaceText` and only `inImageText` quotes; H3 prompts contain no `[tags]` or `ACTING TASK` headers and have non-speaker lip-closed locks; `Shot 13` worked example tests (`surfaceText` for L3 & L4 both found verbatim).
+- H3 mechanical & `<d>` compiler tests (`h3PromptCompiler.test.ts`, `h3PromptGuide.test.ts`, mock-FAL integration test + non-H3 `dialogueCompiler` & `promptStyle` regression tests):
+  - H3 Ref2VA official 6 section keys in exact order; base modes have exact alignment sentence (I2VA/FL2VA) + 3 official keys; `MM:SS.mmm` cut times strictly increasing and `< duration`.
+  - `expectedDialogue` array compared against `<d>[Language] body</d>` bodies extracted from main timeline: verbatim equality in order; throws on missing line, reworded punctuation/word, wrong speaker order or extra `<d>` tag; zero `<d>` tags outside main timeline and zero `(SN)` in `retention_analysis`; `V.O.` has exact `says in an off-screen voiceover` + closed lips.
+  - FAL image-only H3 prompts contain zero `<Audio>`/`<Video>` labels, zero `fully_copy`/`partially_copy` audio tags and zero `audio reuse`/`audio reference` task tags; full-host cases test `attachedAudioCount`/`attachedVideoCount` label caps and `fully_copy` + `<d>` conflict rejection.
+  - `retention_analysis` uses only official visible/audio markers; every defined label has a retention entry; outfit override uses `<Subject>` `fully_preserved` + `<Picture>` `partially_preserved` pattern; camera phrases use type+amplitude+speed without FOV° strings or brands; one main move per shot; ~350–500 word budget warning non-blocking on dialogue-heavy scenes; A→B→A→B triggers turn-budget warning/split; consecutive non-overlapping timestamps on H3 native lines.
+  - Worked examples as golden fixtures: Section 3.15 Mara prompt and Section 4.12 Shot 13 prompt pass `assertDialogueInPrompt` (`['You did it again.']` and both L3+L4 strings) and `assertH3MechanicalPrompt` cleanly; `project_set_video_prompts` model-aware lint treats official H3 prompts as valid structured H3 without Seedance `Final frame:` errors; Section 14.9 exact-keyframe suffix blocks panel labels on keyframes while allowing `S1` on storyboard grid asset.
 
 ---
 
@@ -1767,7 +1791,7 @@ New/extended agent tools (backed by the same executor):
 - `story_review` — run linters + chunked Script Doctor on beats/scenes/all; returns concrete issues with scene/beat IDs (not just an opaque score).
 - Extend `project_update_story` to sync scene cards when `script` is directly replaced by an external agent (re-parse into scene cards without losing Beat links where sluglines match).
 - Extend `project_director_write_scene` (`project_director_guide` also updated) so shots include `storyPurpose`, `composition`, `whyMove`, and `direction` fields, validated by extended `reviewScene`.
-- Keep `project_video_prompt_guide` / `project_set_video_prompts` and add target-model compilation via Model Prompt Profiles.
+- Keep `project_video_prompt_guide` / `project_set_video_prompts` and add target-model compilation via Model Prompt Profiles — make `project_video_prompt_guide` accept optional `modelId` and return `H3_OFFICIAL_PROMPT_GUIDE` + host capability note when target is MiniMax H3 (`Section 14.13`), and dispatch `project_set_video_prompts` prompt lint/save through `lintPromptForModel(modelId, prompt)` so official H3 prompts are recognized and checked by H3 rules rather than Seedance `Final frame:` checks.
 - Add `project_dialogue_*` tools backed by the same dialogue engine (Section 4.11 — `get_scene`, `write_exchange`, `revise_lines`, `lint`, `review_doctor`, `generate_voices` with stale-only TTS and measured-duration reflow) for both Gemini Assistant and external agents — they self-check with deterministic `lintDialogue` just like existing `project_set_video_prompts` lint loop.
 - Extend `videoReview` (`VideoReviewShotInput`) with optional `spokenLines` and `overlapWindows` + `lineReviews` schema results (keeping `dialogue?: string` and `dialogueHeard` string populated for existing callers/UI), replacing `extractDialogueLine` single-quote extraction at `ProjectHubWorkspace.tsx:11629` for shots with `shot.spokenLines`.
 
@@ -1874,7 +1898,7 @@ Research Section 14's seven discipline passes map onto these phases so developme
 4. **Phase 4 — Model Prompt Profiles**
    - `modelPromptProfiles/` for `minimax-h3-ref2va` (prose+timed beats compiler, `prompt_expansion_mode: 'disabled'` default, shared ordered refs array), `krea-t2i` (`negative_prompt` param), `krea-edit` (`<image-1..8>` tokens, Change/Preserve), `qwen-edit` (backend-aware refs, Preserve/Change).
    - Stop structured-prompt bypass for non-Seedance models. Add unit tests and per-model lints. Add MiniMax H3 image profile once endpoint ID is confirmed.
-   - `src/services/dialogueCompiler.ts` (`compileDialogueForModel` — H3 / Seedance / Veo / Kling-v3-audio / silent-dub / Krea & Qwen still lip-state compiler; **MiniMax H3 Ref2VA `compileMiniMaxH3Ref2Va` always embeds all scheduled dialogue verbatim in prompt** + `expectedDialogue` hard guard added to `generateVideoWithFalMinimaxH3Reference` in `falAiService.ts` so missing dialogue throws before `runFalQueue` — mock-FAL integration test verifies exact `input.prompt` passed to `runFalQueue` contains every spoken line in `"..."`) wired into **all three render paths** (Project Hub Filming, Video Generation Workspace, Shot Designer Runner); fix legacy `promptStyle.ts` `RX.audio`/`RX.text`/`splitPrompt` bugs and `modelPromptGuides.ts` Kling-v3 audio guide split as regression fixes with unit tests.
+   - `src/services/dialogueCompiler.ts` + `src/services/h3PromptCompiler.ts` (`compileMiniMaxH3Ref2Va` & `compileMiniMaxH3Base` — official H3 formats from Section 4.9.A & Section 14: `<Subject>`/`<Picture>`/retention rules, `<d>[Language]` verbatim `<d>` tags, `(SN)` IDs, official camera type+amplitude+speed, `overall_soundscape`/`non_diegetic_music` split; `compileDialogueForModel` for Seedance/Veo/Kling/others + Krea/Qwen still lip-state compiler). `expectedDialogue`/`h3PromptFormat` hard guards added to `generateVideoWithFalMinimaxH3Reference` in `falAiService.ts` so any missing/paraphrased `<d>` line throws `MiniMaxH3PromptValidationError` before `runFalQueue` (mock-FAL integration test inspects exact `input.prompt` JSON string passed to `runFalQueue` and verifies each `<d>` body matches expected verbatim!). Route `minimax-h3-fal` and `minimax-h3-reference-fal` away from generic `promptStyle` Hailuo/Seedance adapters (`isH3OfficialPrompt` bypass) and remove `REFERENCE IMAGES:` trailing append at `ProjectHubWorkspace.tsx:13378`. wired into **all three render paths** (Project Hub Filming, Video Generation Workspace, Shot Designer Runner); fix legacy `promptStyle.ts` `RX.audio`/`RX.text`/`splitPrompt` bugs and `modelPromptGuides.ts` Kling-v3 audio guide split as regression fixes with unit tests.
 5. **Phase 5 — Agent tools & UI integration**
    - Extract Script UI (~1,700 lines) out of `ProjectHubWorkspace.tsx` into `src/workspaces/script/` components (e.g. `ScriptPhase.tsx` + subcomponents for Draft/Polish/Breakdown, Beats/Scene cards, assistant drawer) to make changes safe and maintainable.
    - Build Script 3-stage wizard, Story Chain panel, Acting Profile UI, Shot Direction & Acting editor; remove right inspector sidebar.
@@ -1885,7 +1909,7 @@ Research Section 14's seven discipline passes map onto these phases so developme
    - Update `scripts/capture-screenshots.mjs` and tutorial `scenes.mjs` selectors for new Script controls.
 
 6. **Phase 6 — Assembly, Sound/Edit, Six-Layer Verification, Rights and Cold Audience Loop**
-   - `sceneSoundPlan` & acoustic continuity: compile shared `roomTonePrompt` per `locationAcousticId` into H3 `Sound and ambience:` section (never duplicate spoken lines into ambience) and lay continuous room-tone bed track + crossfades on Edit timeline; map `voicePerspective` from shot size into H3 voice/distance cues; map `foleyContacts` / `hardEffects` / `offScreenSounds` timestamps into H3 audio and timeline SFX stems. Song `songStructure` bar-accurate timing + `motifTransformationGrid` support and trailer `spoilerBoundary` + `promiseEvidenceTable` linters. Series 3 ledgers (`episodeLedgers`, `characterLedger` with promises/injuries/debts, `seasonLedger`) and cross-episode continuity linter.
+   - `sceneSoundPlan` & acoustic continuity: compile shared `roomTonePrompt` per `locationAcousticId` into official H3 `overall_soundscape:` and `non_diegetic_music:` sections (never duplicate spoken lines into ambience) and lay continuous room-tone bed track + crossfades on Edit timeline; map `voicePerspective` from shot size into H3 voice/distance cues; map `foleyContacts` / `hardEffects` / `offScreenSounds` timestamps into H3 audio and timeline SFX stems. Song `songStructure` bar-accurate timing + `motifTransformationGrid` support and trailer `spoilerBoundary` + `promiseEvidenceTable` linters. Series 3 ledgers (`episodeLedgers`, `characterLedger` with promises/injuries/debts, `seasonLedger`) and cross-episode continuity linter.
    - Timed animatic player on Storyboard (still durations from `shotContract` + measured scratch dialogue from `tableReadResult` + shared room tone) feeding `projectGates.animatic` lock and `animaticSurvivalRate` metric.
    - Review & Assembly integration:
      - Update `buildTakeComparisonPrompt` (`videoReview.ts`) to evaluate takes against Shot Contract `scene_purpose`/`audienceInformation` and performance/listening turn alongside hard artifact disqualifiers (Murch-inspired emotion/story heuristic without excusing broken causality); log `cutMotivation` & J/L `audioBridge` offsets on Edit timeline clips.
@@ -2334,7 +2358,7 @@ Principles from research citing Runway guides (applied model-agnostically throug
 
 ### 13.6 Sound, music and editing designed early (extends Scene Card, H3 audio and Edit assembly)
 
-Sound gives synthetic images **contact, distance, material and duration** (research citing Blackmagic post sound layers: dialogue, ambience, hard effects, Foley). It is planned **before** generation in `sceneSoundPlan` so audio and picture describe the same event — and compiles directly into MiniMax H3 `Sound and ambience:` prompt section AND Edit timeline sound layers.
+Sound gives synthetic images **contact, distance, material and duration** (research citing Blackmagic post sound layers: dialogue, ambience, hard effects, Foley). It is planned **before** generation in `sceneSoundPlan` so audio and picture describe the same event — and compiles directly into official MiniMax H3 `overall_soundscape:` (ambience/physical/non-verbal) and `non_diegetic_music:` (score or `N/A`) sections while spoken lines stay in `<d>` tags in the main timeline — and into Edit timeline sound layers.
 
 #### `sceneSoundPlan?: SceneSoundPlan` on `SceneCard`
 ```ts
@@ -2360,7 +2384,7 @@ Compiler & mix integration:
   - Medium → natural conversational room distance (balanced voice + modest room response)
   - Wide/Extreme wide → voice carries room distance (`spoken from across the room with natural room echo/distance attenuation` — prevents wide shot having disembodied whisper-in-ear voice — research audiovisual realism check "mic distance"!). For O.S. speakers use off-screen direction + farther room distance; phone/radio/earpiece use device acoustic signature from Section 4.8.
   - Exception allowed for stylized subjective inner voice or non-diegetic narration (explicit `voicePerspectiveOverride` on `LineDelivery`).
-- **H3 Ref2VA compilation of `sceneSoundPlan`:** `Sound and ambience:` section is built **deterministically** from `roomTonePrompt` + this shot's `foleyContacts` (footsteps synced to gait cadence from Section 3.5!) + `hardEffects` timestamps + `offScreenSounds` directions + `silenceDesign` floor + `musicFunction === 'none'` → explicit `no music` (or gentle score direction only when `musicFunction` set and not guarded against unearned emotion). Dialogue lines stay verbatim in `Dialogue — speak these exact words aloud` section and are NOT repeated inside `Sound and ambience` (avoids H3 speaking lines twice or getting confused whether quote is dialogue or sound effect!).
+- **H3 compilation of `sceneSoundPlan` into official fields (Section 14.7):** `overall_soundscape:` (1–4 sentences) is built deterministically from `roomTonePrompt` + this shot's `foleyContacts` (footsteps synced to gait cadence) + `hardEffects` ambience-side non-verbal summaries + non-verbal breaths with timestamps — **never containing `<d>` dialogue tags or `(SN)` IDs**. Spoken lines stay ONLY in `detailed_description` `<d>` tags and are never repeated in `overall_soundscape` (prevents H3 speaking lines twice or confusing speech with ambience). `non_diegetic_music:` is exact `N/A` when `musicFunction === 'none'` or external master score handles music on Edit timeline (and linter checks no contradictory music description elsewhere), or 1–3 sentences from `musicDescriptionFormula` when newly described score is wanted (`partially_copy`/`fully_copy` wording ONLY on audio-attached hosts with `<Audio>` labels and matching `retention_analysis` markers — and `fully_copy` never combined with `<d>` dialogue!). Diegetic music characters hear (radio/TV in room) is written in main timeline `detailed_description` / `integrated_multimodal_description`, never in `non_diegetic_music`.
 
 #### Music & Song architecture
 - Assign every score cue a `musicFunction` and block unearned emotional manipulation: `unearnedScoreGuard` warns when music swells **before** a turn/gesture lands (research Blue Thread principle: *"If the score begins at full sentimentality before Mara touches the fabric, the film tells viewers that reconciliation has already happened"* — prefer entering score after gesture/proof or no score so audience discovers emotion first!).
@@ -2383,6 +2407,8 @@ Compiler & mix integration:
 | **Full-speed review without pausing** | Real-time playback of rough cut / shot (`playbackRate = 1`, no scrubbing) | Whether viewer has enough time to perceive each change before next arrives; emotional rhythm truth | Human playback; AI reviewer instructed to judge temporal flow from full video, never frame grabs |
 | **Frame-by-frame physical check** | Scrub/step frames on flagged timestamps (`MM:SS` from issues) | Only physical/artifact defects: hand merges, finger count, tear/makeup continuity, prop pops — **never** used to judge whether acting is emotionally true overall | AI `videoReview` issues timestamps + human inspect |
 | **Stranger / cold review** | Human who has not read script watches unbriefed, then answers 12 cold-view questions (Section 13.9) before creator explains intent | True comprehension and emotional residue. Every explanation creator must add verbally is logged as a candidate missing image, sound, beat or causal link | **Human viewer required** — AI must never fabricate "stranger review" results! |
+
+*Canonical playback pass naming (Section 14.12):* on generated shots, review passes are named `normal` (1x with sound — dramatic read), `muted` (action/gaze/face/blocking/cuts), `audio-only` (speech/ambience/music/joins) and `frames-and-joins` (contact, anatomy, text, identity at peak & last frame, seam alignment) — matching guide Section 15 (`reviewPass?: 'normal'|'muted'|'audio-only'|'frames-and-joins'` on review options), with human Stranger/cold review above as the separate audience-evidence pass. Never judge overall emotional acting from frame inspection alone.
 
 ---
 
@@ -2543,6 +2569,7 @@ Current code facts:
 - `src/utils/usageTracker.ts` `recordUsage` stores `{ id, createdAt, provider, model, kind, units, unitLabel, note }` on `UsageEntry` (no `shotId` field and no direct `costUsd` field in normalized entry — callers pass units & unitLabel and some services store cost rates via `CostRate` in workspace logic).
 - Therefore add a lightweight **`generationAttemptLog`** on project (`storyBible.generationAttemptLog` or project-local store capped in size, entries appended on each media generation attempt linked to `shotId` or `refId`):
   `{ attemptId, timestamp, shotId?, characterOrRefId?, skillOrSource: 'filming'|'storyboard'|'concept'|'pilot'|'animatic'|skillName, modelId, provider, kind: 'image'|'video'|'tts'|'music', usageEntryIds?: string[], estimatedCostAmount?: number, estimatedCostCurrency?: 'USD'|'EUR', creditsUsed?: number, promptVersionHash: string, shotContractVersion?: string, resultMediaId?: string, takeReviewId?: string, outcome: 'candidate'|'approved'|'rejected'|'failed', rejectionCategory?: string, humanReviewMinutesLogged?: number, repairMinutesLogged?: number }`.
+  - H3-specific fields also stored per attempt (Section 14.11): `mode: 'T2VA'|'I2VA'|'FL2VA'|'L2VA'|'Ref2VA'`, `seed?`, `promptExpansionSetting?`, `singleVariableChanged?`, `baselineGroupId?`, `referenceManifestHash?`, `remainingFixOwner?: 'prompt'|'reference'|'retake'|'picture-edit'|'audio-post'|'upstream-story'` — exportable as guide's Minimal test log text report.
   - Populate `usageEntryIds` by capturing `recordUsage` return IDs for calls in that generation run (wrap or pass correlation ID in `note` so `usageTracker` entries can be matched cleanly without breaking `UsageEntry` shape — e.g. append `[attempt:...]` tag in `note` or record returned `entry.id` right after each `generate...` call resolves!).
   - Store labor minutes either auto-timed active review session timer or human-entered estimate on shot review — keep simple manual/estimated inputs labeled as estimates (research calls these management heuristics, not exact accounting).
 - Computed metrics displayed on a small **Production Health** card in Review / Project header popover:
@@ -2771,13 +2798,13 @@ Execute only locked or explicitly requested pilot ShotContracts via Model Prompt
 4. Prompt compilation rules by model profile (Section 7):
    - NEVER pass raw JSON shot contracts to models — compile clean natural prose.
    - i2v focuses text on motion/acting/camera/timing/sound without redundant contradictory static re-description; t2v describes both visible elements and motion; Ref2VA states clear reference roles and spatial blocking.
-   - For MiniMax H3 Ref2VA (minimax-h3-reference-fal): dialogue is MANDATORY inside prompt — use compileMiniMaxH3Ref2Va canonical 6-section layout with `Dialogue — speak these exact words aloud in this order:` containing EVERY spoken line verbatim in double quotes + visual speaker tag + voicePromptLock + spokenLanguage tag; always pass opts.expectedDialogue to generateVideoWithFalMinimaxH3Reference and never bypass assertDialogueInPrompt; default prompt_expansion_mode: 'disabled' so server expansion cannot rewrite quoted dialogue. Even shots with NO spoken lines get explicit `No spoken dialogue in this shot; all visible characters keep their lips closed` line in Dialogue section so H3 doesn't invent mumbles!
+   - For MiniMax H3 (official format Section 4.9.A / Section 14): use official section keys — 6 sections for Ref2VA (`subject_definitions`, `summary`, `retention_analysis`, `detailed_description`, `overall_soundscape`, `non_diegetic_music`) and 3 for base (`integrated_multimodal_description`, `overall_soundscape`, `non_diegetic_music`). Dialogue is MANDATORY inside prompt inside official `<d>[LanguageLabel] Exact surfaceText.</d>` tags in main timeline with stable `(SN)` speaker IDs outside `<d>` (never inside retention_analysis or overall_soundscape); pass opts.expectedDialogue and opts.h3PromptFormat to generateVideoWithFalMinimaxH3Reference so assertDialogueInPrompt + assertH3MechanicalPrompt verify verbatim `<d>` array match before runFalQueue; default prompt_expansion_mode: 'disabled' so server expansion cannot rewrite `<d>` lines; on FAL image-only helper emit NO `<Audio>`/`<Video>` labels and use inline voicePromptLock; schedule H3 speech CONSECUTIVELY (no overlapping mouths; avoid A→B→A→B multi-turn alternation — max single A→B pair recommended); voiceover uses exact `says in an off-screen voiceover` + closed-lips phrase; use camera motion type + amplitude + speed (no FOV° strings); no-score uses exact `non_diegetic_music: N/A`. Shots with NO spoken lines state `No spoken dialogue` + `lips completely closed` in main timeline with zero `<d>` tags.
    - For Krea 3 Edit use <image-1>..<image-8> tokens and Change/Preserve blocks with anti-face-morph identity locks and zero spoken dialogue quotes; for Qwen Edit use backend image order labels and Preserve/Change blocks with zero spoken quotes; for both stills use frozen single-instant acting states (Section 7.5 — no sequence verbs). For Seedance follow SHOT_VIDEO_PROMPT_GUIDE blocks and lintShotVideoPrompt.
 5. Iterate ONE diagnosable variable per retry (identity ref clarity, motion complexity, duration, speaker tag, camera lock, or seed — never rewrite everything at once). Save full prompt, promptVersionHash, reference IDs/versions, settings and output MediaItem ID with outcome in generationAttemptLog. Audit last-frame chaining with chainDepth — re-anchor to approved master references after maxChainBeforeMasterReset (default 2) to stop compounding drift.
 6. Review FULL video playback via project video review (shot.spokenLines into spokenLines/overlapWindows — never extractDialogueLine) plus continuity review; score acceptance_tests from code lint and playback review evidence only. Never approve a video shot from a still frame alone, and never waive a continuity lock silently (waivers require human approval + decisionLog entry).
 7. When takes-per-approved-shot exceeds pilot threshold (e.g. >5 on dialogue pilots) or same defect repeats after single-variable fixes, STOP rerolling: recommend smallest upstream fix (shorten dialogue for clip duration, simplify hand grip to two-shot + insert, lock camera, improve identity ref, change model profile) routed via Showrunner to responsible skill.
 Return candidate comparison (with videoReviewIds and timestamps), defect taxonomy by category, single-variable repair instruction or upstream recommendation, selected take proposal (shotApproval only set after playback evidence/human selection), and updated cost-per-approved-shot stats in SkillHandoffEnvelope.
-Gate: no shot marked visually approved without playback review or human playback evidence; every MiniMax H3 Ref2VA dialogue shot passed expectedDialogue assertion before rendering; no lock or reference version silently changed.
+Gate: no shot marked visually approved without playback review or human playback evidence; every MiniMax H3 Ref2VA dialogue shot passed `<d>`-based expectedDialogue assertion and mechanical H3 audit before rendering; no lock or reference version silently changed.
 ```
 
 **Skill 7 — Editor and sound storyteller**
@@ -2896,7 +2923,580 @@ All 6 beats live in one scene (`INT. SEWING ROOM - MORNING`, `sceneMapSceneId` l
   ]
 }
 ```
-- **MiniMax H3 Ref2VA handling of wordless Beat 3 (`spokenLines: []`):** `compileMiniMaxH3Ref2Va` still includes the `Dialogue — speak these exact words aloud in this order:` section but writes explicitly: `"No spoken dialogue in this shot. All visible characters keep their lips closed and do not speak; only natural breathing, fabric movement and room sounds."` and passes `expectedDialogue: []` to H3 helper (`assertDialogueInPrompt` passes trivially when `expectedDialogue` empty, and `lintCompiledDialoguePrompt` checks the explicit no-speech sentence is present whenever `spokenLines` is empty so model doesn't invent whispering!). That rule also goes into Section 4.9.A — **both spoken and wordless H3 shots specify explicit dialogue/lip behavior inside `prompt`**.
-- **Blue Thread dialogue rule demonstration:** for Beat 2 (`"I know."`) and Beat 5 (`"I know."` — repeated own earlier line with shifted meaning, linked via `repeatsOwnLineId`), when a shot contains spoken lines on MiniMax H3, compiler puts those exact words inside prompt `Dialogue` section (`Mara says quietly...: "I know."`) and TTS uses character voice ID — and `generatedForTextHash` includes delivery settings so L-b5b's `"I know."` (warmer, more accepting pace/pitch) gets **fresh voice audio** rather than reusing L-b2's guarded `"I know."` audio file!
+- **MiniMax H3 Ref2VA handling of wordless Beat 3 (`spokenLines: []`):** `compileMiniMaxH3Ref2Va` writes official 6-section prompt with zero `<d>` tags, states explicitly inside `detailed_description` (`[Shot 1]`): `"No spoken dialogue occurs in this shot; all visible characters keep their lips completely closed and do not speak — only natural breathing, fabric movement and room sounds."`, uses `non_diegetic_music: N/A` (no premature score!), and passes `expectedDialogue: []` to H3 helper — `assertDialogueInPrompt` asserts zero `<d>` tags in main timeline plus the explicit no-speech sentence so H3 never invents whispering during the quiet trust beat!
+- **Blue Thread dialogue rule demonstration:** for Beat 2 (`"I know."`) and Beat 5 (`"I know."` — repeated own earlier line with shifted meaning, linked via `repeatsOwnLineId`), when a shot contains spoken lines on MiniMax H3, compiler puts those exact words inside `detailed_description` `<d>` tags (`<Subject 2> (S1) says quietly..., <d>[English] I know.</d>`) and TTS uses character voice ID — and `generatedForTextHash` includes delivery settings so L-b5b's `"I know."` (warmer, more accepting pace/pitch) gets **fresh voice audio** rather than reusing L-b2's guarded `"I know."` audio file!
 - **Physical risk fallback from research (Section 11):** needle-through-fabric + handoff is a known high-risk contact action — that's why it goes into **pilot #2 (hand–prop contact pilot)** in Stage 5! If hand contact fails repeatedly after 1-variable fixes, smallest editorial repair is **split into three planned shots with preserved geography**: (a) two-shot of Noor offering strap and holding finger on it, (b) separately prepared stable close insert of strap with clean start frame (Krea 3 Edit / Qwen Edit generated still first — still compiler ensures exact strap tear and clean fingers!), and (c) Mara's reaction as she accepts/sews (`shot.spokenLines` adjusted with O.S. sound continuity across inserts) — without changing story, residue or blocking axis! If Mara reads as controlling in cold recall despite script intent, Showrunner checks **blocking & `intensityCeiling`** (hand reach speed, distance, listener pause length) rather than rewriting dialogue — research's exact diagnostic example!
+
+---
+
+## 14. MiniMax H3 & Ref2VA official prompting specification
+
+Source merged: `research/MiniMax_H3_Cinematic_Prompting_Guide.md` ("Cinematic Prompting for MiniMax H3 and Ref2VA", research current to 19 December 2026, 636 lines), which cites MiniMax's official prompt-writing references (`base-en.txt` and `ref-en.txt` in `MiniMax-AI/MiniMax-H3` GitHub repo), MiniMax API docs (video-generation-v2 create and Context IR), fal's H3 prompting guide, and community tests (H3 Issue #100 on multi-turn voices, Arcloop clip chaining tests, storyboard grid case study). **Where this guide's official syntax differs from our earlier ad-hoc H3 layout, official syntax wins** — Section 4.9.A, Section 7.1 and the worked H3 examples have been corrected accordingly.
+
+### 14.0 Host & interface reality check — what our app can actually attach today
+
+The official prompt format is host- and input-capability-dependent. Never write `<Audio 1>` or `<Video 1>` in a prompt when no corresponding audio or video file is actually attached to the API request. Our app has **three H3 execution surfaces** (verified in code):
+
+| Surface | Code today | Inputs actually sent today | What compiler must do on this surface |
+|---|---|---|---|
+| **FAL `minimax-h3-reference-fal`** (Ref2VA in Filming) | `generateVideoWithFalMinimaxH3Reference` (`src/services/falAiService.ts:2209`), endpoint `minimax/h3/reference-to-video` | `prompt`, `duration` (seconds, int), `resolution` (`'768P'` default; 480P/768P native, 2K/4K upscale per code comment), `aspect_ratio` (default `'adaptive'`), `prompt_expansion_mode` (`'disabled'`/`'fast'`/`'balanced'`/`'quality'`), **`reference_image_urls` only (≤9 images)** — **no audio URLs or video URLs sent** | **Image-only Ref2VA mode (`refInputMode: 'images-only'`)**: emit official 6 section keys (`subject_definitions` … `non_diegetic_music`); bind `<Picture N>` ↔ `reference_image_urls[N-1]` (≤9 images); define `<Subject N>` from those pictures only. **Never emit `<Audio N>` / `<Video N>` or `fully_copy` / `partially_copy` / `audio reuse` / `audio reference`** — no audio/video files attached! Voice timbre comes from inline `voicePromptLock` prose at vocal events; score is described newly in `non_diegetic_music` (or `N/A` — master score in Edit for exact track reuse). |
+| **FAL `minimax-h3-fal`** (H3 base T2V / I2V in Video Generation & Filming) | `src/services/falVideoCatalog.ts` paths `minimax/h3/text-to-video` and `minimax/h3/image-to-video` (selected by `minimax-h3-fal` with/without start frame) | Text-to-video: text prompt; image-to-video: start frame image (+ end frame per catalog `supportsEndFrame: true` — verify FL2VA support on FAL catalog path before sending end frame!) | Base modes (`T2VA` / `I2VA`, or `FL2VA` only if FAL path exposes end-image input): official **3 field keys** (`integrated_multimodal_description`, `overall_soundscape`, `non_diegetic_music`) + official alignment sentence for I2VA/FL2VA; `prompt_expansion_mode` set `'disabled'` for verbatim pre-compiled prompts if supported by base FAL endpoint (verify input field support — omit unsupported fields). Route `minimax-h3-fal` away from generic `adaptPromptForModel` Seedance/Kling rules into H3 base compiler! |
+| **Official MiniMax API / Context IR or local ComfyUI H3 graph** (new host surface — requires integration if user wants audio/video refs or `<Audio>` reuse) | Not yet integrated for full multimodal Ref2VA in `falAiService.ts` (official endpoint `video-generation-v2` and Context IR `video-generation-v2-h3-context-ir` documented in guide — verify keys/auth in Settings/BYOK before implementing) | Official Ref2VA: `<Picture N>` images, `<Video N>` videos, `<Audio N>` audio references; base modes with first/last frames; or Context IR expansion / `prompt_expansion_mode` host expansion | Full multimodal Ref2VA (`refInputMode: 'full-ref2va'`): `<Subject N>`, `<Picture N>`, `<Video N>`, `<Audio N>` labels + full audio `reference` / `partially_copy` / `fully_copy` rules and voice timbre `<Audio>` bindings to `(SN)` — **only** for files actually attached in the request manifest. When host runs **Context IR / prompt expansion** (`prompt_expansion_mode != 'disabled'`), treat our output as structured director brief OR let Context IR serialize it — never assume a verbatim `<d>` string survives host expansion unchanged (warn user when expansion enabled on dialogue!). |
+
+Additional host facts from guide (verify in chosen host UI/API before relying):
+- Standard MiniMax-H3 API durations **4–15 seconds**, resolutions `480P`, `768P`, `2K` (host-specific: our FAL Ref2VA code uses `768P` base with 2K/4K upscale and duration rounding `Math.max(1, Math.round(duration))` — set realistic integer duration 4–15s rather than arbitrary fractions!). Open-source release specifies **24 fps** and **32 kHz stereo audio** (store as model/host metadata for delivery checks — do not write `24fps` or sample rates into creative prompt prose).
+- **Official H3 prompt-writing is a Markdown-skill convention from MiniMax's official repo (`skills/h3-prompt-writing`)**: official field keys (`subject_definitions:`, `detailed_description:`, `<d>`, `<Subject 1>`, etc.) are part of MiniMax's documented format — emit them cleanly and exactly. (Note host field delivery: in FAL the entire structured text is placed inside single `prompt` field string — field keys are lines inside that prompt string, not separate JSON parameters! Only `prompt`, `duration`, `resolution`, `aspect_ratio`, `reference_image_urls`, `prompt_expansion_mode` are JSON body fields.)
+
+### 14.1 Choose H3 mode BEFORE writing — mode table and role mutual exclusivity
+
+| Mode | Input role | Main writing emphasis | Avoid |
+|---|---|---|---|
+| **T2VA** (text-to-audiovideo) | Text only — invent complete audiovisual scene | Style, subject, setting, action, shots, sound, score in playback order (`[Shot 1]` no opening timestamp) | Assuming an unseen character identity stays reproducible in a later independent generation |
+| **I2VA** (first-frame / image-to-video) | One exact opening frame | Official alignment sentence → preserve frame anchors briefly → action onset → continuous development → result/reaction | Redescribing the still at length with too little motion/dialogue direction |
+| **FL2VA** (first-and-last frame) | Exact opening and exact ending frames | Official alignment sentence → observable intermediate path between two known compositions, usually one uninterrupted shot → land on exact final state | Unrelated cuts or too many competing state changes between frames |
+| **L2VA** (last-frame / end-frame only) | One exact ending frame | Plausible earlier state → explicit transition path → gradual final-frame convergence | Treating the last-frame image as the opening frame |
+| **Ref2VA** (full reference-to-audio-video) | Images, videos, and/or audio as references | `subject_definitions` + task-typed `summary` + `retention_analysis` + timed `detailed_description` + `overall_soundscape` + `non_diegetic_music`; assign a role and retention marker to every asset | Uploading reference pack without explaining each file's job; attaching nothing for a label mentioned in prompt |
+
+**Mutual exclusivity rule (official API):**
+- On official MiniMax API, **exact first/last-frame API roles and reference-media roles are mutually exclusive within a single request**. A workflow needing *both* literal opening-pixel pinning *and* extra identity/voice/location references cannot pass both API roles in one call!
+- `resolveH3Mode(shotContract, inputs)` runs **before** prompt compilation:
+  - If user/human selects explicit `h3Mode` override, validate inputs exist for it (e.g. `FL2VA` requires start and end image files).
+  - Otherwise infer:
+    - Exact opening AND ending frame requested AND no extra loose refs (or user prioritizes frame lock) → `FL2VA`.
+    - Exact first frame only requested AND no extra loose refs (or user prioritizes frame lock) → `I2VA`.
+    - Exact last frame only → `L2VA`.
+    - Multimodal identity/wardrobe/place/storyboard/voice/score refs used → `Ref2VA` (when frame refs are used inside Ref2VA they are **reference anchors**, not pixel-guaranteed exact first frames — compiler marks them `<Picture N>` composition/storyboard/keyframe reference with `partially_preserved` where motion continues beyond them).
+    - No refs → `T2VA`.
+- **Conflict handling (`h3RoleConflict`):** when Shot Contract requests BOTH an exact pixel-locked first/last keyframe AND additional loose identity/voice/location refs in one H3 call:
+  - Emit linter warning `H3_FRAME_ROLE_CONFLICT` with 3 explicit routes (never silently mix roles):
+    1. Switch to `I2VA` / `FL2VA` exact frame mode (drop extra loose refs — frame already carries identity/look, text carries motion & `<d>` dialogue).
+    2. Keep `Ref2VA` treating frame as `<Picture N>` composition reference (`partially_preserved`, approximate — not guaranteed literal first pixels).
+    3. Two-pass production route: generate approved exact keyframe still first (Krea 3 Edit / Qwen Edit from character/location refs) → feed that single approved keyframe into `I2VA` (`<Picture 1>` exact first frame carrying identity, light and costume already baked into pixels!). **Route 3 is often best** because Krea/Qwen Edit create the exact frame with all references, then H3 `I2VA` animates that exact frame with `<d>` dialogue and no conflicting loose refs!
+
+### 14.2 Official prompt skeletons (exact field keys and shot timestamp syntax)
+
+#### A. Ref2VA — 6 ordered sections (exact order mandatory)
+```text
+subject_definitions:
+<Subject 1> is [reusable person/prop/environment/style/action] in <Picture 1>, with [stable identifying features].
+<Subject 2> is [second reusable entity] in <Picture 2>, with [stable features].
+<Picture 3> is a storyboard reference for [Shot 1] and [Shot 2], defining [viewpoint, placement, order].
+[ONLY IF AUDIO ATTACHED] <Audio 1> is the voice-timbre reference for <Subject 1> (S1), containing [clean voice quality note].
+[ONLY IF SCORE AUDIO ATTACHED] <Audio 2> is [score/ambience reference], supplying [exact copy/reference role].
+
+summary:
+[reference generation (+ audio reference / + audio reuse / + video continuation — ONLY task types matching attached roles)] The target video shows [one-sentence dramatic event with changed end state]. <Picture 3> guides [shot order/composition]; [Audio/Video roles only if attached].
+
+retention_analysis:
+<Subject 1> (appears in [Shot 1], [Shot 2]): fully_preserved - [face identity, age, hair, body proportions; wardrobe details or explicit outfit override note].
+<Subject 2> (appears in [Shot 1], [Shot 2]): fully_preserved - [location fixed geometry, windows/doors, furniture, light directions].
+<Picture 3> (storyboard for [Shot 1] through [Shot 2]): partially_preserved - [shot order, shot sizes, camera side, placement retained; drawing style replaced by photoreal live action].
+[ONLY IF AUDIO ATTACHED] <Audio 1>: reference - only [voice timbre and delivery quality] guide newly spoken lines; no source words are copied.
+[NO speaker IDs like (S1) inside retention_analysis!]
+
+detailed_description:
+The target video uses [medium, treatment, palette, practical lighting formula].
+[Shot 1] [Composition, <Subject>/<Picture> labels active, environment & starting state, trigger, timed response and action in playback order, one camera idea, current sound, and verbatim dialogue in <d>[Language] ...</d> with stable (SN) speaker IDs on vocal events only].
+[Shot 2] At 00:SS.mmm, the camera cuts to [new information or listener reaction — MM:SS.mmm strictly increasing and < target duration]. [Outgoing/incoming action phase continuity; state and audio continue without unintended restart; exact <d> dialogue if scheduled here; final state landing].
+
+overall_soundscape:
+[1–4 sentences: continuous ambience from sceneSoundPlan.roomTonePrompt, physical action sounds, Foley contact, breathing/cloth/footsteps/non-verbal human sounds — NO <d> tags or verbatim spoken lines here!]
+
+non_diegetic_music:
+[1–3 sentences: instrumentation, tempo or verified BPM, rhythmic behavior, cue entry/exit times or Shot markers, dynamic development and ending — or N/A. Never contain <d> tags; diegetic music characters hear belongs in detailed_description!]
+```
+- **Bracketed task types** in `summary` are drawn strictly from `{reference generation, video editing, video continuation, keyframe completion, audio reuse, audio reference}` — code selects subset deterministically from attached manifest roles (`reference generation` default when Ref2VA refs attached; `video continuation` only when `<Video 1>` continuation tail attached; `audio reference` only when voice/style `<Audio>` attached with `reference` role; `audio reuse` only when `fully_copy` or `partially_copy` attached).
+- **Labels independence rule:** `<Subject N>`, `<Picture N>`, `<Video N>` and `<Audio N>` keep fixed meaning everywhere; visual and audio indices are numbered **independently** (`<Picture 1>` and `<Audio 1>` do not pair automatically!). `<Subject N>` identifies an entity (person/room/prop/style/action) abstracted from one or more `<Picture N>`/`<Video N>` assets — `subject_definitions` states explicitly which `<Picture N>` each `<Subject N>` comes from. Never define `<Subject 3>` in `subject_definitions` if no `<Picture>`/`<Video>` or subject content supplies it — every referenced label must be defined **once** and covered by exactly one `retention_analysis` entry (mechanical audit check!).
+
+#### B. Base modes (T2VA / I2VA / FL2VA / L2VA) — optional alignment line + 3 official fields
+```text
+[Optional official keyframe-alignment sentence — exact strings below, omitted for T2VA]
+
+integrated_multimodal_description: [Shot 1] [Visual medium and treatment], [shot size, angle, subject placement, environment, lighting formula]. [Baseline state]. [Trigger and restrained visible response]. [Main action and <d>[Language] ...</d> dialogue in playback order; camera behavior written naturally inside shot]. [Shot 2] At 00:SS.mmm, the camera cuts to [new information/reaction]. [State and audio continuity; final action, expression, composition and sound landing].
+
+overall_soundscape: [1–4 sentences: continuous ambience, action-specific physical/Foley sounds, breathing, cloth, footsteps, weather — non-verbal sounds only, no spoken lines].
+
+non_diegetic_music: [1–3 sentences: instrumentation, tempo, rhythm, entries/exits, dynamic development and ending], or N/A
+```
+Exact official keyframe alignment prefix sentences (verbatim from official guide):
+- **I2VA / last-frame I2VA continuation opening frame:**
+  `For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.`
+- **FL2VA first+last alignment (preserve exact pattern with computed end seconds to 2 decimals, e.g. `6.00`):**
+  `How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark of the target video; Picture 2 (from Shot 1) aligns with the {endSecFixed2}-second mark of the target video.`
+- **I2VA body opening guidance:** `[Shot 1] Preserve the [medium/treatment, facial identity, hair, wardrobe, location anchors, composition] established by <Picture 1>. She begins with [starting pose/prop state]…` — name only anchors that must survive and spend rest on change.
+- **FL2VA body rule:** `one uninterrupted static [close] shot` (or minimal camera motion) — continuous transition from `Picture 1` state to exact `Picture 2` angle, positions, lighting and resting state without cuts or repeated opening action.
+- **L2VA body rule:** invent plausible earlier state (only what ends logically at final frame — don't contradict final pose/prop) → explicit transition path → converge gradually onto `<Picture 1>` final composition in last second(s).
+
+#### Shot numbering & timestamp format rules (linter-enforced)
+- Shots numbered sequentially `[Shot 1]`, `[Shot 2]`… inside `integrated_multimodal_description` or `detailed_description` **only** (not inside `overall_soundscape`/`non_diegetic_music`).
+- `[Shot 1]` has **no opening cut timestamp**; internal trigger moments *inside* a shot may carry timestamps (`At 00:02.700, the phone vibrates once…`) — distinguish internal action timestamps from shot-header cut times!
+- Each subsequent shot header uses `[Shot N] At MM:SS.mmm, the camera cuts to …` (or `…` equivalent cut phrasing with exact `At MM:SS.mmm,` prefix right after `[Shot N]`). Times strictly increasing (`MM:SS.mmm` matching `/^\d{2}:\d{2}\.\d{3}$/`) and strictly `< targetDurationSec` (final shot ends at clip end — don't add a cut timestamp at or past duration!).
+- Multi-shot single-generation clips vs separate single-shot clips: our default Storyboard model generates **one shot per clip** (`[Shot 1]` only, `[Shot 2]` omitted for single-shot clips — cleaner continuity and simpler lip-sync!). Multi-shot single-clip H3 mode is offered for beat-locked montages/trailers/music-film phrase cuts (`[Shot 2]` timed cuts with shared continuity anchors + `cutMotivation`) and audited via storyboard timeline tests (written per-panel timeline required — never just `"follow the storyboard"`).
+
+### 14.3 Official dialogue, speaker IDs, `<d>` tags and pre-flight assertion (MiniMax H3)
+
+These rules replace our earlier straight-quote `"..."` convention **for all H3 models** (non-H3 models keep their own profiles — Kling/Veo/Seedance rules in Sections 4.9/7 unchanged):
+
+- **Speaker IDs `(S1)`, `(S2)`:** assigned **deterministically by code** per generation request in order of first vocal appearance in this clip's `spokenLines` (stable map `characterRefId` or `speakerLabel` → `(S1)`, `(S2)`). Only **speaking/singing/voiceover characters** get `(SN)` IDs — non-speaking listeners get none (guide rule: non-speaking characters do not need speaker IDs). Same speaker keeps exact same `(SN)` across every shot within a multi-shot prompt.
+- **Dialogue tag format:** `<d>[Language] Exact line.</d>`:
+  - Inside `<d>` goes **ONLY** the language label (`[English]`, `[Hindi]`, `[Tamil]`, `[Chinese]` — canonical MiniMax language label names mapped from ISO code via fixed dictionary, never lowercase `'en'` if official expects `[English]` — use title-case English language names from fixed map) followed by single space and `surfaceText` **word-for-word with original punctuation** (guide: *"preserve user's wording and punctuation"*).
+  - Speaker's **identifying phrase** (`<Subject 1>`, optionally visual position tag when `<Subject>` doesn't bind position, and `(S1)`) and **delivery direction** (`says quietly at a measured pace after a short pause`) go **outside `<d>` before it** (`<Subject 1> (S1), using a low warm measured voice, says quietly at a measured pace after a short pause, <d>[English] You did it again.</d>`).
+  - Immediately after final word specify **mouth closes and changed resting state** (guide pattern: `Her mouth closes immediately after the final word. Her jaw releases and her shoulders lower with a quiet exhale, producing limited relief while concern remains in her gaze.` — or character-specific settling behavior from `expressionCurve.releaseInto` + `residueLocks`).
+- **Voiceover — exact official phrase required:**
+  `The woman (S1) [or <Subject 1> (S1)] says in an off-screen voiceover: <d>[English] We never returned.</d> while her lips remain completely closed.`
+  Linter checks `says in an off-screen voiceover` exact substring AND closed-lips statement (`lips remain completely closed` / `lips remain closed`) present in same vocal event sentence whenever a line is `voiceover-V.O.` / `narration` / `inner-thought`! (Inner thought also uses `says in an off-screen voiceover` phrasing with `as an inner thought`? Official phrase is specifically for voiceover — for inner thought keep official `says in an off-screen voiceover` construction or explicit `inner voice heard as off-screen voiceover` + `while her lips remain completely closed` — safest for model behavior is exact official phrase plus `(S1)` closed-lip clause so model never lip-syncs thought to lips!)
+- **Off-screen present speaker (O.S.):**
+  `<Subject 2> (S2), off-screen, asks quietly, <d>[English] Are you there?</d> — <Subject 1> listens with lips closed.` (or `while <Subject 1> keeps their lips completely closed`). Listener does NOT mime speaker's words (listener template explicitly says `the listener does not mime the speaker's words`).
+- **Dialogue crossing a cut:**
+  Explicit `continues seamlessly across the cut` or `remains audible across the transition` — only schedule spoken line spans across internal cuts when shot deliberately designed that way, and write continuation phrase in `detailed_description` / `integrated_multimodal_description` audio flow (not in `overall_soundscape`). Never repeat full line text twice in `<d>` tags for one continuous spoken line unless character speaks it twice — for cross-cut single line, include full `<d>` once at onset shot and in next shot write prose `Mara's line <d>`? No — never use nested `<d>` improperly: write `<d>[English] full line.</d>` once at start and in next shot write prose **`Her sentence continues seamlessly across the cut into the reaction shot without restarting or repeating earlier words.`** (Linter checks spoken word count vs expected lines so partial cross-cut chunks aren't double-counted!).
+- **Listener & non-speaker mouth locks (around every speech event):**
+  `Immediately after the final word, [speaker]'s mouth closes` + for visible listener: `[listener] listens with lips completely closed and does not mime the speaker's words` — separate listening from answering into **consecutive actions** rather than overlapping open mouths (`Avoid asking a visible listener to react with open-mouth speech during another person's line`).
+  - **H3 overlap policy override vs Section 4 general overlap:** because H3 guidance explicitly favors consecutive events over overlapping speaker mouths (and Issue #100 reports voice loss/swap on complex multi-turn conditions), **H3 compiler converts tail-overlaps into tight consecutive handoffs by default** for native H3 renders: `Line 2` starts **immediately after** Line 1's final word (gap `0.15–0.3s`, phrase `"Immediately after [speaker A]'s final word, [speaker B] answers..."` or exact `MM:SS.mmm` second timestamps computed so Line 2 `startSec` ≥ Line 1 `endSec` — `mouth overlap` suppressed!). `overlapGroupId` is still kept for external TTS timeline mixing if `dialogueAudioMode` post-dub used, but native H3 prompt schedules **non-overlapping consecutive speech** unless user explicitly forces `allowSimultaneousSpeech: true` (lint warns).
+- **Multi-turn speaker reliability budget (H3 Issue #100 — critical):**
+  - Official repo Issue #100 community report: correct **2-line A→B** exchanges in its setup, but **frequent voice loss or voice swapping on A→B→A→B** alternation (documented issue report under specific conditions, not universal benchmark — test on user's host!).
+  - Therefore H3 `lintDialogueTiming` / mode compiler enforces H3-specific turn budgets (stricter than generic video budget):
+    - **Recommended sweet spot per H3 clip:** **1 spoken line total** (single speaker monologue beat) or **2 lines total from 2 distinct speakers in one A→B exchange** (max 1 line per speaker per clip where possible — Troubleshooting table rule `"Simplify to one line per speaker per clip where possible"`!).
+    - **Maximum warning threshold:** >2 speakers OR >2 turns total OR returning turn to same speaker (A→B→A) → `H3_MULTI_TURN_RISK` high warning; **A→B→A→B (≥4 alternating turns)** → `H3_ALTERNATION_RISK` hard-split recommendation (compiler refuses in `strict` pilot/gate mode or auto-splits scene coverage into separate single-speaker / A→B clips on cut boundaries!).
+    - Splitting a multi-turn conversation into separate H3 clips per speaker turn (or per A→B pair) also pairs naturally with **listener-reaction coverage** (Skill 5 shot planning): cut to CU listener B while A's line finishes (`continues seamlessly across the cut` handled in Edit audio track — clean lip-sync on speaker shots and listening shots!).
+
+#### Pre-flight assertion `assertDialogueInPrompt` — updated to `<d>` tags (replaces double-quote check)
+Runs inside `generateVideoWithFalMinimaxH3Reference` via `opts.expectedDialogue: string[]` (and `opts.h3PromptFormat: 'ref2va' | 'base'`) **before** `runFalQueue` — and inside H3 compiler for official API:
+1. Locate main timeline section only: `detailed_description` block (from `detailed_description:` to `overall_soundscape:`) for Ref2VA, or `integrated_multimodal_description` block for base modes.
+2. Extract every `<d>` tag match with regex `/<d>\[([^\]]+)\] ([\s\S]*?)<\/d>/g` — parse `{ langLabel, spokenText }` from each match in document order.
+3. Compare `spokenText` array against `opts.expectedDialogue` array element-by-element:
+   - Same count when `opts.expectedDialogue` non-empty (except deliberate cross-cut line counted once — compiler computes `expectedDialogue` per clip from non-silent `<d>`-tagged lines, so 1:1 length equality must hold exactly!).
+   - Every element's `spokenText` **equals `expectedDialogue[i]` verbatim** (exact words & punctuation; compare with Unicode NFC normalization and single internal whitespace collapse ONLY for line-wrapping if needed — never fuzzy match or substring match!).
+   - Every `<d>` match is preceded (within preceding ~160 chars of same paragraph, outside other `<d>` tags) by a speaker ID `\(S\d+\)` — OR for narrator without fixed ID follows official phrase with `(S1)` — and `retention_analysis` / `overall_soundscape` / `non_diegetic_music` contain **zero** `<d>` tags and **zero** `(S\d+)` IDs in `retention_analysis`.
+4. When `expectedDialogue` is empty (wordless H3 shot): assert `spokenLines`-style `<d>` count in main timeline is **0**, and main timeline contains explicit no-speech statement (`No spoken dialogue` / `no spoken line` + `lips remain completely closed` or `lips stay closed`) so model doesn't improvise speech!
+5. Mechanical H3 section/key audit in same guard:
+   - Ref2VA section keys appear in exact order: `subject_definitions:` < `summary:` < `retention_analysis:` < `detailed_description:` < `overall_soundscape:` < `non_diegetic_music:` (each exactly once).
+   - Base section keys: `integrated_multimodal_description:` < `overall_soundscape:` < `non_diegetic_music:`.
+   - Every `<(Subject|Picture|Video|Audio) \d+>` label referenced anywhere in prompt has a definition line in `subject_definitions:` (or base `<Picture 1>` alignment definition), and every `<Subject N>` / `<Picture N>` / `<Video N>` / `<Audio N>` asset label has a `retention_analysis` line (in Ref2VA — where `<Picture N>` is described *inside* `<Subject N>` definition? Official master skeleton gives `retention_analysis` lines for `<Subject N>` and `<Picture N>` — guide says *"include a valid retention_analysis entry for every referenced item"*, Meta-Prompt rule 4 says *"every label is defined once... covered by a retention rule"* — so **every `<Subject N>`, `<Picture N>`, `<Video N>`, `<Audio N>` label gets its own `retention_analysis` entry** unless a label is an inner nested alias only used inside `<Subject>`? Safest strict rule matching Meta-Prompt: every defined label receives a `retention_analysis` entry! For `<Picture N>` used both inside `<Subject N>` definition and alone, give both `<Subject N>` and `<Picture N>` retention lines — valid and explicit!).
+   - No labels `<Audio N>` or `<Video N>` appear in prompt if request attaches no audio/video files (`attachedAudioCount`, `attachedVideoCount` passed into assertion and compared against max `<Audio N>`/`<Video N>` index!).
+   - Retention markers use **only official vocabulary**: visible `{fully_preserved, partially_preserved, attribute_transfer, weak_reference}`, audio `{fully_copy, partially_copy, reference, weak_reference}` — parsed after `<label...>: ` prefix before ` - ` or ` -` (normalize to `" - "`). Speaker IDs `(S\d+)` absent from `retention_analysis`.
+   - If `fully_copy` used on an `<Audio N>` → lint forbids `<d>` spoken lines or added SFX/voiceover requests in same prompt (`fully_copy` = complete source audio is complete 1:1 final track; use `partially_copy` for score under new dialogue!).
+   - Zero `{` or `}` unreplaced template braces (allow none in natural prose).
+   - On failure → throw `MiniMaxH3PromptValidationError` listing failed rule IDs before spending any FAL credits!
+
+
+### 14.4 Natural acting on H3 — baseline → trigger → 2–3 cues → speech → changed resting state
+
+Official/practical H3 acting formula (used by both base and Ref2VA `detailed_description` shots):
+`baseline → trigger → restrained visible response (2–3 compatible cues) → action or dialogue → changed resting state`
+
+Rules from guide (complement Section 3's micro-detail library — compiler **selects** rather than dumps):
+1. **Never stack maximum emotions:** `"terrified, devastated, furious, shocked, crying, screaming"` causes overacting — choose **one dominant transition** plus explicit boundary (`no theatrical collapse`, `no snarl`, `no wide-eyed gasp`). Linter `lintH3ActingPrompt` flags ≥3 stacked emotion adjectives or emotion adverbs (`sadly`, `angrily` — reuse `EMOTION_ADVERBS` check).
+2. **Pick 2–3 compatible cues, not 20 micro-features:** our Section 3 `actingBible` and `expressionCurve` store rich micro-detail upstream, but **H3 compiler's `selectH3Cues()` picks at most 2–3 compatible facial cues + 1 breath/posture/hand cue per transition** in priority order:
+   - Cue 1: character's trigger-linked primary `leakSignature` channel or `expressionCurve.firstChannel` (e.g. throat swallow OR waterline tear gloss — pick highest causal relevance, not both plus 5 others if crowded).
+   - Cue 2: compatible mouth/jaw cue from `expressionCurve.peakSnapshot` (e.g. lips press together for less than a second — drop redundant chin-dimple + neck-tendon + masseter triple description when 2 cues suffice!).
+   - Cue 3 (optional): one concrete hand/posture/task action from `interruptedAction` or `sceneBusiness` (`fingers stop above the screen`, `hand withdraws a few centimeters`).
+   - Plus breath cue woven naturally (`takes one shallow breath` / `controlled exhale`).
+   - Result: ~40–70 words per acting beat instead of 180 words per beat — fits `detailed_description` **~350–500 English words** budget and keeps model from dropping beats!
+3. **Abstract moods need an object and an action:** never prompt `"she feels nostalgic"` — give nostalgic object + action from Scene Card (`recurringPropId` — an old ticket, a familiar song, paused thumb over a photograph) and allow **incomplete response** (`an almost-smile that fades`). Mapped from Beat `recurringPropId` / `displacementObject`.
+4. **Negative constraints are short, specific nearby boundaries — not generic artifact spam:** guide rule *"Use negative constraints only for specific nearby failures"* — for each beat include **1–3 targeted boundary clauses** (`no tears fall and no grimace`, `no snarl or raised voice`, `no camera movement`) chosen from the beat's failure mode, NOT a long list of `"no watermark, no text, no extra limbs, no deformed hands, no blurry..."` stacked into every prompt (note: `no subtitles` / `no additional speech` remain concise global guards and belong cleanly in `Sound`/`overall_soundscape` or guard sentence — don't bloat prompt with artifact shopping lists).
+5. **Context gives face meaning:** facial configurations alone are creative acting cues, not scientific proof of emotion — combine cues with trigger, posture, hands, breath, vocal delivery and listener reaction (aligns with Section 13.3 non-universal-face rule).
+6. **Performance-reference `<Video N>` vs `<Picture N>` separation (full Ref2VA hosts only):** a trimmed performance video can carry timing, gesture and movement rhythm while an identity image (`<Subject 1>` from `<Picture 1>`) supplies face identity — use `retention_analysis` markers (`<Video 1>` `partially_preserved` or `attribute_transfer` of motion/timing to `<Subject 1>` while `<Subject 1>` `fully_preserved` identity, stating `"identity from <Video 1> does not transfer"`). `<Subject N>` in official Ref2VA can represent not just a person but an **action, expression or pose** (`subject_definitions`: `<Subject 3> is the hesitant hand-withdrawal gesture from <Video 1>...` — compiler supports Action/Expression `<Subject>` entries from acting reference videos when host supports video refs!).
+
+#### Restrained dramatic state presets for H3 (guide's 8-state table — used as cue/boundary starting points adapted to character `expressionDialect`)
+| Dramatic state (planning label — stripped from prompt) | Baseline and trigger | Restrained visible direction (2–3 cues) | Boundary line for H3 prompt |
+|---|---|---|---|
+| Suppressed grief | Composed face; hears familiar name | Eyes become glossy, one swallow, lips press briefly, controlled exhale, gaze stays on object | `no immediate sobbing, no tears streaming, no theatrical collapse` |
+| Controlled anger | Polite stillness; interrupted mid-action | Jaw tightens, eyelids narrow slightly, shoulders squared, response after pause in low measured voice | `no shouting, no snarling, no broad gestures` |
+| Private fear | Routine task; hears unexpected sound | Hand stops, gaze shifts once toward sound, shallow breath, weight leans back slightly | `no scream, no wide-eyed stare, no sudden head snap` |
+| Relief with residual concern | Braced posture; receives good but incomplete news | Shoulders lower, long exhale, eyes soften, almost-smile forms then settles | `no celebration, no broad grin` |
+| Affection | Guarded attention; other person reveals vulnerability | Gaze holds longer, slight torso lean-in, fingers relax, one mouth corner lifts | `no constant smiling, no posed romantic pout` |
+| Guilt | Defensive explanation; hears consequence | Speech loses momentum, gaze drops, thumb stops rubbing prop, delayed quiet reply | `no instant crying, no melodramatic remorse` |
+| Surprise (restrained) | Focused attention; new information arrives | Brief stillness, small inhale, brows lift slightly then eyes narrow while processing | `no freeze-face for entire shot, no comic double-take` |
+| Skepticism | Neutral listening; detects inconsistency | One small head tilt, delayed blink, eyes move briefly to speaker's hand before returning to face | `no repeated eyebrow pumping, no smirk loop` |
+
+#### Insert-ready H3 acting text templates (placed inside shot paragraph in `detailed_description` or `integrated_multimodal_description` — NOT new top-level sections!)
+- **Acting + dialogue template (placed inside `[Shot N]` paragraph — official `<d>` comma form):**
+  `{characterPhrase} begins {baseline}, looking toward {eyelineTarget} with {handPropState}. When {triggerEvent} occurs, there is a brief stillness before {twoCompatibleFacialCues} and {oneBreathOrHandCue}. {characterPhrase} then {smallPurposefulAction}. {subjectOrNameRef} ({sId}){voiceTimbreClause}, {speechVerb} {deliveryClause}, <d>[{LangLabel}] {surfaceText}</d> Immediately after the final word, {speakerPronoun} closes {possessivePronoun} mouth and settles into {changedRestingState}; {oneSmallSettlingBehavior} while {remainingTension} stays visible.`
+  - Grammar & punctuation: `speechVerb` is chosen from `says` (default) / `asks` (for questions) / `whispers` / `murmurs` (low volume) — `deliveryClause` follows verb (`quietly and evenly after a short pause` — no doubled `"says with ... says"`). Use official comma before `<d>` for spoken lines (or colon only on the exact V.O. phrase `says in an off-screen voiceover: <d>`). `voiceTimbreClause` is optional prose like `, using a low, warm, slightly husky voice` (or omitted when `<Audio 1>` voice reference already states timbre — full-audio hosts write `, using the voice timbre referenced from <Audio 1>,` per official example line 408!). `{surfaceText}` is already trimmed of outer stray spaces at DialogueLine creation so `<d>[{LangLabel}] {surfaceText}</d>` round-trips byte-for-byte.
+- **Listener-reaction template (inside shot prose):**
+  `During the off-screen line from {speakerLabel}, {listenerSubject} keeps their lips completely closed and listens with a steady gaze. On the key phrase "{shortTriggerPhraseOutsideQuotesOrPlainWords}", {small visible reaction}, followed by a half-beat pause before {small action or response}. The camera remains close enough to read the eyes and mouth; the listener does not mime the speaker's words.` (Avoid putting listener's own spoken words in quotes here — describe key phrase conceptually or reference line via speaker's `<d>` event so no stray `<d>` is created — write `On the key phrase about the missed call` rather than extra `<d>` tag!).
+
+---
+
+### 14.5 Cinematic image, official H3 camera vocabulary, lighting and continuity
+
+#### Shot size + angle chosen as a pair (state technical choice AND story information it reveals)
+Use guide's 10-row shot vocabulary table (`Extreme wide/wide` negative space/geography; `Full/medium-wide` feet & path visible for walks/blocking; `Medium/medium close` waist/chest-up for conversation/restrained gesture; `Close-up` recognition/reaction — avoid rapid orbit or large camera travel with subtle acting; `Extreme close-up/insert` clue/contact — unambiguous anatomy, one hand/detail not many objects; `Eye level/profile/three-quarter` specify eyeline & screen direction; `High/low` vulnerability/dominance tied to real blocking; `Overhead` geometry — keep face visibility/prop layout needs in mind; `OTS/two-shot/POV` axis & left/right eyelines never both looking same way; `Dutch/roll` only for deliberate subjective disorientation, never decoration). Note for H3 wide shots: don't expect tiny faces in extreme wide to carry micro-expression acting — put micro-turns in CU/MCU and geography/gait in wide (links to Skill 5 shot-size table).
+
+#### Official H3 camera vocabulary — motion type + amplitude + speed (replaces FOV° jargon on H3)
+- H3 official distinction:
+  - `zoom` = **focal length change while camera body stays fixed** (optical framing narrowing, perspective unchanged).
+  - `push in` / `pull out` = **physical camera travel toward/away** (perspective changes).
+  - `pan` / `tilt` = pivot from fixed camera position.
+  - `truck` = horizontal translation (`trucks left/right`); `pedestal` = vertical translation (`pedestals up/down`).
+  - Other motion types: `arc`, `tracking`, `POV`, `static` (holds static), `shake` (use `subtle handheld sway; no large shake` rather than `"strong shake"`!), `roll` (deliberate tilted horizon), plus `rack focus` as optical focus shift (`Focus shifts smoothly from the letter in the foreground to her eyes; camera position remains fixed`).
+- **Amplitude & speed rules:** amplitude `small` / `medium` / `large`, speed `slow` / `normal` / `fast` — **medium amplitude and normal speed can be omitted** (`pushes in` alone implies medium/normal; write `pushes in with small amplitude at slow speed` when meaningful deviation matters!). Compact valid example: `"the camera pushes in with small amplitude at slow speed toward the folded letter"`.
+- **Camera inside sentence, not keyword list:** camera behavior is written naturally inside the shot sentence (`The camera holds a static medium close-up.` / `The camera pushes in with small amplitude at slow speed...`) — never append a detached keyword string like `"dolly in, cinematic, 35mm"`.
+- **H3 prompt compiler mapping vs Higgsfield/Seedance FOV°:** do NOT insert `shotVideoPrompt`'s `47°` FOV degree strings or `LENS LOCK` lines into H3 prompts — translate Story Spine `shotContract.camera` & FOV preference into plain shot size (`close-up`, `medium close-up`, `eye-level two-shot`) + official motion type + amplitude + speed + `focus`/`depth of field` description (`shallow depth of field with both eyes and hand readable`). FOV° stays used in **Seedance/Higgsfield** profiles only (`shotVideoPrompt` rule) — H3 linter doesn't require `°` and ignores brand names in Higgsfield's favor (`lintH3Camera` checks at most one main camera move per shot paragraph and bans mm/brand strings via same brand regex).
+- One main camera idea per shot — rack focus + orbit + push in same short shot overloads (`Camera ignores intended path` fix: keep one move with type + amplitude/speed or use static shot).
+
+| H3 movement | Official compact phrasing | Dramatic function | Use carefully when |
+|---|---|---|---|
+| **Static** | `The camera holds a static eye-level medium close-up.` | Attention, discomfort, honesty, restraint | Frame contains zero meaningful action/listening change (add `ambientMotionInFrame` or actor beat!) |
+| **Push in** | `The camera pushes in with small amplitude at slow speed as she recognizes the name.` | Narrowing attention / pressure | Competing with micro-expression turn at climax — stop before ECU (`stopping before her face becomes an extreme close-up`) |
+| **Pull out** | `The camera pulls out slowly, revealing that the room is empty.` | Recontextualization / isolation | Reveal is not present in designed floor plan |
+| **Pan / tilt** | `The camera pans right with small amplitude, following her gaze to the door.` | Redirect attention / discover space | Subject also doing several unrelated movements |
+| **Truck / pedestal** | `The camera trucks left slowly, keeping both speakers in profile.` | Parallax, lateral relationship | Path crosses furniture or flips axis side |
+| **Arc** | `The camera makes a slow, small arc from her profile toward a frontal close-up.` | Changing access to face / power | Identity stability during travel at risk |
+| **Tracking** | `The camera tracks beside him at walking pace, maintaining the same medium-wide framing.` | Following intention / pursuit | Route, feet and hand props unspecified |
+| **Handheld / sway** | `Subtle handheld sway; no large shake.` | Immediacy / documentary presence | Large shake ruins facial detail / text |
+| **POV** | `POV from the seated character, looking up at the doorway.` | Subjective identification | Unplanned hands/body entering frame unchoreographed |
+| **Rack focus** | `Focus shifts smoothly from the letter in the foreground to her eyes; camera position remains fixed.` | Attention transfer without cut | Foreground/background plane positions not established in first sentence |
+| **Zoom** | `A slow zoom narrows the framing while the camera body remains fixed.` | Optical emphasis / period style | Physical push (perspective shift) is what scene needs |
+
+#### Lighting and texture formula (applies to H3 and still prompts)
+`[Time and motivated source], [key direction and hardness], [fill or negative fill], [backlight/practicals], [face exposure and shadow behavior], [two- or three-color palette], [atmospheric material such as rain/dust/mist], [optical texture such as fine grain or soft halation only if appropriate]`
+Example from guide (include in H3 style compiler & Story Spine style defaults):
+`Blue-hour rain outside supplies a cool soft backlight; a warm practical lamp camera left is the only key on her face; negative fill camera right preserves a restrained shadow side; muted amber, charcoal, and desaturated blue; natural skin texture, no beauty-filter smoothing.`
+- Bans prestige adjectives alone (`cinematic masterpiece`, `epic`, `ultra-realistic`) — `lintH3AestheticFiller` flags adjective-only clauses lacking observable light/texture/framing facts (reuse `MOOD_WORDS` spirit from `shotVideoPrompt` adapted to H3 phrase guidance).
+
+#### Inline continuity anchors and outgoing/incoming action phase (inside shot text — not a 7th field!)
+Insert at end of each shot block or final shot of `detailed_description` / `integrated_multimodal_description` as plain sentences:
+`Continuity anchors: {characterA} remains on screen {left/right}, facing {direction}, with {wardrobe/prop/hand state}. {characterB} looks in the complementary direction. The key light remains {direction/quality} and {landmark} stays {position}. {Outgoing shot} ends with {exact action phase}; {incoming shot} begins from that same phase and advances it without repetition. {Dialogue/music/ambience} continues across the cut without restarting.`
+- Why outgoing/incoming phase matters: without it models replay the reach/door-handle turn from start at each cut (`"Cut replays the action"` troubleshooting row). Explicit pattern: `"Shot 1 ends with her right hand already touching the handle; Shot 2 begins on the same contact and continues the turn without replaying the reach."` — map from `costumeState`/`handOccupancy` + `expressionCurve.residueLocks` at cut boundaries!
+
+---
+
+### 14.6 Beats, shots, scenes, timing budgets and word budgets
+
+Separate **beat** (meaningful change in information, intention, emotion, power or action — our Story Spine `Beat`), **shot** (continuous camera view — `shotContract` / `[Shot N]`), and **scene** (broader dramatic situation — `SceneCard`). Never equate "one image per sentence":
+- One beat can span two shots (wide offer + CU reaction); one unbroken shot can contain trigger → response → settlement (`intensityCeiling` + changed resting state).
+- Storyboard = visual sequence of compositions; Shot list / Shot Contracts = technical production info (angle, motion, lens/focus, lighting, duration, sound, locks) — use BOTH (`ShotContract` carries technical fields; storyboard panel `<Picture>` supplies visual composition). Before prompting H3 write `scenePurposeSentence` from template:
+  `In {place/time}, {character} wants {immediate objective}, but {obstacle or new information} causes {visible change}, leaving {new emotional or physical state}.`
+  Store derived string on Scene Card (`scenePurposeSentence` — feeds `ShotContract.scene_purpose` and H3 `summary`/`detailed_description` intent!).
+- Four-beat base map for H3 planning (`Setup` → `Trigger` → `Response` → `Consequence` — map from Story Spine `Beat` sequence without forcing 4 equal blocks):
+  - Setup: audience learns where/normal → specific blocking, ambience, object state → wide/medium-wide (or intimate frame if geography already known) → outgoing state = pre-trigger character & prop state.
+  - Trigger: something changes → message/sound/entrance/gesture → insert/POV only if info itself matters else stay on character → outgoing state = attention redirected, motion interrupted.
+  - Response: feeling/decision → facial cues, breath, hand action, pause, short line → CU/MCU → outgoing state = new intention or emotional pressure.
+  - Consequence: what's now different → completed action, shifted relationship, exit, silence → same shot continuation, reverse, pull-out or final insert → clean landing or next-scene hook.
+
+#### Shot-count heuristics per clip duration (production heuristics, NOT model limits)
+| Target duration | Structural starting point | Fits comfortably as first test | Remove first if it fails |
+|---:|---|---|---|
+| **4–5 s** | One shot, one clear beat | Trigger → response → settle, or one complete small action | Second camera move, second emotional turn, extra dialogue |
+| **6–8 s** | One developed shot or two shots | Baseline, event, short line/reaction, changed ending | Unnecessary establishing detail and secondary props |
+| **9–12 s** | Two or three motivated shots | Establish/context → event → reaction or consequence | Repeated angles revealing no new info |
+| **13–15 s** | Three or four shots, or one carefully staged long take | Compact scene arc with hook, turn and landing | Rapid multi-person dialogue and too many storyboard panels |
+
+Note on storyboard grids: public H3 storyboard test squeezing 16 panels into ~10s was deliberately extreme; its useful lesson is a **written per-panel timeline** in `detailed_description` dramatically beats a one-sentence `"follow the storyboard"` — and pairing a separate character identity reference (`<Picture 1>`) helps because grid faces are small. `lintH3Timeline` warns when `panelCount / durationSeconds > ~0.6` panels/sec or >4 shot cuts in 10s (`extremePanelDensity` — suggest splitting clips rather than compressing). Duration limits verified per host (standard 4–15s; match integer duration setting passed to API).
+
+**Ref2VA word budget (`detailed_description` length):** MiniMax normally recommends roughly **350–500 English words** for new full-reference generation (`detailed_description` main field), while **dialogue-dense content prioritizes a feasible spoken timeline over word count** (long exact quotes use word budget first — never cut dialogue words to hit word count!). Compiler `budgetH3PromptWords()` allocates budget in order of priority:
+1. `detailed_description` fixed scaffolding + reference bindings & active labels in timeline (concise phrases — definitions already live in `subject_definitions`, so don't re-list 20-word appearance bios inside every shot paragraph! Only `Keep identity/wardrobe anchors` short tags or `<Subject N>` references — official guide says state anchors concisely and spend text on events!).
+2. Verbatim `<d>` dialogue lines + speaker/delivery tags (sacrosanct — never shortened).
+3. Trigger → 2–3 acting cues → purposeful action → changed resting state per beat.
+4. Camera sentence & light continuity anchors (1–2 compact sentences per shot).
+5. If over ~500 words (and non-dialogue-dense): trim secondary environment re-descriptions and redundant adjective phrases first (compiler trim pass using deterministic rule list — never cut `<d>` or `retention_analysis`!). Add non-blocking `wordBudgetWarning` when >500 or >600 words; never hard-fail dialogue-heavy prompts solely for word count.
+
+---
+
+### 14.7 Sound layers, music continuation and audio copy/reference relationships
+
+Four distinct sound layers — keep in their official fields:
+1. **Dialogue or singing** → **main timeline** (`detailed_description` for Ref2VA, `integrated_multimodal_description` for base) with `<d>[Language] ...</d>` tags and `(SN)` speaker IDs at vocal events.
+2. **Diegetic sound & diegetic music** (sounds/music characters in scene actually hear — radio, TV, someone singing in room) → **main timeline** (written as physical action/sound event with position and source, NOT in `non_diegetic_music`!). Linter flags radio/TV/music-singing phrases put into `non_diegetic_music` unless explicitly audience-only.
+3. **Ambience, physical action & non-verbal human sounds** → `overall_soundscape:` (**1–4 sentences**) — `roomTonePrompt` continuous bed, Foley contact, cloth, footsteps, breath, swallow, laugh, gasp, pant, sniffs (summarized — guide: breath/laugh/gasp/pant in timeline and summarized appropriately). Never put `<d>` spoken lines or `(SN)` IDs here!
+4. **Non-diegetic score (audience-only)** → `non_diegetic_music:` (**1–3 sentences**, or exact `N/A` when no score!). When `N/A`, do **not** write contradictory `"emotional background music"` anywhere else in prompt (linter `scoreContradiction` scans `non_diegetic_music` == `N/A` vs `music`/`score`/`cello`/`piano` mentions elsewhere — ignore `diegetic` explicit context). Sound direction is concrete physical acoustic events (`ice tapping crystal`, `chair scrape`, `soft frame-drum pulse`) — never `"immersive audio"`.
+
+#### "Continue music" — five distinct operations (never promise waveform continuity from text alone)
+| Desired result | Correct method | Prompt language / placement | Reliability note & our compiler rule |
+|---|---|---|---|
+| **Same score across an internal cut (within one clip)** | Describe continuous phrase in shot phases & `non_diegetic_music` | `"The same piano-and-cello phrase continues uninterrupted across the cut, with no restart or tempo change."` (in `non_diegetic_music` + `"The same score continues across the cut without restarting"` inside cut sentence) | Appropriate direction — still inspect actual join in playback review! |
+| **New music in same style** | Ref2VA `<Audio N>` with **`reference`** retention marker — ONLY when audio file attached | `"<Audio 2>: reference - instrumentation, tempo, and rhythmic continuity guide a newly generated cue; the source waveform is not copied."` in `retention_analysis` + `non_diegetic_music` prose | Similarity, **not** waveform identity. Only emit on hosts attaching `<Audio 2>` |
+| **Reuse exact supplied music under new sound/dialogue** | Ref2VA `<Audio N>` with **`partially_copy`** — audio attached & host supports partial copy | `"<Audio 2>: partially_copy - the complete supplied score continues beneath newly generated dialogue, rain, room tone, phone vibration, breathing, and cloth sounds."` (or `mixes with`) in `retention_analysis`; `summary` includes `audio reuse` | Verify mix and actual reuse in chosen workflow — host support varies; FAL image-only helper has no audio input → cannot emit |
+| **Use complete track with NO other audio** | Ref2VA `<Audio N>` with **`fully_copy`** — audio attached & host supports full copy | `"<Audio 1>: fully_copy - the complete source audio serves 1:1 as the target's complete final audio track."` | **Mutually exclusive with `<d>` dialogue or added sound effects!** Linter hard-flags `fully_copy` + any `<d>` or new SFX request (`fully_copy` + dialogue conflict → switch to `partially_copy` for score under dialogue, or external mix in Edit!) |
+| **Exact score / music across many generated clips (long-form)** | **External master track in Edit** (mastered once full-length; mark downbeats, phrases, pauses, climax points; cut picture to markers) + prompts specify diegetic sound/Foley and `non_diegetic_music: N/A` (or ambient-compatible cue when native beds desired, ducked under master) | Prompt: `non_diegetic_music: N/A` (when external master handles score); `overall_soundscape` carries ambience, breath and contact Foley that Edit mixes or replaces | **Most controllable option for exact beat, key and phrase continuity** — repeated prompt text or last frame never guarantees identical music across independent generations (community Arcloop tests show room tone/volume/rhythm/voice drift at joins) |
+
+Compiler mapping to `sceneSoundPlan` (Section 13.6 updated to use official fields):
+- `sceneSoundPlan.musicFunction === 'none'` OR external master score on Edit timeline → `non_diegetic_music: N/A` exactly (no extra words needed — official allows `N/A`, or `N/A` followed by nothing else; write exact `N/A` cleanly!).
+- Newly generated score (no `<Audio>` music source attached) → `musicDescriptionFormula` fills 1–3 sentences: `[Instrumentation] at [tempo or verified BPM], [rhythmic pattern/meter], [opening dynamic], [entry/exit or hit times aligned to Shot cut times like Shot 2 at 00:03.500], [melodic/harmonic development], [final sustain/cut/fade].` Include `unearnedScoreGuard` timing rule (score enters only after trigger/gesture or stays out of reveal — never pre-empts emotion!).
+- Reused score via `<Audio N>` `partially_copy` (full multimodal host with audio attached) → `non_diegetic_music` describes supplied score from `<Audio N>` reused continuously beneath scene + named cue entries, `overall_soundscape` summarizes non-verbal sounds, and `retention_analysis` carries `<Audio N>: partially_copy - ...`. (Example pattern from guide lines 226–231 — include in templates.)
+
+#### Long-form editorial recipe (implement in Edit & Sound planning — Skill 7 `editor-sound-storyteller`)
+1. Create or select complete master track first (Sonauto / library / supplied file with license in `rightsLedger`).
+2. Mark downbeats, phrase boundaries, pauses, climax points (`musicMarkers[]` with exact seconds — auto-beat analysis via existing audio analysis or manual markers in Edit).
+3. Assign shot changes and action accents to those markers (`cutMotivation: 'musical-phrase'` / `beatSyncTarget` on Shot Contracts).
+4. Generate visual segments with compatible diegetic ambience/Foley (`non_diegetic_music: N/A` for exact external master, or light bed ducked/replaced in Edit — guide notes generate segments with compatible ambience/effects and replace/duck music in edit).
+5. Replace or duck music in Edit; use **common room-tone bed and short audio crossfades/overlaps** only to hide minor ambience/loudness joins (avoid fading room tone to digital zero at clip ends — guide continuation rule `"No end fade and no reset"` in `overall_soundscape` when chaining ambience!).
+6. Review dialogue intelligibility and musical phrase continuity at **normal 1x playback speed** (never frame-stepped for music flow).
+
+---
+
+### 14.8 Ref2VA reference packs, `<Subject>` mapping and retention rule selection
+
+Official `<Subject N>` vs `<Picture N>` distinction solves our reference-outfit conflict elegantly:
+- `<Picture N>` = the **image file itself** (concrete frame, composition anchor, character sheet, or storyboard).
+- `<Subject N>` = **reusable content abstracted from assets** (person's face/body identity, wardrobe item, room geometry, style, an action, an expression, a pose — decoupled from where it came from!).
+
+**How compiler builds `subject_definitions` & `retention_analysis` deterministically from `ShotContract.reference_assets` + `costumeState`:**
+1. Build upload-order manifest for `<Picture N>` (each attached image in exact upload array order = `<Picture N>` for `N = 1..k` on official Ref2VA; on FAL image-only helper `reference_image_urls[N-1]` ↔ `<Picture N>` in official-tag mode). For `<Video N>` and `<Audio N>` (full-multimodal hosts only): number video attachments independently `<Video 1..v>` and audio attachments `<Audio 1..a>` in their own upload arrays.
+2. Group visible entities into `<Subject N>` entries (independent numbering from `<Picture N>`):
+   - Each distinct character → one `<Subject N>` (`<Subject 1>` Mara, `<Subject 2>` Nora). If Mara has both face sheet (`<Picture 1>`) and outfit reference (`<Picture 4>`), define ONE `<Subject 1>` from `<Picture 1>` with wardrobe from `<Picture 4>` or split `<Subject>` for identity and wardrobe as official examples prefer — clean pattern:
+     `<Subject 1> is Mara, the woman in <Picture 1>, with {face shape, eye color, hair, distinguishing features from actingBible/facialLandmarks}, wearing {current outfit from costumeState resolved outfit prompt — NOT automatically the jacket in <Picture 1> if outfit override is active}.`
+     If outfit differs from `<Picture 1>` photo clothing, also add `<Subject 2> is the white cotton shirt wardrobe from <Picture 4>...` OR state outfit text explicitly on `<Subject 1>` (`wearing {outfitText}`) so outfit anchor is concrete.
+   - Each distinct location → `<Subject N>` room/environment (`in <Picture k>` with window/table/door/light anchors).
+   - Storyboard grid image → `<Picture k>` itself (no `<Subject>` needed for a storyboard — storyboard is a planning `<Picture>`!): `<Picture k> is a storyboard reference for [Shot 1] and [Shot 2], defining [viewpoint, placement, order].`
+   - Specific style frame → `<Subject N>` visual style OR `<Picture N>` style treatment reference (`<Picture k>` `partially_preserved` retaining palette/treatment not composition).
+3. **Retention markers chosen by rules (`retention_analysis`):**
+   - Character identity `<Subject N>`: `fully_preserved` listing face identity, hair, freckles/landmarks, body proportions (and outfit only if `costumeState` equals outfit in ref).
+   - When outfit override active vs `<Picture 1>` ref photo: `<Subject 1>` character identity stays `fully_preserved` for face/hair/body **while explicitly stating current outfit in definition/timeline**, and `<Picture 1>` gets `partially_preserved - character face, hairstyle and body identity retained; clothing worn in <Picture 1> is not used (replaced by stated white cotton shirt outfit)` — official `partially_preserved` marker literally designed for *"Some defined characteristics change or only part is used"*! That replaces vague prose hope with official structured retention semantics, and we ALSO state explicit outfit in `detailed_description`!
+   - Location `<Subject N>`: `fully_preserved` for architecture, furniture, window/door positions, materials and light directions (unless deliberate time-of-day/light change requested → `partially_preserved` stating geometry preserved and light palette changes!).
+   - Storyboard `<Picture N>`: `partially_preserved - panel order, shot sizes, camera side, subject placement and action phases retained, while its drawing/sketch treatment is replaced by target photoreal live action` (guide's exact rule!).
+   - Exact composition keyframe used as `<Picture>` anchor inside Ref2VA (not base I2VA): `partially_preserved` or `fully_preserved` depending whether later frames move — opening composition `partially_preserved` across multi-shot timeline (first frame composition anchored, then evolves; don't claim `fully_preserved` if camera/actor moves!).
+   - `attribute_transfer`: only when a trait from a reference transfers to a different identifiable target (e.g. outfit from prop/wardrobe `<Picture>` applied to `<Subject 1>` character, or motion style from `<Video>` transferred to `<Subject 1>` — explicitly state source trait and target!). Never misuse for plain identity preservation.
+   - `weak_reference`: only when broad category/composition/style/atmosphere guidance is wanted without strict match (never default for main actors!).
+   - `<Audio N>` markers (full-audio hosts only): voice timbre `<Audio N>` → `reference` (`only voice timbre and measured delivery guide newly spoken lines; no source words are copied` — crucial so model doesn't repeat words from voice sample!); score → `partially_copy` (reused under new dialogue/SFX) / `reference` (style/tempo guide only, waveform not copied) / `fully_copy` (only when no other audio requested!). Speaker IDs `(SN)` never appear inside `retention_analysis` lines — put `(S1)` voice-audio-to-speaker binding in `subject_definitions` (`<Audio 1> is the voice-timbre reference for <Subject 1> (S1)...` per official master skeleton) and in `summary` prose without `(S)` if needed, and only at actual vocal events in `detailed_description`.
+
+#### Reference-pack design rules (guide checklist — enforced by `lintH3ReferencePack`)
+- **Identity image:** large, sharp, neutral enough to reveal face & hairstyle; state which traits must persist (`facialLandmarks` + hair + age). Avoid tiny faces inside crowded grids as primary identity ref.
+- **Character sheet:** front, three-quarter, profile/back as useful, full body, wardrobe, signature details — avoid crowded thumbnails; `<Picture N>` of a character sheet used as `<Subject>` source (never as literal first frame — see Section 14.9!).
+- **Environment reference:** readable architecture, horizon, entrances, light direction, key prop positions (matches Location sheet 2-view prompt in Section 14.9).
+- **Storyboard grid:** clear panel order & framing; **always repeat order, shot sizes and state changes in text timeline** (never `"follow storyboard"` alone).
+- **Performance video:** trim to exact gesture/expression/camera move/rhythm needed; explicitly state `"identity from <Video N> does not transfer"` unless identity transfer intended.
+- **Voice audio:** clean, intelligible speech with desired timbre & delivery, minimal background noise/reverb; bind to correct global `(SN)` and mark `reference` so source sample words are never spoken!
+- **Music audio:** use exact excerpt needed (length matched to shot/segment duration so `fully_copy`/`partially_copy` timing lines up — for `"The Unsent Reply"` example Audio 2 is exact 12-second cue matching 12s clip!); state copy vs reference and whether other layers will be added.
+- **Compatibility check (`lintH3ReferencePack`):** flag conflicting references in face, age, outfit, era, palette, geometry or performance intensity unless an **explicit transformation** is requested (e.g. age-gap transformation or outfit-change transformation explicitly marked `attribute_transfer` / `partially_preserved` with transformation note!). Remove redundant near-duplicate refs that compete (`minimum sufficient references` — fewer clean refs beat 9 conflicting ones).
+
+
+---
+
+### 14.9 Still-image assets for H3 workflows — keep six asset types separate
+
+Treating moodboards, scene images, storyboards and keyframes as interchangeable breaks H3 generation. **A character sheet placed as an exact first frame makes the video start on the sheet itself**; a loose storyboard panel is not guaranteed literal opening pixels in Ref2VA (that's base I2VA's exact frame role!).
+
+| Asset | What it communicates | Include | Do NOT rely on it for | Storage / destination in our app |
+|---|---|---|---|---|
+| **Character sheet** | Recognizable identity from useful views | Face, hair, silhouette, wardrobe, signature details, full body, neutral reference expression | Exact scene lighting or opening composition — never pass as literal I2VA first frame! | `ReferenceItem.characterSheetUrl` / `imageUrl` → Ref2VA `<Subject N>` source `<Picture N>` |
+| **Expression sheet** | Range of plausible restrained acting states | Same identity in a few clearly separated expressions (4 portraits recipe below) | Replacing a timed acting trigger in video prompt | `ReferenceItem.expressionSet` items (`{ id, label, url }`) generated via Krea/Qwen Edit from Acting Bible |
+| **Location sheet** | Reusable spatial geometry | Wide corner + reverse view showing entrances, windows, key furniture, materials, light anchors | Exact character placement in every shot | Environment `ReferenceItem` (`multiAngleUrls` / dedicated location master asset in Asset Registry) |
+| **Style frame** | Target visual treatment | Palette, light, texture, optical behavior, production design details | Shot order or complex action timing | Look Development / `<Subject N>` style or `<Picture N>` treatment reference (`partially_preserved`) |
+| **Storyboard grid** | Sequence and editorial logic (multi-panel) | Numbered panels labeled only `S1, S2, S3`, distinct compositions, readable poses | Small facial identity and unwritten timing (always pair with text timeline!) | Storyboard reference `<Picture N>` (`partially_preserved`) — optional input mode |
+| **Individual storyboard panel** | One shot's composition and action beat | Shot size, angle, subject placement, frozen action instant, eyeline, props | Motion path unless paired with video direction | Shot storyboard `imageUrl` (`purpose: storyboard-panel`) — in Ref2VA `<Picture N>` shot reference; for exact I2VA use keyframe role only when clean full-quality approved frame |
+| **Exact first / last keyframe** | Pixels & composition to anchor exact generation | Final approved character, lighting, wardrobe, prop state, aspect ratio, clean borders | Additional loose refs in same official API request (mutually exclusive!) | Start/end frame fed to base `I2VA` / `FL2VA` / `L2VA` (`imageUrl` / start frame input) — generated clean without labels/borders |
+
+#### Universal still-image prompt skeleton (base content layer for Krea & Qwen Edit profiles)
+```text
+Purpose: [character sheet / expression sheet / location sheet / style frame / storyboard panel / exact opening keyframe].
+Medium and treatment: [photoreal live action / cinematic 3D / hand-drawn board / other].
+Subject anchors: [identity, age, face, hair, body, wardrobe, distinctive features].
+Environment anchors: [place, time, architecture, foreground/midground/background, key props].
+Dramatic instant: [one frozen action or reaction with clear pose, gaze, hand state, and emotional evidence].
+Composition: [aspect ratio, shot size, camera height and angle, subject position, negative space, focus].
+Lighting and color: [source direction, hardness, fill, practicals, palette, atmosphere].
+Continuity: [features and geometry that must match approved references].
+Exclusions: [specific extra people, text, logos, beauty smoothing, wrong props, unwanted style drift — 3–6 targeted exclusions, plus no speech bubbles/subtitles on all scene/board stills].
+```
+- Krea / Qwen Edit wrapper rule (`Section 4.9.E` / `7.5`): wrap this skeleton content inside each model's required reference syntax — Krea 3 Edit prefixes `Using <image-1> for ...: ` and wraps identity/proportion locks in `Preserve:` (with `<image-N>` tokens matching upload array); Qwen Edit uses `Edit image 1 ... Preserve from image 1: ... Change only: ...` in `image N` order — **never include `<d>` dialogue tags or `<Subject N>` Ref2VA labels in Krea/Qwen still prompts**! Those are H3 video labels; still models get ordinary descriptive prose. When `Dramatic instant` comes from Section 3 `peakSnapshot`, keep it frozen (Section 7.5 rules).
+- **Moodboard vs scene image distinction:** Moodboard images (Moodboard tab) set broad palette/light/style direction (Look Dev curated stack); a **Scene Image** is a clean standalone photoreal still of the specific place, light and blocking (can serve as Location/Style/Keyframe starting point) — label them distinctly in Asset Registry so a moodboard collage isn't sent as an exact I2VA frame.
+
+#### Copy-ready H3 workflow still examples (adapt with `<image-N>` / `image N` tokens per target edit model)
+
+**Character sheet (identity master — links to `characterSheetUrl`):**
+> Create a clean production character reference sheet for an original woman in her early thirties: oval face, dark-brown eyes, shoulder-length copper curls with a small silver streak above the left temple, light freckles, and an athletic build. Wardrobe: forest-green wool jacket with three brass buttons, charcoal shirt, dark straight trousers, worn brown boots. Show one large neutral three-quarter portrait, one front full-body view, one profile full-body view, and one back view. Preserve identical facial proportions, hairstyle, wardrobe, body proportions, and colors in every view. Neutral soft studio light, plain light-gray background, natural skin texture, sharp readable details, no dramatic pose, no scene, no text except small view labels, no extra accessories, no beauty retouching.
+
+**Location sheet (geometry master — links to LocationMaster floor-plan views):**
+> Production reference for a small lived-in apartment kitchen at night, cinematic photorealism. Fixed geometry: rain-covered window on the back wall camera left, wooden table centered beneath it, two chairs on opposite sides, doorway on the back-right wall, warm pendant lamp above the table, muted blue-gray walls, worn oak floor. Show one wide corner view that makes all landmarks readable and one reverse wide view from the doorway. Consistent architecture, furniture dimensions, materials, and prop placement across both views. Cool window ambience and warm practical light, restrained palette, no people, no text, no stylistic redesign between views.
+
+**Expression sheet (4 restrained portraits — maps directly to `ReferenceItem.expressionSet`!):**
+> Using the approved character reference (`<image-1>` in Krea Edit / `image 1` in Qwen Edit), create one clean expression study with four large, equally sized portraits of exactly the same person: front or slight three-quarter view, identical hair details, identical wardrobe, identical soft neutral studio light, identical camera distance, and natural skin texture. Portraits: (1) composed neutral baseline; (2) suppressed concern with glossy eyes, briefly pressed lips, and no tears; (3) restrained relief with lowered shoulders, softened eyes, and an almost-smile; (4) controlled anger with a slightly tightened jaw, narrowed gaze, and no snarl. Preserve face shape, age, distinguishing marks/freckles, hairline, wardrobe, and head proportions in every portrait. No costume change, no different person, no scene background, no decorative text, no extreme caricature.
+- Compiler generates expressions from the character's own `actingBible` top 4 planning states (`baseline` + 3 signature restrained states customized per character — e.g. smirk variant instead of generic concern when character's profile calls for it) while keeping the 4 large equally-sized grid layout & identical studio conditions so `expressionSet` stays visually comparable! Store each portrait crop or full sheet URL plus per-expression entries in `expressionSet` (`{ id, label, url }` — one clean sheet image or cropped portraits stored as image versions).
+
+**Standalone cinematic scene image (clean establishing scene reference — not contact sheet):**
+> A photorealistic cinematic scene image in 16:9, not a contact sheet. In a small apartment kitchen at rainy blue hour, a woman with shoulder-length copper curls and a forest-green wool jacket sits on screen right at a worn wooden table, her body angled three-quarter left. A sealed cream envelope lies directly in front of her; a face-down phone rests beside her right hand; her left hand is flat on the table. Eye-level medium-wide composition from the doorway, table and two chairs fully readable, rain-covered window on the back-left wall, closed doorway on the back-right wall. Cool window backlight from frame left, warm pendant key above the table, restrained negative fill on the right side of her face, muted amber and desaturated blue palette, natural skin and fabric texture. She looks at the envelope with contained apprehension: still shoulders, focused gaze, lips relaxed but closed. Leave clean negative space around her silhouette. No storyboard border, no labels, no subtitles, no extra people, no duplicate props, no glamour retouching, no unmotivated colored light.
+
+**Individual storyboard panel (one shot's composition & beat — note `Exclusions` no dialogue text):**
+> One cinematic storyboard panel, 16:9, realistic live-action previsualization. SHOT 2, CLOSE-UP, eye level, slight three-quarter view. The same copper-haired woman from the approved character reference sits on the RIGHT side of frame, looking DOWN-LEFT toward a phone just inside the lower-left foreground. Her right hand is stopped two centimeters above the phone, fingers slightly curled; her left hand remains flat beside a sealed cream envelope. She has just read the caller name: eyes glossy, lips pressed briefly, shoulders still braced, no tears and no exaggerated sadness. Cool rainy window light from frame left, weak warm pendant rim from above, shallow depth of field but both eyes and hand readable. Preserve wardrobe, table, envelope, and light direction from the previous panel. No dialogue text, no decorative captions, no extra fingers, no second phone.
+
+**Multi-panel storyboard grid (planning reference only — labeled only `S1, S2, S3`):**
+> Create a clean 3-panel horizontal cinematic storyboard, each panel 16:9 and clearly labeled only S1, S2, S3. Use the approved character and kitchen references without changing identity, wardrobe, room geometry, or lighting. S1: eye-level medium-wide from the doorway, woman seated on screen right at the wooden table, sealed cream envelope untouched in front of her, phone face down near her right hand. S2: close-up from the same side of the table axis, woman still screen right, right hand paused above the phone after it vibrates, restrained glossy-eyed reaction. S3: medium close-up from a nearby compatible angle, she has released the envelope and speaks one quiet decision, then closes her mouth; final posture calmer but unresolved. Clear silhouettes, distinct shot sizes, correct left/right eyelines, no extra panels, no speech balloons, no tiny explanatory paragraphs, no costume or prop changes.
+
+**Exact-keyframe mandatory suffix (appended for I2VA/FL2VA start or end frames so no board labels pollute video pixels):**
+- For exact opening frame append verbatim: `"This is the exact opening frame for a video; render only the scene, not a storyboard border, labels, contact sheet, or production notes."`
+- For exact final keyframe: append `"This is the exact ending frame for a video; render only the completed scene at its final resting state, not a storyboard border, labels, contact sheet, or production notes."` and describe **completed action and final resting state** (not onset — e.g. lid fully open at target angle, hands settled at rest positions, face relaxed after release — matches `FL2VA` Picture 2 endpoint!). Compiler asserts no `"SHOT 2"` / `"S1"` panel labels in keyframe prompt (linter `keyframeHasPanelLabel` blocks labels from entering exact keyframe pixels!).
+
+---
+
+### 14.10 Continuing shots and music — three routes and seam planning
+
+| Route | Mechanism | What carries forward | Limits & prompt requirements |
+|---|---|---|---|
+| **1. Last-frame I2VA** | Extract exact final (or slightly earlier clean) frame of clip N → pass as exact opening frame of clip N+1 (`I2VA`) | Strong visible composition, framing, light and pose at start pixel | Supplies **no motion vector or soundtrack history** — motion can stall at seam if started from completed static pose; use `Last-frame I2VA continuation template` below. Official API cannot combine with extra loose refs — bake outfit/identity into extracted frame or re-anchor in separate pass! |
+| **2. Reference-video Ref2VA continuation** | Pass **trimmed tail segment** of previous video as `<Video 1>` in Ref2VA (official/multimodal hosts only — NOT FAL image-only helper!) | Movement rhythm, temporal structure, camera behavior, performance continuity as reference (looser than exact pixels) | Must label `video continuation` in `summary` and `<Video 1>` in `subject_definitions`, with `retention_analysis` entry specifying what transfers (motion/trajectory/camera — e.g. `partially_preserved` or `attribute_transfer` as appropriate, not copying old shot's ending frame forever); repeat identity refs as `<Picture>` subjects too if host allows multi-ref. |
+| **3. Editorial continuation (coverage)** | Generate separate takes as distinct coverage shots and join with motivated cuts, inserts, color matching and independently mastered sound in Edit | Editorial rhythm & dramatic logic — no need for pixel-identical seam! | Often **highest quality and cheapest** for dialogue/narrative films: cut on action glance/line instead of forcing invisible pixel-continuous chains. Use `directorAgent.ts` geography locks and shared room-tone bed in Edit. |
+
+**Seam plan before generating the first clip:**
+- Choose clean end state for outgoing clip: **completed gesture, held look, foot plant, door contact, or deliberate cutaway** — never an ambiguous blurred mid-motion frame (add `seamEndState` field to Shot Contract when clip is part of a chain!).
+- Extract real decoded frame from video file (decode exact frame index via ffmpeg — **no OS/player screenshot, no crop, resize or extra JPEG recompression**). Inspect frame: if final frame has motion blur/artifact, select a slightly earlier clean frame and **trim source video accordingly** so clip cut point matches extracted frame!
+- **Visual evidence overrides outdated prompt text (`inspectExtractedFrame` step):** run vision inspection on the actual extracted handoff frame and populate next clip's `start_state` / continuity anchors with **what is actually visible** (hand positions, contact, prop appearance, gaze, wardrobe state) — NOT what earlier prompt intended! Research's example: earlier prompt planned a brass lever, generated clip actually produced a **round silver knob** → next prompt must describe the **silver knob** that exists in `<Picture 1>`, or continuity prompt fights the image! Store inspected `observedStartState` on next Shot Contract (`observedStartStateSource: 'frame-vision-inspect'` vs `'planned-prompt'`) and flag discrepancy warning when it differs from previous `costumeState`/`handOccupancy` so user can either fix upstream or accept observed state.
+
+**Last-frame I2VA continuation template (base I2VA fields — exact alignment sentence on top):**
+```text
+For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.
+
+integrated_multimodal_description: [Shot 1] This is a direct continuation from the state visible in <Picture 1>. Preserve the same [identity, wardrobe, set, prop, light, lens feel, camera position, and framing]. The action begins with [exact observed contact/pose/gaze from frame inspection] and advances immediately to [next single action] without replaying the previous movement. [Character] then [completion] and holds [clean ending state]. The camera [remains static/continues the same slow move] throughout; no cut and no new element enters. [Include <d>[Language] ...</d> dialogue here in timeline if lines scheduled in this continuation — verbatim from spokenLines!]
+overall_soundscape: [Same room/weather/location ambience] continues at a consistent level. [Only the new physical sound events and non-verbal breaths]. No end fade and no reset.
+non_diegetic_music: [N/A for external mastered score in Edit; OR continuous cue description matching prior cue without restart when native audio score intended]
+```
+(Note: include `<d>` dialogue inside `integrated_multimodal_description` — never leave a placeholder in final prompt; for wordless continuations write `no spoken dialogue` explicitly and `non_diegetic_music: N/A` when external master score handles music.)
+
+**Ref2VA video-continuation core wording (full-multimodal hosts with `<Video 1>` attached):**
+```text
+<Video 1> is the source video for a direct continuation; its final visible pose, action phase, camera behavior, setting, and lighting establish the opening of the target video.   (in subject_definitions)
+
+summary:
+[video continuation + audio reference (only if voice/audio ref also attached)] The target video continues directly from the end of <Video 1>. The first target frame follows its final frame, the current movement advances without restarting, and [Audio role wording only if attached].
+
+retention_analysis:
+<Video 1> (continuation source for [Shot 1]): partially_preserved - final visible pose, action phase, camera behavior, setting and lighting continue from the source ending into new action; source clip length does not replay.
+
+detailed_description:
+The target video uses [same medium/lighting anchors]. [Shot 1] Continuing directly from <Video 1>'s ending, ... [new timed action advancing without restart + <d> dialogue lines if scheduled] ...
+```
+
+---
+
+### 14.11 Troubleshooting H3 — diagnose the earliest incorrect event, fixed baselines, minimal test log
+
+**Core rule:** fix the **earliest incorrect event in the timeline** first. If identity is wrong in the first frame, camera or music edits won't help. If opening is right but turn is missed, reduce competing movement and clarify trigger. If performance works but cut timing wrong, preserve performance text and change only timing. If picture works and audio/music fails, **do not regenerate every visual decision just to change one instrument** (master/replace score in Edit or adjust only `non_diegetic_music` while keeping picture take when possible!).
+
+**Fixed baseline conditions for fair comparison (`baselineGroupId`):** keep same model & variant, exact reference files & versions, seed (where exposed), duration, resolution, aspect ratio and **prompt-expansion setting** (`prompt_expansion_mode`) fixed across a test group. Change **one meaningful variable** per pass and render a small comparable take set (2–4 takes — enough to separate systematic prompt failure from random seed variance!). Community tests (storyboard grid case study, Issue #100 voice alternation) suggest **hypotheses**, not universal laws — record results on the user's actual model, host, assets and settings in `generationAttemptLog` rather than treating any single test as universal law. Also ordered interventions run from **least destructive to most structural** (first prompt phrasing/timing variable → simplify action/camera → split shot coverage → change reference strategy → upstream rewrite only if story/contract itself flawed).
+
+| Symptom | Likely prompt/reference issue | First revision (least destructive) | Structural fallback |
+|---|---|---|---|
+| Face remains blank | Emotion named but no trigger or visible change | Add one clear trigger + 2 restrained cues; end in changed resting state | Use a performance reference `<Video>` or separate reaction shot |
+| Face becomes exaggerated | Too many emotions/intensifiers or max expression from frame one | Choose one dominant transition; add 1–2 specific boundaries (`no grimace, no wide eyes`) + `intensityCeiling` | Shorten beat and reduce/lock camera motion |
+| Identity changes at emotion peak | Large expression plus travel/angle overload | Make camera static, strengthen identity anchors in `subject_definitions`, simplify gesture | Generate coverage in separate shots and select compatible takes |
+| Hands or props fail | Action chain and handedness unclear | Name anatomical left/right hand, object position, contact and completion (from `handOccupancy`) | Use clean insert or exact keyframes (Krea/Qwen); reduce number of contacts |
+| Camera ignores intended path | Several moves compete or path vague | Keep one move with official type + meaningful amplitude/speed | Use static shot or reference `<Video>` for camera behavior (full Ref2VA hosts) |
+| Storyboard panels skipped or merged | Board has no explicit text order/timing; too many panels for duration | Map `<Picture N>` panels to `[Shot N]` and write timed `MM:SS.mmm` state handoffs per panel | Split into multiple clips; generate key panels separately |
+| Opening does not match supplied image | Loose `<Picture>` reference used where exact frame intended | Use base `I2VA` first-frame role and exact official alignment sentence | Two-pass Krea/Qwen keyframe → `I2VA`, or local/hybrid workflow supporting both roles |
+| Cut replays the action | Outgoing/incoming action phases not specified | State exact contact/pose on both sides + `"continues without repeating"` | Reframe as intentional coverage cutaway or trim repeated frames in Edit |
+| Dialogue mouth moves on listener | Speaker/listener states overlap | Put speech events **consecutively** and state listener's `lips remain completely closed`; separate listening & answering | External voice production + verified lip-sync pass (note none integrated today unless added) |
+| Voice identity swaps between speakers | Too many rapid returning turns (A→B→A→B) or ambiguous audio binding | Simplify to **one line per speaker per clip** (or single A→B pair); rebind clean `<Audio>` voice ref to correct `(SN)` on audio hosts | Separate clips per speaker turn cut in Edit, or external voice production |
+| Score restarts at cut | Continuity not stated or independent segment generation | Add `"same phrase continues without restart"` and fixed tempo in `non_diegetic_music`; clarify `partially_copy` vs `reference` | Master one full score externally in Edit and replace/duck clip music (`non_diegetic_music: N/A` in segments) |
+| Result looks generic despite long prompt | Adjectives outnumber observable design choices | Specify shot size, light source direction/hardness, negative fill, 2–3 color palette, texture and one dramatic focal point | Build a **Style frame** still first and use it as style reference |
+
+**Minimal test log fields added to `generationAttemptLog` (extends Section 13.9 type):**
+Add fields `{ mode: 'T2VA' | 'I2VA' | 'FL2VA' | 'L2VA' | 'Ref2VA', seed?: number, promptExpansionSetting?: string, singleVariableChanged?: string, baselineGroupId?: string, referenceManifestHash: string }` plus research's Minimal test log fields mapped directly: `projectId / sceneId / shotId`, `modelAndHost` (`model` + `'fal' | 'minimax-api' | 'local-comfy'`), `promptVersion` (`promptVersionHash` + version number), `referenceManifest` (from `referenceVersions` + `referenceManifestHash`), `durationRatioResolution` (`durationSeconds`, `aspectRatio`, `resolution`), `seedAndExpansionSetting`, `singleVariableChanged`, `takeIds`, `observations` (by narrative/acting/identity/camera/sound from `videoReviews`), `approvedTakeAndReason` (links `shotApproval`), and `remainingFixOwner: 'prompt' | 'reference' | 'retake' | 'picture-edit' | 'audio-post' | 'upstream-story'`. Human-readable test log export button in Review / Filming exports a report using guide's exact Minimal test log layout (`Project / Scene / Shot`, `Model and host`, `Mode`, `Prompt version`, etc.) for team communication!
+
+---
+
+### 14.12 H3 shot review rubric and four playback passes
+
+**Four playback passes for generated performance review (guide Section 15 — refines Section 13.6 review modes table):**
+1. **Normal playback with sound (1x):** overall dramatic read, emotion truth and scene turn (plus full-speed no-pause rule).
+2. **Muted playback (1x):** action, gaze, facial restraint, blocking, geography and cut timing — proves beat is legible without dialogue.
+3. **Audio-only playback:** speech exactness/intelligibility, voice identity & perspective, ambience, room tone, music cues and seam joins (listen with picture off).
+4. **Frame / join inspection:** hand–prop contact, anatomy/fingers, in-image text accuracy, identity at **emotional peak and final frame**, first/last keyframe alignment, and specific seam timestamps (joins inspected at normal playback + seam frames for alignment — **never judge overall acting quality from a single still**).
+
+Map into Review UI & `videoReview` prompts:
+- Add optional `reviewPass?: 'normal' | 'muted' | 'audio-only' | 'frames-and-joins'` to video review options so each pass checks its own criteria cleanly (instead of one mixed pass missing musical seams or mouthing). Code `acceptance_tests` categories below reference which pass supplies evidence.
+
+| Review category (guide's 10 categories) | Pass condition | Evidence recorded on `acceptance_tests` / review record |
+|---|---|---|
+| **Narrative beat** | Viewer can identify what changed without reading prompt | Trigger timestamp, response timestamp, final state observation (from normal/muted review) |
+| **Identity** | Face, hair, wardrobe, body proportions and signature details match approved refs | Reference IDs + versions used; mismatch notes at frame 0, peak and final frame |
+| **Performance** | Reaction motivated, restrained (`intensityCeiling`), timed, non-repetitive; baseline → trigger → response → changed resting state | Best take ID; failed phrase/frame range timestamps (`expressionCurve` check) |
+| **Blocking and props** | Hands, contacts, object states, travel path and screen direction stay coherent | Anatomical left/right hand notes, `handOccupancy` / `costumeState` match, prop-state notes |
+| **Camera** | Shot size, angle, focus and single movement type serve beat | Static/move behavior, amplitude/speed match, framing at emotional peak |
+| **Continuity** | Eyelines, 180° axis, light direction, palette and action phases match across cuts | Outgoing/incoming state check + seam timestamps (`geographyLock`) |
+| **Dialogue** | Exact `<d>` words spoken verbatim, correct `(SN)` speaker, feasible pace, immediate mouth closure after final word, listener lips closed | Line timing timestamps, `voicePromptLock` / `<Audio>` voice ref used, misread words list (`lineReviews` from Section 4.10 updated to H3!) |
+| **Soundscape** | Ambience and physical/non-verbal sounds match visible events with no unwanted resets or digital dead-air joins | Missing/extra sound notes and level-jump timestamps (`overall_soundscape` check) |
+| **Music** | Instrumentation, tempo, cue points, copy/reference behavior and ending match `non_diegetic_music` intent | Source track version (`<Audio>` version if copied), marker times, seam review notes |
+| **Delivery** | Correct duration, aspect ratio, resolution, clean first/last frames (no borders/labels unless storyboard) and editable audio plan | Settings metadata, export version, finishing notes |
+
+- Update H3 video review prompt text in Section 4.10 / `videoReview` H3 path: when reviewing MiniMax H3 output, reviewer still checks exact words from `shot.spokenLines` (our structured source — prompt `<d>` tags are just delivery wrapper, spoken ground truth is `shot.spokenLines` `surfaceText`), speaker correctness `(SN)` mapping → visual tag, listener mouth stillness, mouth closure right after line, music restart/tempo at internal cut times (`MM:SS.mmm`), room tone level jumps at seams and unexpected extra speech in `no spoken dialogue` shots!
+
+---
+
+### 14.13 H3 LLM prompt-writer meta-prompt and mechanical/dramatic checklists
+
+Where used:
+- Our default H3 compiler (`compileH3Prompt`) is **100% deterministic template compilation from `ShotContract` + Story Spine + Acting/Dialogue data** — it does not need an LLM call to write H3 prompts at all, so labels, `<d>` tags, retention markers and section order are guaranteed valid by construction! Optional LLM phrasing step is only used when user clicks "Polish prompt wording with AI" or when an external agent writes H3 prompts via tools — in those cases it receives the meta-prompt below and its output still goes through `assertH3MechanicalPrompt` (code re-validates or repairs before API call).
+- Make `project_video_prompt_guide` model-aware (`src/services/projectAgentTools.ts:1278`): add optional `modelId` argument — when target model resolves to MiniMax H3 family (`minimax-h3-reference-fal`, `minimax-h3-fal`, MachGen H3), return **`H3_OFFICIAL_PROMPT_GUIDE`** (base 3-field + Ref2VA 6-field skeletons, `<d>` tags & `(SN)` IDs, `<Subject N>`/`<Picture N>` labels & retention markers, camera type+amplitude+speed, sound layers & `N/A`, acting baseline→trigger formula) plus host capability flags (e.g. `"attachedModalities: ['images'] on FAL helper — do not write <Audio> or <Video> labels"`) instead of Seedance `SHOT_VIDEO_PROMPT_GUIDE`. Keep default Seedance guide when `modelId` omitted (backward compatible with existing agents/tests!). Save validated H3 prompts on shots via `project_set_video_prompts` (it saves block-structured prompts verbatim — extend `isStructuredShotPrompt` or H3 format detector so H3 official 6-section prompts are also recognized as structured and saved verbatim, while H3 prompts still pass H3 `assertH3MechanicalPrompt` rather than Seedance-only `lintShotVideoPrompt` when target model is H3 — currently `project_set_video_prompts` runs Seedance `lintShotVideoPrompt` which would complain about missing `Final frame:` on H3! **Important integration fix:** `lintPromptForModel(modelId, prompt)` dispatches to `lintShotVideoPrompt` for Seedance, `lintH3Prompt` for MiniMax H3, generic lint for others — never run Seedance `Final frame:` lint on official H3 prompts!).
+
+Export guide strings in Section 5 registry:
+- `H3_BASE_PROMPT_SKELETON` and `H3_REF2VA_PROMPT_SKELETON` + `H3_OFFICIAL_PROMPT_GUIDE` (`src/data/h3PromptGuide.ts` or `src/utils/h3PromptGuide.ts` pure TS strings with types — mirrors `shotVideoPrompt.ts` pattern so testable in Node).
+- `H3_LLM_WRITER_META_PROMPT` (below) for LLM-assisted H3 prompt writing.
+
+**`H3_LLM_WRITER_META_PROMPT` (adapted from guide Section 16 — preserved rules, bound to our host-capability and verbatim dialogue contract):**
+```text
+You are an H3 prompt writer, film director, acting coach, sound designer, and continuity supervisor. You translate a supplied Shot Contract, Acting/Dialogue data and Reference Manifest into a MiniMax H3 prompt in official format. You are not a synonym generator: never add plot events, emotions or lines that were not requested.
+
+INPUTS PROVIDED
+- Creative goal / scene purpose sentence and target durationSeconds
+- Target host/model variant and host capabilities: supported H3 mode(s), attached reference files in exact upload order with their modal type (image / video / audio), max reference counts, and prompt_expansion_mode setting
+- ShotContract fields (start_state, primary_action, point_of_view, audienceInformation, framing, camera, lighting, locks, duration_and_timing)
+- Acting plan per beat (baseline, trigger, expressionCurve selected cues, intensityCeiling, mouth states)
+- Exact DialogueLines scheduled in this clip: each with fixed speakerId (S1, S2...), channel, language label, exact surfaceText, voicePromptLock or bound <Audio N> label (only if attached), startSecInShot and overlap rules
+- Required ending state, visible in-image text (only declared inImageText), music plan (none/N/A, newly described score, or attached <Audio N> copy/reference relationship)
+
+OFFICIAL FORMAT RULES (STRICT)
+1. Base modes T2VA / I2VA / FL2VA / L2VA: emit optional exact keyframe alignment sentence if I2VA/FL2VA/L2VA (using official wording for that mode), then exactly these three section keys in order:
+   integrated_multimodal_description:
+   overall_soundscape:
+   non_diegetic_music:
+2. Ref2VA: emit exactly these six section keys in order (nothing else as top-level sections):
+   subject_definitions:
+   summary:
+   retention_analysis:
+   detailed_description:
+   overall_soundscape:
+   non_diegetic_music:
+3. Labels <Subject N>, <Picture N>, <Video N> and <Audio N> are stable, defined ONCE in subject_definitions (or alignment line for base <Picture 1>), and every label in Ref2VA has a valid entry in retention_analysis using ONLY official markers (visible: fully_preserved, partially_preserved, attribute_transfer, weak_reference; audio: fully_copy, partially_copy, reference, weak_reference). Do NOT invent files, labels or unattached assets. Visual and audio indices are independent. Do not use (SN) speaker IDs inside retention_analysis.
+4. summary: starts with bracketed task types from [reference generation, video editing, video continuation, keyframe completion, audio reuse, audio reference] matching ONLY actual attached asset roles.
+5. Never mix exact first/last-frame API roles with reference-media roles in one official API request. If requested, stop and report MODE_ROLE_CONFLICT with the three routing options (I2VA/FL2VA exact frames without loose refs; Ref2VA composition reference approximation; or two-pass Krea/Qwen keyframe → I2VA).
+6. Host modality rule: only mention <Audio N> or <Video N> if the host request actually attaches audio or video files. On FAL image-only helper (reference_image_urls only), bind only <Picture N> / <Subject N> and use voicePromptLock text for voice timbre — never mention <Audio N>.
+
+DIRECTING & ACTING RULES
+- Write surrounding direction in English; preserve dialogue, lyrics and declared visible text in their original language and exact wording.
+- Use concrete visible/audible events in playback order, never plot synopsis or prestige adjectives ("cinematic masterpiece", "emotional", "epic").
+- Each shot states composition, subject placement, environment, motivated lighting, baseline → trigger → restrained response → action/dialogue → changed resting state. Select ONLY 2–3 compatible facial cues plus one breath/posture/hand cue per transition, with natural asymmetry and occasional blinking, and 1–3 specific nearby boundary constraints (no generic artifact lists).
+- Give every speaking character a stable (SN) ID from the supplied schedule; place speaker identification + delivery OUTSIDE <d>. Inside <d> place ONLY [LanguageLabel] and the EXACT supplied dialogue string (word for word, original punctuation). Do not modify even one word inside <d>.
+- After every spoken line: speaker's mouth closes immediately after the final word and settles into the specified changed resting state (residual emotion remains; do not reset to opening neutral unless specified).
+- Voiceover uses exact phrase "says in an off-screen voiceover" immediately followed by closed-lips statement ("while her/his/their lips remain completely closed" — write character pronoun cleanly). Off-screen present speakers marked "off-screen" with listener lips closed. Keep listening and answering CONSECUTIVE (schedule tight non-overlapping speech on H3 unless user explicitly requires simultaneous overlap).
+- Keep dialogue feasible and avoid A→B→A→B multi-turn alternation inside one H3 clip (one line per speaker, max single A→B pair per clip preferred — flag H3_MULTI_TURN_RISK rather than cramming turns).
+- One main camera idea per shot using official motion type + amplitude + speed in natural sentence (medium amplitude / normal speed may be omitted). Static is default for subtle facial turns. Distinguish push in (physical travel) from zoom (fixed body optical change); rack focus keeps camera position fixed. Use specific negative fill / source direction / 2–3 color palette / texture formula.
+- A cut must reveal new information (use camera move instead of cut for modest angle/distance changes). Number shots [Shot 1], [Shot 2]...; [Shot 1] has NO opening timestamp; later shots use "[Shot N] At MM:SS.mmm, the camera cuts to ..." with strictly increasing valid MM:SS.mmm times inside durationSeconds. Include outgoing/incoming action phase handoff and "continues across the cut without restarting" for continuing sound/music.
+
+SOUND & MUSIC RULES
+- Put spoken dialogue and diegetic sound/music in main timeline; put 1–4 sentences of continuous ambience, physical Foley and non-verbal human sounds in overall_soundscape (NO <d> tags here); put 1–3 sentences of audience-only score in non_diegetic_music with instrumentation, tempo, rhythm, cue entries/exits and ending, or exact N/A when no score is wanted (then write no contradictory score elsewhere).
+- For music continuation explicitly choose among: within-clip continuous phrase across cut; attached <Audio N> fully_copy (ONLY when complete final audio = source with NO other audio/dialogue), partially_copy (score reused beneath new dialogue/sound), reference (style/tempo guide only, waveform not copied), weak_reference, or external editorial mastering (segments use non_diegetic_music: N/A and sound is mixed in Edit). Never promise exact waveform continuity across independent clips from text alone.
+
+OUTPUT
+- Output ONLY the official H3 prompt text (alignment sentence if applicable + required sections).
+- Do not add commentary, assumptions list, markdown code fences, alternate plot ideas, or "perfect result" claims — our app wraps mechanical/dramatic test results separately.
+```
+
+**Pre-generation Mechanical Audit (100% code — `assertH3MechanicalPrompt`, maps research's 14 Before-generation checks):**
+Each checklist item mapped to a deterministic TypeScript check run before FAL/API call (in `assertH3MechanicalPrompt` — alongside `assertDialogueInPrompt` `<d>` verbatim check):
+1. `scenePurposeAndEndStateExplicit` — Scene Card `scenePurposeSentence` non-empty and `shotContract` has explicit end state (`residueLocks` / final landing sentence present in `detailed_description` / last shot paragraph).
+2. `modeMatchesInputRoles` — `resolveH3Mode` mode matches actual attached file roles and no `MODE_ROLE_CONFLICT` / unattached `<Audio>`/`<Video>` labels.
+3. `hostSettingsConfirmed` — `duration` integer within host limits (standard 4–15s verified per endpoint), `aspect_ratio`, `resolution` in allowed host enum (`768P` etc.) and API fields set (not only described in prose!).
+4. `everyReferenceHasJob` — manifest builder gave every attached `<Picture N>`/`<Video N>`/`<Audio N>`/`<Subject N>` one primary job in `subject_definitions`; `lintH3ReferencePack` found no unresolved conflicts.
+5. `anchorsNamed` — identity/wardrobe/location/prop/light anchors from `shotContract` & `costumeState` present in prompt sections (`subject_definitions` + shot opening).
+6. `onePurposeOneCameraIdeaPerShot` — each `[Shot N]` paragraph has `shotContract.audienceInformation` non-empty and ≤1 main camera motion (unless deliberate static/rack-focus single optical action; parser counts distinct motion verbs `push`, `pull`, `pan`, `tilt`, `truck`, `arc`, `track`, `zoom` — `static` allowed freely with acting motion!).
+7. `actingFormulaComplete` — every emotional turn paragraph contains baseline state, trigger (`When`/`At ...` trigger event), 2–3 selected cues and changed resting state / mouth closure — verified by compiler construction + marker checks (`baseline` & final resting phrases present; `expressionCurve` non-null for turns).
+8. `dialogueExactAndMouthed` — `expectedDialogue` exact `<d>` body match, valid `MM:SS.mmm` start times when scheduled, mouth closure phrase after every spoken line, V.O. exact phrase `says in an off-screen voiceover` + closed-lips phrase, non-speaker lip locks present, spoken length fits duration (`lintDialogueTiming`).
+9. `cutTimesValidIncreasing` — all `[Shot N] At MM:SS.mmm,` headers (N ≥ 2) match format, strictly increasing, and `< durationSec`; `[Shot 1]` has no header cut time.
+10. `continuityLocksPresent` — eyeline/screen direction, anatomical handedness (`handOccupancy`), prop state and outgoing/incoming action phase included on multi-shot prompts (`Continuity anchors` inline block on multi-shot or cut-continuity fields present).
+11. `soundLayersSeparated` — `overall_soundscape` non-empty (1–4 sentences), zero `<d>` tags inside `overall_soundscape`/`non_diegetic_music`/`retention_analysis`, diegetic music not in `non_diegetic_music`.
+12. `musicRelationshipChosen` — `non_diegetic_music` is exact `N/A` OR contains concrete instrumentation + tempo/rhythm (not vague "epic music"), OR official `fully_copy`/`partially_copy`/`reference` wording with matching `<Audio N>` attachment and matching `retention_analysis` marker; `fully_copy` never coexists with `<d>` dialogue/new SFX requests.
+13. `boundariesSpecific` — negative/boundary clauses limited to specific nearby failures (compiler cap: ≤3 boundary phrases per beat + global `no subtitles` — flag generic 8+ item artifact spam lists rather than encouraging them).
+14. `onlyOneMajorNewComplexityTested` — `singleVariableChanged` set when `baselineGroupId` present (comparing takes in a test group); pilot shots flagged so batch run isn't testing new model + new refs + new 5-person dialogue + new location simultaneously.
+
+**Post-generation Dramatic Audit (after playback — 8 After-generation checks from guide, mapped to Review / Skill 8):**
+- Map guide's 8 items into `DramaticAuditResult` in Review (`videoReview` + human playback confirmation):
+  1. `fourPassesReviewed` — normal, muted, audio-only and seam/frame inspection completed (track checkboxes per cut/take in Review UI; AI review passes auto-tick normal/muted/a/v-capable passes with review IDs, human ticks remaining).
+  2. `earliestStoryEventCheckedFirst` — reviewer diagnoses first failed event timestamp first (report sorted by `timestamp` ascending before severity).
+  3. `identityAtPeakAndFinalFrame` — identity checked at emotional peak and final frame (specifically noted in review rubric evidence).
+  4. `contactsPropsEyelinesAxis` — hand/prop contacts, object states, eyelines and axis verified (from `videoReview` + continuity review).
+  5. `wordsSpeakerLipBehaviorPausesAudibility` — exact words, speaker identity, lip behavior around speech and closed-mouth pauses, audibility verified (from `lineReviews`).
+  6. `musicRestartsTempoMarkersRoomToneLevels` — music restarts, tempo changes, phrase markers, room tone continuity and level jumps checked (audio review of `non_diegetic_music` vs requested cue and `overall_soundscape`).
+  7. `successfulTakeSettingsSavedBeforeEdit` — take's prompt, settings, reference versions and `generationAttemptLog` saved **before** starting any revision (so successful settings are never overwritten/lost — compiler/immutable take snapshot on generate!).
+  8. `eachDefectAssignedToOwner` — every remaining defect assigned to `prompt revision` / `reference revision` / `retake` / `picture edit` / `audio post` / `upstream story` (`remainingFixOwner` field) via Showrunner router — never vague "regenerate everything".
 
