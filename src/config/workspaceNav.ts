@@ -139,8 +139,8 @@ export type ResolvedWorkspaceNav = {
 
 /**
  * Filters the static nav tree to what the current mode/role can see and
- * resolves the active + neighbouring entries. Shared by the sidebar and the
- * toolbar breadcrumb so both always agree.
+ * resolves the active + neighbouring entries. Shared by the toolbar
+ * workspace dropdown and header so they always agree.
  */
 export const resolveWorkspaceNav = ({
   activeWorkspace,

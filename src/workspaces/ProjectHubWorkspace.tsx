@@ -88,7 +88,7 @@ import { loadProjectFromFolder, selectProjectFolder } from '../services/projectS
 import { isReplicateGoogleProvider } from '../services/googleModelProvider';
 import {
     ScriptIcon, MagicWandIcon, PdfIcon, UserCircleIcon, LandscapeIcon,
-    FilmIcon, CameraIcon, ListIcon, GridIcon, ImageIcon, EditIcon, PaletteIcon, BrushIcon, ClipboardCheckIcon, SparklesIcon, BrainIcon, ApertureIcon, BoxIcon, PlayIcon, FolderIcon, ChevronLeftIcon, ChevronRightIcon, UploadIcon, TrashIcon, DownloadIcon, ClapperboardIcon, AudioIcon
+    FilmIcon, CameraIcon, ListIcon, GridIcon, ImageIcon, EditIcon, PaletteIcon, BrushIcon, ClipboardCheckIcon, SparklesIcon, BrainIcon, ApertureIcon, BoxIcon, PlayIcon, FolderIcon, ChevronLeftIcon, ChevronRightIcon, ChevronDownIcon, UploadIcon, TrashIcon, DownloadIcon, ClapperboardIcon, AudioIcon
 } from '../components/icons';
 import logoGemini from '../assets/logos/logo_gemini_1772276093848.png';
 import logoNanabanana from '../assets/logos/logo_nanabanana_1772276159682.png';
@@ -4362,6 +4362,41 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const preferred = storedUiPrefs.activePhase;
         return preferred && allowedPhaseIds.includes(preferred) ? preferred : initialPhaseValue;
     });
+    const [phaseMenuOpen, setPhaseMenuOpen] = useState(false);
+    const phaseMenuRef = useRef<HTMLDivElement | null>(null);
+    const phaseMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
+
+    useEffect(() => {
+        if (!phaseMenuOpen) return undefined;
+        const handlePointer = (event: MouseEvent) => {
+            if (phaseMenuRef.current && !phaseMenuRef.current.contains(event.target as Node)) {
+                setPhaseMenuOpen(false);
+            }
+        };
+        const handleKey = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                setPhaseMenuOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handlePointer);
+        document.addEventListener('keydown', handleKey);
+        return () => {
+            document.removeEventListener('mousedown', handlePointer);
+            document.removeEventListener('keydown', handleKey);
+        };
+    }, [phaseMenuOpen]);
+
+    useEffect(() => {
+        setPhaseMenuOpen(false);
+    }, [activePhase]);
+
+    useEffect(() => {
+        if (!phaseMenuOpen || !phaseMenuRef.current) return;
+        const container = phaseMenuRef.current;
+        const target = container.querySelector<HTMLElement>('[role="menuitemradio"][aria-checked="true"]')
+            || container.querySelector<HTMLElement>('[role="menuitemradio"]');
+        target?.focus();
+    }, [phaseMenuOpen]);
     const lastAppliedRequestedPhaseRef = useRef<ProductionPhase | null>(null);
     const [storyboardFocusShot, setStoryboardFocusShot] = useState<number | null>(null);
     /** Shot shown in the Burst Frame dialog (Storyboard → "Burst Frame"). */
@@ -14915,7 +14950,31 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     };
 
     const phases = phaseCatalog.filter((phase) => allowedPhaseIds.includes(phase.id) && (teamMode || phase.kind === 'step'));
+    const phaseToolItems = phaseCatalog.filter((phase) => allowedPhaseIds.includes(phase.id) && phase.kind === 'tool' && (teamMode || phase.id !== 'team'));
     const activePhaseMeta = getPhaseMeta(activePhase);
+    const ActivePhaseIcon = activePhaseMeta?.icon;
+
+    const handlePhaseMenuKeyDown = (event: React.KeyboardEvent) => {
+        const container = phaseMenuRef.current;
+        if (!container) return;
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            setPhaseMenuOpen(false);
+            phaseMenuTriggerRef.current?.focus();
+            return;
+        }
+        if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+        const items = Array.from(container.querySelectorAll<HTMLElement>('[role="menuitemradio"]'));
+        if (items.length === 0) return;
+        event.preventDefault();
+        const currentIndex = items.indexOf(document.activeElement as HTMLElement);
+        let nextIndex = 0;
+        if (event.key === 'ArrowDown') nextIndex = currentIndex < 0 ? 0 : (currentIndex + 1) % items.length;
+        else if (event.key === 'ArrowUp') nextIndex = currentIndex < 0 ? items.length - 1 : (currentIndex - 1 + items.length) % items.length;
+        else if (event.key === 'End') nextIndex = items.length - 1;
+        items[nextIndex]?.focus();
+    };
     const isToolPhase = !teamMode && activePhaseMeta?.kind === 'tool';
     const activeToolParent: ProductionPhase | null = isToolPhase
         ? (activePhaseMeta?.parent && allowedPhaseIds.includes(activePhaseMeta.parent) ? activePhaseMeta.parent : (phases[0]?.id ?? null))
@@ -15109,123 +15168,102 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                             </div>
                         )}
 
-                        <aside className="project-hub__nav" aria-label="Project navigation">
-                            <div className="project-hub__nav-head">
-                                <div className="project-hub-kicker">Project</div>
-                                <h2 className="project-hub__title">{projectLabel}</h2>
-                                {!teamMode && allowedPhaseIds.includes('library') && (
-                                    <button type="button" className="project-hub__switch" onClick={() => setActivePhase('library')} aria-pressed={activePhase === 'library'}>Switch project ›</button>
-                                )}
-                                <div className="project-hub__progress" title={`${quickstartStatus.completedCount} of ${quickstartStatus.totalCount} setup steps done`}>
-                                    <span style={{ width: `${progressPercent}%` }} />
-                                </div>
-                                <div className="project-hub__progress-label">{progressPercent}% ready · {quickstartStatus.completedCount}/{quickstartStatus.totalCount} steps</div>
-                            </div>
+                        {!teamMode && (
+                            <div className="project-hub__phase-bar">
+                                <div className="project-hub__phase-dropdown" ref={phaseMenuRef}>
+                                    <button
+                                        ref={phaseMenuTriggerRef}
+                                        type="button"
+                                        className="project-hub__phase-dropdown-trigger"
+                                        onClick={() => setPhaseMenuOpen((open) => !open)}
+                                        aria-haspopup="menu"
+                                        aria-expanded={phaseMenuOpen}
+                                        title="Choose project step"
+                                        data-studio-action="project-phase-menu"
+                                    >
+                                        {ActivePhaseIcon && <ActivePhaseIcon className="project-hub__phase-dropdown-icon" />}
+                                        <span className="project-hub__phase-dropdown-label">{activePhaseLabel}</span>
+                                        <ChevronDownIcon className={`project-hub__phase-dropdown-chevron ${phaseMenuOpen ? 'is-open' : ''}`} />
+                                    </button>
 
-                            <label className="project-hub__format">
-                                <span className="project-hub-kicker">Format</span>
-                                <select
-                                    className="app-select app-select--compact"
-                                    value={storyBible.productionFormat || 'feature'}
-                                    onChange={(event) => {
-                                        const nextId = event.target.value as typeof PRODUCTION_FORMATS[number]['id'];
-                                        setStoryBible((prev) => ({
-                                            ...prev,
-                                            productionFormat: nextId,
-                                            longForm: nextId === 'epic-feature' ? (prev.longForm || { ...DEFAULT_LONG_FORM_SETTINGS }) : prev.longForm,
-                                        }));
-                                    }}
-                                >
-                                    {PRODUCTION_FORMATS.map((format) => (
-                                        <option key={format.id} value={format.id}>{format.label}</option>
-                                    ))}
-                                </select>
-                                <span className="project-hub__format-hint">{getProductionFormat(storyBible.productionFormat).tagline} — {getProductionFormat(storyBible.productionFormat).description}</span>
-                            </label>
-
-                            <ol className="project-hub__phases" role="list">
-                                {phases.map((phase, index) => {
-                                    const isActive = activePhase === phase.id || activeToolParent === phase.id;
-                                    const isPast = Boolean(phaseDone[phase.id]);
-                                    const emphasised = getProductionFormat(storyBible.productionFormat).emphasisPhases.includes(phase.id);
-                                    return (
-                                        <li key={phase.id}>
-                                            <button
-                                                type="button"
-                                                onClick={() => setActivePhase(phase.id as ProductionPhase)}
-                                                data-studio-action={`project-phase:${phase.id}`}
-                                                className={`project-hub__phase ${isActive ? 'project-hub__phase--active' : ''} ${isPast && !isActive ? 'project-hub__phase--done' : ''}`}
-                                                title={PHASE_DESCRIPTIONS[phase.id]}
-                                            >
-                                                <span className="project-hub__phase-step">{isPast && !isActive ? '✓' : index + 1}</span>
-                                                <phase.icon className="project-hub__phase-icon" />
-                                                <span className="project-hub__phase-text">
-                                                    <span className="project-hub__phase-label">{phase.label}</span>
-                                                    <span className="project-hub__phase-hint">{PHASE_DESCRIPTIONS[phase.id]}</span>
-                                                </span>
-                                                {emphasised && <span className="project-hub__phase-dot" title="Key phase for this format" />}
-                                            </button>
-                                        </li>
-                                    );
-                                })}
-                            </ol>
-
-                            <div className={`project-hub__next ${nextReadinessItem ? 'project-hub__next--attention' : 'project-hub__next--ready'}`}>
-                                <div className="project-hub-kicker">{nextReadinessItem ? 'Next step' : 'Ready to produce'}</div>
-                                <div className="project-hub__next-title">{nextReadinessItem ? nextReadinessItem.label : 'Foundation is ready'}</div>
-                                <p className="project-hub__next-text">
-                                    {nextReadinessItem
-                                        ? nextReadinessItem.detail
-                                        : nextPhase
-                                            ? `Continue with ${nextPhase.label}.`
-                                            : 'Review the final pass or export when the cut is ready.'}
-                                </p>
-                                <div className="project-hub__next-actions">
-                                    {nextReadinessItem?.onAction && (
-                                        <button type="button" className="app-button app-primary text-xs" onClick={nextReadinessItem.onAction}>
-                                            {nextReadinessItem.actionLabel}
-                                        </button>
+                                    {phaseMenuOpen && (
+                                        <div
+                                            className="app-menu project-hub__phase-menu animate-fadeIn"
+                                            role="menu"
+                                            aria-label="Project steps"
+                                            onKeyDown={handlePhaseMenuKeyDown}
+                                        >
+                                            <div className="project-hub__phase-menu-head">
+                                                <span className="app-menu-title truncate">{projectLabel}</span>
+                                                <span className="project-hub__phase-menu-progress">{progressPercent}% ready</span>
+                                            </div>
+                                            <ol className="project-hub__phase-menu-list" role="none">
+                                                {phases.map((phase, index) => {
+                                                    const isActive = activePhase === phase.id || activeToolParent === phase.id;
+                                                    const isPast = Boolean(phaseDone[phase.id]);
+                                                    const emphasised = getProductionFormat(storyBible.productionFormat).emphasisPhases.includes(phase.id);
+                                                    return (
+                                                        <li key={phase.id} role="none">
+                                                            <button
+                                                                type="button"
+                                                                role="menuitemradio"
+                                                                aria-checked={isActive}
+                                                                onClick={() => {
+                                                                    setActivePhase(phase.id as ProductionPhase);
+                                                                    setPhaseMenuOpen(false);
+                                                                }}
+                                                                data-studio-action={`project-phase:${phase.id}`}
+                                                                className={`project-hub__phase ${isActive ? 'project-hub__phase--active' : ''} ${isPast && !isActive ? 'project-hub__phase--done' : ''}`}
+                                                                title={PHASE_DESCRIPTIONS[phase.id]}
+                                                            >
+                                                                <span className="project-hub__phase-step">{isPast && !isActive ? '✓' : index + 1}</span>
+                                                                <phase.icon className="project-hub__phase-icon" />
+                                                                <span className="project-hub__phase-text">
+                                                                    <span className="project-hub__phase-label">{phase.label}</span>
+                                                                    <span className="project-hub__phase-hint">{PHASE_DESCRIPTIONS[phase.id]}</span>
+                                                                </span>
+                                                                {emphasised && <span className="project-hub__phase-dot" title="Key phase for this format" />}
+                                                            </button>
+                                                        </li>
+                                                    );
+                                                })}
+                                            </ol>
+                                            {phaseToolItems.length > 0 && (
+                                                <div className="project-hub__phase-menu-tools">
+                                                    <p className="app-menu-title">Tools &amp; projects</p>
+                                                    {phaseToolItems.map((tool) => {
+                                                        const isActive = activePhase === tool.id;
+                                                        return (
+                                                            <button
+                                                                key={tool.id}
+                                                                type="button"
+                                                                role="menuitemradio"
+                                                                aria-checked={isActive}
+                                                                onClick={() => {
+                                                                    setActivePhase(tool.id as ProductionPhase);
+                                                                    setPhaseMenuOpen(false);
+                                                                }}
+                                                                data-studio-action={`project-phase:${tool.id}`}
+                                                                title={PHASE_DESCRIPTIONS[tool.id]}
+                                                                className={`app-menu-item ${isActive ? 'project-hub__phase-menu-tool--active' : ''}`}
+                                                            >
+                                                                <tool.icon className="w-4 h-4" />
+                                                                <span>{tool.label}</span>
+                                                            </button>
+                                                        );
+                                                    })}
+                                                </div>
+                                            )}
+                                        </div>
                                     )}
-                                    {nextPhase && (
-                                        <button type="button" className="app-button app-tertiary text-xs" onClick={() => setActivePhase(nextPhase.id)}>
-                                            Open {nextPhase.label}
-                                        </button>
-                                    )}
+                                </div>
+                                <div className="project-hub__phase-bar-meta">
+                                    <span className="project-hub__phase-bar-project">{projectLabel}</span>
+                                    <span aria-hidden="true">·</span>
+                                    <span>{progressPercent}% ready</span>
                                 </div>
                             </div>
-
-                            <details className="project-hub__checklist">
-                                <summary>Setup checklist · {readinessItems.filter((item) => item.complete).length}/{readinessItems.length}</summary>
-                                <ul role="list">
-                                    {readinessItems.map((item) => (
-                                        <li key={item.id}>
-                                            <button type="button" className={`project-hub__check ${item.complete ? 'project-hub__check--done' : ''}`} onClick={item.onAction} disabled={!item.onAction}>
-                                                <span className="project-hub__check-state">{item.complete ? '✓' : '○'}</span>
-                                                <span className="project-hub__check-text">
-                                                    <span>{item.label}</span>
-                                                    <small>{item.complete ? 'Ready' : item.detail}</small>
-                                                </span>
-                                            </button>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </details>
-
-                            {getProductionFormat(storyBible.productionFormat).tips.length > 0 && (
-                                <details className="project-hub__tips">
-                                    <summary>Tips for {getProductionFormat(storyBible.productionFormat).label}</summary>
-                                    <ul>
-                                        {getProductionFormat(storyBible.productionFormat).tips.map((tip) => <li key={tip}>{tip}</li>)}
-                                    </ul>
-                                </details>
-                            )}
-
-                            {!teamMode && allowedPhaseIds.includes('team') && (
-                                <div className="project-hub__tools">
-                                    <button type="button" className={`app-button app-tertiary text-xs ${activePhase === 'team' ? 'is-active' : ''}`} onClick={() => setActivePhase('team')}>Team &amp; sync</button>
-                                </div>
-                            )}
-                        </aside>
+                        )}
 
                         <header className="project-hub__phase-head">
                             <div>

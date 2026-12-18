@@ -2,8 +2,15 @@
 // left the app, so the scenes cut together like one session.
 // r.at('word') = when that word is spoken; actions are placed slightly before it.
 
-const side = (page, ws) => page.locator(`[data-studio-action="workspace:${ws}"]`).first();
-const phase = (page, id) => page.locator(`[data-studio-action="project-phase:${id}"]`).first();
+const workspaceTrigger = (page) => page.locator('[data-studio-action="workspace-menu"]').first();
+const phaseTrigger = (page) => page.locator('[data-studio-action="project-phase-menu"]').first();
+const openMenu = async (trigger) => {
+  if (await trigger.getAttribute('aria-expanded') !== 'true') await trigger.click();
+};
+const closeMenus = async (page) => { await page.keyboard.press('Escape'); };
+
+const side = (page, ws) => page.locator(`.app-workspace-menu [data-studio-action="workspace:${ws}"]`).first();
+const phase = (page, id) => page.locator(`.project-hub__phase-menu [data-studio-action="project-phase:${id}"]`).first();
 
 export const screenScenes = {
   async s03_onboarding(r, { page }) {
@@ -38,7 +45,8 @@ export const screenScenes = {
   async s04_interface(r, { page }) {
     const nav = page.locator('[aria-label="Workspaces"]').first();
     await r.markOf('sidebar', nav);
-    const group = (name) => page.locator(`.app-sidebar__group[aria-label="${name}"] .app-sidebar__label`).first();
+    await openMenu(workspaceTrigger(page));
+    const group = (name) => page.locator(`.app-workspace-menu .app-workspace-menu__group[aria-label="${name}"] .app-workspace-menu__group-title`).first();
     await r.move(group('Project'), { at: r.at('sidebar', 1, 0.2), dx: 0.2 });
     await r.move(group('Create'), { at: r.at('Create,', 1, -0.2), dx: 0.2 });
     await r.move(group('Edit'), { at: r.at('Edit,', 1, -0.2), dx: 0.2 });
@@ -49,11 +57,13 @@ export const screenScenes = {
     await r.markOf('sidebar-simple', nav);
     await r.click(modes.getByRole('radio', { name: 'Pro' }), { at: r.at('Pro', 2, 0.1) });
     await r.markOf('sidebar-pro', nav);
+    await openMenu(workspaceTrigger(page));
     await r.move(side(page, 'set_design'), { at: r.at('Set', 1, -0.2) });
     await r.move(side(page, 'scene_map'), { at: r.at('Scene', 1, -0.1) });
     await r.scrollTo(side(page, 'analysis'), { at: r.at('Color', 1, -0.6), dur: 0.6 });
     await r.move(side(page, 'post'), { at: r.at('Color', 1, -0.1) });
     await r.move(side(page, 'analysis'), { at: r.at('Analysis', 1, -0.2) });
+    await closeMenus(page);
     await r.move(page.getByRole('button', { name: /Activity/ }).first(), { at: r.at('Activity', 1, -0.3) });
     await r.markOf('activity', page.getByRole('button', { name: /Activity/ }).first());
     await r.move(page.getByText('AI Tools').first(), { at: r.at('AI', 1, -0.3) });
@@ -73,12 +83,13 @@ export const screenScenes = {
 
   async s06_script(r, { page, demoScript }) {
     await r.markOf('hub', page.locator('main').first());
-    await r.move(page.locator('select').filter({ hasText: 'Feature / Series' }).first(), { at: r.at('format:', 1, -0.3) });
-    await r.markOf('format', page.locator('select').filter({ hasText: 'Feature / Series' }).first());
-    await r.markOf('steps', phase(page, 'script').locator('xpath=..'));
+    await r.move(phaseTrigger(page), { at: r.at('format:', 1, -0.3) });
+    await r.markOf('format', phaseTrigger(page));
+    await openMenu(phaseTrigger(page));
+    await r.markOf('steps', page.locator('.project-hub__phase-menu').first());
     await r.move(phase(page, 'script'), { at: r.at('seven', 1, -0.2) });
     await r.move(phase(page, 'marketing'), { at: r.at('production', 1) , dur: 1.2 });
-    await r.move(phase(page, 'script'), { at: r.at('script.', 1, -0.6) });
+    await r.click(phase(page, 'script'), { at: r.at('script.', 1, -0.6) });
     const editor = page.locator('.script-page__editor textarea').first();
     await r.click(editor, { at: r.at('paste', 1, -0.1), dy: 0.15 });
     await r.paste(editor, demoScript, { at: r.at('Rainline,', 1, 0.1) });
@@ -94,13 +105,16 @@ export const screenScenes = {
 
   async s07_phases(r, { page }) {
     for (const [id, word] of [['worldbuilding', 'World'], ['concept', 'Concept'], ['storyboard', 'Storyboard'], ['filming', 'Filming'], ['review', 'Review'], ['marketing', 'Marketing']]) {
+      await openMenu(phaseTrigger(page));
       await r.click(phase(page, id), { at: r.at(word, 1, -0.05), settle: 0.4 });
       await r.markOf(`phase-${id}`, page.locator('main').first());
     }
   },
 
   async s08_create(r, { page }) {
+    await openMenu(workspaceTrigger(page));
     await r.click(side(page, 'image_gen'), { at: r.at('Images', 1, -0.1) });
+    await openMenu(workspaceTrigger(page));
     await r.click(side(page, 'video_gen'), { at: r.at('Video', 1, -0.1) });
     const readiness = page.getByText(/GENERATION READINESS/i).first();
     await r.scrollTo(readiness, { at: r.at('needs', 1, -0.8) });
@@ -110,11 +124,13 @@ export const screenScenes = {
     await r.scrollTo(cost, { at: r.at('estimated', 1, -0.7) });
     await r.move(cost, { at: r.at('estimated', 1, -0.1) });
     await r.markOf('cost', cost.locator('xpath=..'));
+    await openMenu(workspaceTrigger(page));
     await r.click(side(page, 'nodes'), { at: r.at('Node', 1, -0.1), settle: 0.8 });
     await r.markOf('graph', page.locator('main').first());
   },
 
   async s09_edit_export(r, { page }) {
+    await openMenu(workspaceTrigger(page));
     await r.scrollTo(side(page, 'edit'), { at: r.at('clips', 1, -0.6) });
     await r.click(side(page, 'edit'), { at: r.at('Timeline', 1, -0.1) });
     const pageTab = (label) => page.locator('.post-pagebar__page').filter({ hasText: label }).first();
@@ -122,6 +138,7 @@ export const screenScenes = {
     await r.move(pageTab('Cut'), { at: r.at('cut,', 1, -0.2) });
     await r.move(pageTab('Color'), { at: r.at('color', 1, -0.2) });
     await r.move(pageTab('Fairlight'), { at: r.at('sound.', 1, -0.2) });
+    await openMenu(workspaceTrigger(page));
     await r.scrollTo(side(page, 'export'), { at: r.at('Export', 1, -0.7) });
     await r.click(side(page, 'export'), { at: r.at('Export', 1, -0.1) });
     for (const name of ['YouTube', 'TikTok', 'Instagram']) {

@@ -71,7 +71,6 @@ import Header from './components/Header';
 import PresenceBar from './components/PresenceBar';
 import RemoteCursorOverlay from './components/RemoteCursorOverlay';
 import StudioAgentStrip from './components/StudioAgentStrip';
-import AppSidebar from './components/AppSidebar';
 import { resolveWorkspaceNav } from './config/workspaceNav';
 import { STUDIO_AGENT_STATUS_STYLES } from './components/StudioAgentStrip';
 import ActivityCenter from './components/ActivityCenter';
@@ -773,7 +772,6 @@ const THEME_STORAGE_KEY = 'ui_theme_v1';
 const SHORTCUT_STORAGE_KEY = 'ui_shortcuts_v1';
 const STARTUP_PREFERENCES_KEY = 'startup_preferences_v1';
 const ONBOARDING_COMPLETED_KEY = 'studio_onboarding_completed_v1';
-const SIDEBAR_COLLAPSED_KEY = 'studio_sidebar_collapsed_v1';
 const WEB_TEAM_STORAGE_KEY = 'bw_active_team_id';
 const THEME_OPTIONS: Theme[] = ['dark', 'light'];
 const DEFAULT_STARTUP_PREFERENCES: StartupPreferences = {
@@ -961,14 +959,6 @@ function App() {
     // Application State
     const lastHistoryDomainRef = useRef<AppHistoryDomain | null>(null);
     const [activeWorkspace, setActiveWorkspace] = useState<Workspace>('PROJECT');
-    const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
-        if (typeof window === 'undefined') return false;
-        try {
-            return window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true';
-        } catch {
-            return false;
-        }
-    });
     const [activityDrawerOpen, setActivityDrawerOpen] = useState(false);
     const [projectMenuOpen, setProjectMenuOpen] = useState(false);
     const taskCenterTasks = useTaskCenter();
@@ -7901,14 +7891,6 @@ function App() {
         return { ok: true as const };
     }, [billingStatus?.credit_balance_cents, isByokMode, isElectron, isHostedPlan, teamId]);
 
-    useEffect(() => {
-        try {
-            window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, sidebarCollapsed ? 'true' : 'false');
-        } catch {
-            // ignore storage failures
-        }
-    }, [sidebarCollapsed]);
-
     // Surface the activity drawer automatically when the Studio Agent needs attention.
     const studioAgentNeedsAttention =
         Boolean(studioAgentState.pendingApproval)
@@ -7925,10 +7907,7 @@ function App() {
             const target = event.target as HTMLElement | null;
             const isTyping = Boolean(target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable));
             if (!(event.metaKey || event.ctrlKey) || event.altKey) return;
-            if (event.key === '\\' && !isTyping) {
-                event.preventDefault();
-                setSidebarCollapsed((value) => !value);
-            } else if (event.shiftKey && !isTyping && /^[1-8]$/.test(event.key)) {
+            if (event.shiftKey && !isTyping && /^[1-8]$/.test(event.key)) {
                 const page = POST_PAGES[Number(event.key) - 1];
                 if (page) {
                     event.preventDefault();
@@ -9306,16 +9285,6 @@ function App() {
                     : studioAgentState.status === 'completed'
                         ? 'ready'
                         : 'idle';
-    const sidebarProjectStatus: { label: string; tone: 'ready' | 'busy' | 'attention' } = isProjectLoading
-        ? { label: 'Loading', tone: 'busy' }
-        : isProjectSaving
-            ? { label: 'Saving', tone: 'busy' }
-            : isAutoSaving
-                ? { label: 'Auto-saving', tone: 'busy' }
-                : projectPath
-                    ? { label: 'Saved', tone: 'ready' }
-                    : { label: 'Choose a folder', tone: 'attention' };
-
     return (
         <div className="app-shell app-frame">
             <Header
@@ -9356,13 +9325,8 @@ function App() {
                 onUpdateProfileRole={handleUpdateProfileRole}
                 planLabel={planLabel}
                 creditBalance={creditBalance}
-                sidebarCollapsed={sidebarCollapsed}
-                onToggleSidebar={() => setSidebarCollapsed((value) => !value)}
-                breadcrumb={{
-                    group: workspaceNav.activeGroup?.name,
-                    workspace: workspaceNav.activeItem?.name,
-                    description: workspaceNav.activeItem?.description,
-                }}
+                workspaceNav={workspaceNav}
+                onSelectWorkspace={handleManualWorkspaceSwitch}
                 activity={{
                     open: activityDrawerOpen,
                     onToggle: () => setActivityDrawerOpen((value) => !value),
@@ -9409,17 +9373,6 @@ function App() {
                 localCollaboratorId={localCollaborator.id}
             />
             <div className="app-frame__body">
-                <AppSidebar
-                    nav={workspaceNav}
-                    activeWorkspace={activeWorkspace}
-                    onSwitch={handleManualWorkspaceSwitch}
-                    uiMode={uiMode}
-                    collapsed={sidebarCollapsed}
-                    projectName={projectName || storyBible.title}
-                    projectStatus={sidebarProjectStatus}
-                    onOpenProject={() => setProjectMenuOpen(true)}
-                    onOpenSettings={() => setShowSettings(true)}
-                />
                 <div className="app-frame__content">
                     {!isElectron && (trialExpired || lowCredits) && (
                         <div className="app-banner app-banner--warm">

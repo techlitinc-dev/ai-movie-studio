@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AppLogoIcon, UndoIcon, RedoIcon, InfoIcon, SettingsIcon, FolderIcon, ChevronRightIcon } from './icons';
-import { Theme, User, UserProfile } from '../types';
+import { AppLogoIcon, UndoIcon, RedoIcon, InfoIcon, SettingsIcon, FolderIcon, ChevronRightIcon, ChevronDownIcon } from './icons';
+import { Theme, User, UserProfile, Workspace } from '../types';
 import { UIMode, UI_MODE_META } from '../config/uiModes';
+import type { ResolvedWorkspaceNav } from '../config/workspaceNav';
 
 export type HeaderActivityTone = 'idle' | 'busy' | 'attention' | 'ready' | 'error';
 
@@ -41,9 +42,8 @@ interface HeaderProps {
     creditBalance?: number | null;
     /** Rendered in a collapsible drawer under the toolbar (presence + agent). */
     auxiliaryContent?: React.ReactNode;
-    sidebarCollapsed?: boolean;
-    onToggleSidebar?: () => void;
-    breadcrumb?: { group?: string; workspace?: string; description?: string };
+    workspaceNav?: ResolvedWorkspaceNav;
+    onSelectWorkspace?: (workspace: Workspace) => void;
     activity?: {
         open: boolean;
         onToggle: () => void;
@@ -56,15 +56,8 @@ interface HeaderProps {
     onProjectMenuOpenChange?: (open: boolean) => void;
 }
 
-const SidebarToggleIcon: React.FC<{ className?: string }> = ({ className }) => (
-    <svg className={className} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <rect x="2.75" y="3.75" width="14.5" height="12.5" rx="2.5" />
-        <path d="M7.5 3.75v12.5" />
-    </svg>
-);
-
-const useOutsideClose = (open: boolean, onClose: () => void) => {
-    const ref = useRef<HTMLDivElement | null>(null);
+const useOutsideClose = <T extends HTMLElement = HTMLDivElement>(open: boolean, onClose: () => void) => {
+    const ref = useRef<T | null>(null);
     useEffect(() => {
         if (!open) return;
         const handlePointer = (event: MouseEvent) => {
@@ -118,14 +111,14 @@ const Header: React.FC<HeaderProps> = ({
     planLabel,
     creditBalance,
     auxiliaryContent,
-    sidebarCollapsed = false,
-    onToggleSidebar,
-    breadcrumb,
+    workspaceNav,
+    onSelectWorkspace,
     activity,
     projectMenuOpen,
     onProjectMenuOpenChange,
 }) => {
     const [showProfileMenu, setShowProfileMenu] = useState(false);
+    const [showWorkspaceMenu, setShowWorkspaceMenu] = useState(false);
     const [internalProjectMenu, setInternalProjectMenu] = useState(false);
     const [newProfileName, setNewProfileName] = useState('');
     const [newProfileRole, setNewProfileRole] = useState<UserProfile['role']>('artist');
@@ -138,6 +131,39 @@ const Header: React.FC<HeaderProps> = ({
 
     const projectMenuRef = useOutsideClose(showProjectMenu, () => setShowProjectMenu(false));
     const profileMenuRef = useOutsideClose(showProfileMenu, () => setShowProfileMenu(false));
+    const workspaceMenuRef = useOutsideClose<HTMLElement>(showWorkspaceMenu, () => setShowWorkspaceMenu(false));
+    const workspaceTriggerRef = useRef<HTMLButtonElement | null>(null);
+    const ActiveWorkspaceIcon = workspaceNav?.activeItem?.icon;
+
+    useEffect(() => {
+        if (!showWorkspaceMenu || !workspaceMenuRef.current) return;
+        const container = workspaceMenuRef.current;
+        const target = container.querySelector<HTMLElement>('[role="menuitemradio"][aria-checked="true"]')
+            || container.querySelector<HTMLElement>('[role="menuitemradio"], [role="menuitem"]');
+        target?.focus();
+    }, [showWorkspaceMenu, workspaceMenuRef]);
+
+    const handleWorkspaceMenuKeyDown = (event: React.KeyboardEvent) => {
+        const container = workspaceMenuRef.current;
+        if (!container) return;
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            setShowWorkspaceMenu(false);
+            workspaceTriggerRef.current?.focus();
+            return;
+        }
+        if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+        const items = Array.from(container.querySelectorAll<HTMLElement>('[role="menuitemradio"], [role="menuitem"]'));
+        if (items.length === 0) return;
+        event.preventDefault();
+        const currentIndex = items.indexOf(document.activeElement as HTMLElement);
+        let nextIndex = 0;
+        if (event.key === 'ArrowDown') nextIndex = currentIndex < 0 ? 0 : (currentIndex + 1) % items.length;
+        else if (event.key === 'ArrowUp') nextIndex = currentIndex < 0 ? items.length - 1 : (currentIndex - 1 + items.length) % items.length;
+        else if (event.key === 'End') nextIndex = items.length - 1;
+        items[nextIndex]?.focus();
+    };
 
     const formattedSavedAt = lastSavedAt ? new Date(lastSavedAt).toLocaleString() : null;
     const formattedAutoSavedAt = lastAutoSavedAt ? new Date(lastAutoSavedAt).toLocaleString() : null;
@@ -164,38 +190,109 @@ const Header: React.FC<HeaderProps> = ({
         <header className="app-toolbar">
             <div className="app-toolbar__row">
                 <div className="app-toolbar__leading">
-                    <button
-                        type="button"
-                        className="toolbar-button toolbar-button--icon"
-                        onClick={onToggleSidebar}
-                        aria-label={sidebarCollapsed ? 'Show sidebar' : 'Hide sidebar'}
-                        aria-pressed={!sidebarCollapsed}
-                        title={sidebarCollapsed ? 'Show sidebar (⌘\\)' : 'Hide sidebar (⌘\\)'}
-                    >
-                        <SidebarToggleIcon className="w-[18px] h-[18px]" />
-                    </button>
                     <div className="app-toolbar__brand" title="AI Movie Studio">
                         <AppLogoIcon className="w-[18px] h-[18px] app-logo" />
                     </div>
-                    <div className="app-toolbar__crumbs" aria-label="Current workspace">
-                        {breadcrumb?.group && (
-                            <>
-                                <span className="app-toolbar__crumb app-toolbar__crumb--muted">{breadcrumb.group}</span>
-                                <ChevronRightIcon className="app-toolbar__crumb-sep" />
-                            </>
-                        )}
-                        <span className="app-toolbar__crumb">{breadcrumb?.workspace || 'Workspace'}</span>
-                        {breadcrumb?.description && (
-                            <span className="app-toolbar__crumb-hint">{breadcrumb.description}</span>
-                        )}
-                    </div>
+                    {workspaceNav && (
+                        <nav className="app-workspace-nav" aria-label="Workspaces" ref={workspaceMenuRef}>
+                            <button
+                                ref={workspaceTriggerRef}
+                                type="button"
+                                className="app-workspace-nav__trigger"
+                                onClick={() => {
+                                    setShowProjectMenu(false);
+                                    setShowProfileMenu(false);
+                                    setShowWorkspaceMenu((open) => !open);
+                                }}
+                                aria-haspopup="menu"
+                                aria-expanded={showWorkspaceMenu}
+                                title={workspaceNav.activeItem?.description || 'Switch workspace'}
+                                data-studio-action="workspace-menu"
+                            >
+                                {ActiveWorkspaceIcon && <ActiveWorkspaceIcon className="app-workspace-nav__icon" />}
+                                {workspaceNav.activeGroup && (
+                                    <>
+                                        <span className="app-workspace-nav__group">{workspaceNav.activeGroup.name}</span>
+                                        <ChevronRightIcon className="app-workspace-nav__sep" />
+                                    </>
+                                )}
+                                <span className="app-workspace-nav__current">{workspaceNav.activeItem?.name || 'Workspace'}</span>
+                                <ChevronDownIcon className={`app-workspace-nav__chevron ${showWorkspaceMenu ? 'is-open' : ''}`} />
+                            </button>
+
+                            {showWorkspaceMenu && (
+                                <div
+                                    className="app-menu app-workspace-menu toolbar-popover animate-fadeIn"
+                                    role="menu"
+                                    aria-label="Workspace switcher"
+                                    onKeyDown={handleWorkspaceMenuKeyDown}
+                                >
+                                    <div className="app-workspace-menu__grid">
+                                        {workspaceNav.groups.map((group) => (
+                                            <section key={group.id} className="app-workspace-menu__group" aria-label={group.name}>
+                                                <p className="app-menu-title app-workspace-menu__group-title" title={group.description}>{group.name}</p>
+                                                <ul className="app-workspace-menu__list" role="none">
+                                                    {group.items.map((item) => {
+                                                        const isActive = item.id === workspaceNav.activeItem?.id;
+                                                        const Icon = item.icon;
+                                                        return (
+                                                            <li key={item.id} role="none">
+                                                                <button
+                                                                    type="button"
+                                                                    role="menuitemradio"
+                                                                    aria-checked={isActive}
+                                                                    onClick={() => {
+                                                                        setShowWorkspaceMenu(false);
+                                                                        onSelectWorkspace?.(item.id);
+                                                                    }}
+                                                                    data-studio-action={`workspace:${String(item.id).toLowerCase()}`}
+                                                                    title={item.description}
+                                                                    className={`app-workspace-menu__item ${isActive ? 'app-workspace-menu__item--active' : ''}`}
+                                                                >
+                                                                    <Icon className="app-workspace-menu__item-icon" />
+                                                                    <span className="app-workspace-menu__item-label">{item.name}</span>
+                                                                    {isActive && <span className="app-workspace-menu__item-check" aria-hidden="true">✓</span>}
+                                                                </button>
+                                                            </li>
+                                                        );
+                                                    })}
+                                                </ul>
+                                                <button
+                                                    type="button"
+                                                    className="app-workspace-menu__group-hook"
+                                                    tabIndex={-1}
+                                                    aria-hidden="true"
+                                                    data-studio-action={`workspace-group:${group.id.toLowerCase()}`}
+                                                    onClick={() => {
+                                                        setShowWorkspaceMenu(false);
+                                                        if (group.items[0]) onSelectWorkspace?.(group.items[0].id);
+                                                    }}
+                                                />
+                                            </section>
+                                        ))}
+                                    </div>
+                                    <div className="app-workspace-menu__footer">
+                                        <button
+                                            type="button"
+                                            role="menuitem"
+                                            className="app-menu-item"
+                                            onClick={() => { setShowWorkspaceMenu(false); onOpenSettings?.(); }}
+                                        >
+                                            <SettingsIcon className="w-4 h-4" /> <span>Settings &amp; API Keys…</span>
+                                            <kbd className="app-menu-item__kbd">⌘,</kbd>
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+                        </nav>
+                    )}
                 </div>
 
                 <div className="app-toolbar__center">
                     <div className="relative" ref={projectMenuRef}>
                         <button
                             type="button"
-                            onClick={() => setShowProjectMenu(!showProjectMenu)}
+                            onClick={() => { setShowWorkspaceMenu(false); setShowProfileMenu(false); setShowProjectMenu(!showProjectMenu); }}
                             className="toolbar-project"
                             aria-label="Project menu"
                             aria-haspopup="menu"
@@ -318,7 +415,7 @@ const Header: React.FC<HeaderProps> = ({
                         <div className="relative" ref={profileMenuRef}>
                             <button
                                 type="button"
-                                onClick={() => setShowProfileMenu(!showProfileMenu)}
+                                onClick={() => { setShowWorkspaceMenu(false); setShowProjectMenu(false); setShowProfileMenu(!showProfileMenu); }}
                                 className="toolbar-avatar"
                                 aria-haspopup="menu"
                                 aria-expanded={showProfileMenu}

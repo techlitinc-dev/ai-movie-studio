@@ -61,7 +61,6 @@ await page.addInitScript((theme) => {
   window.localStorage.setItem('ui_theme_v1', theme);
   window.localStorage.setItem('studio_onboarding_completed_v1', 'true');
   window.localStorage.setItem('ui_mode_v1', 'pro');
-  window.localStorage.setItem('studio_sidebar_collapsed_v1', 'false');
 }, THEME);
 
 await page.goto(BASE_URL, { waitUntil: 'networkidle' });
@@ -77,9 +76,17 @@ const closeModals = async () => {
 await closeModals();
 
 const go = async (workspace) => {
-  await page.locator(`[data-studio-action="workspace:${workspace}"]`).first().click();
+  const trigger = page.locator('[data-studio-action="workspace-menu"]').first();
+  if (await trigger.getAttribute('aria-expanded') !== 'true') await trigger.click();
+  await page.locator(`.app-workspace-menu [data-studio-action="workspace:${workspace}"]`).first().click();
   await sleep(1200);
   await closeModals();
+};
+
+const goPhase = async (phaseId) => {
+  const trigger = page.locator('[data-studio-action="project-phase-menu"]').first();
+  if (await trigger.getAttribute('aria-expanded') !== 'true') await trigger.click();
+  await page.locator(`.project-hub__phase-menu [data-studio-action="project-phase:${phaseId}"]`).first().click();
 };
 
 const shoot = async (name) => {
@@ -91,7 +98,7 @@ const shoot = async (name) => {
 // 1. Project hub: script page with a sample script
 if (wants('project')) {
 await go('project');
-await page.locator('[data-studio-action="project-phase:script"]').first().click();
+await goPhase('script');
 await sleep(800);
 const editor = page.locator('.script-page__editor textarea').first();
 if (await editor.count()) {
@@ -100,7 +107,7 @@ if (await editor.count()) {
 }
 await shoot('studio-script');
 
-await page.locator('[data-studio-action="project-phase:storyboard"]').first().click();
+await goPhase('storyboard');
 await sleep(1000);
 await shoot('studio-storyboard');
 }
