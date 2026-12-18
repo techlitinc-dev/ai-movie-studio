@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { CostRate, MediaItem, RecentProject, ReferenceItem, ShotPrompt } from '../types';
 import { UploadIcon, SparklesIcon, DownloadIcon, VideoIcon } from '../components/icons';
-import { generateVideoWithVeo } from '../services/geminiService';
+import { generateVideoWithVeo } from '../services/mediaVideoRouter';
 import { generateVideoWithGrok } from '../services/xaiService';
 import {
   generateVideoWithSeedance,
@@ -69,7 +69,7 @@ import { getComfyWorkflow, parseComfyModelId } from '../services/comfyWorkflowSt
 import { runSavedComfyWorkflow } from '../services/comfyWorkflowRunner';
 import BurstFramePanel from '../components/BurstFramePanel';
 import { useLivePage } from '../mcp/livePage';
-import { analyzeImage } from '../services/geminiService';
+import { analyzeImage } from '../services/visionTextService';
 import { BURST_ANALYSIS_INSTRUCTION, buildBurstFramePrompt, checkBurstFramePrompt, parseBurstAnalysis, type BurstLighting, type BurstSubjectKind } from '../services/burstFrame';
 import { buildBurstPromptForModel, getBurstModel, nearestBurstDuration } from '../services/burstModels';
 

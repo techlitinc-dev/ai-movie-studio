@@ -99,6 +99,9 @@ export const formatUsd = (amount: number): string => {
 
 export const formatUnitSummary = (units: number, unitLabel: UsageUnit): string => {
   const safeUnits = Number.isFinite(units) ? units : 0;
+  if (unitLabel === 'kilo-token') {
+    return `${safeUnits.toFixed(safeUnits >= 10 ? 1 : 2)}k tokens`;
+  }
   const unitText = Number.isInteger(safeUnits) ? safeUnits.toFixed(0) : safeUnits.toFixed(2);
   const suffix = safeUnits === 1 ? '' : 's';
   return `${unitText} ${unitLabel}${suffix}`;

@@ -18,29 +18,11 @@
  * LLM prompt writers so they draft in the right voice from the start.
  */
 
+import { isH3OfficialPrompt } from '../prompt-profiles/h3FormatDetect.ts';
 import { isStructuredShotPrompt } from '../utils/shotVideoPrompt.ts';
+import { resolvePromptFamily, type PromptFamily, type PromptKind } from './promptFamily.ts';
 
-export type PromptKind = 'image' | 'video';
-
-export type PromptFamily =
-  | 'midjourney'
-  | 'gemini-image'
-  | 'imagen'
-  | 'flux'
-  | 'seedream'
-  | 'gpt-image'
-  | 'ideogram'
-  | 'krea'
-  | 'wan-image'
-  | 'generic-image'
-  | 'veo'
-  | 'kling'
-  | 'seedance'
-  | 'wan-video'
-  | 'ltx'
-  | 'minimax-h3'
-  | 'hailuo'
-  | 'generic-video';
+export { resolvePromptFamily, type PromptFamily, type PromptKind };
 
 export type PromptSlot =
   | 'text'        // in-image typography ("the sign reads 'OPEN'")
@@ -64,30 +46,6 @@ export type AdaptContext = {
 };
 
 const CINEMASCOPE = /2\.39|2\.35|235:100|239:100|21:9|cinemascope|anamorphic/i;
-
-export const resolvePromptFamily = (modelId: string | null | undefined, kind: PromptKind): PromptFamily => {
-  const id = String(modelId || '').toLowerCase();
-  if (kind === 'video') {
-    if (id.startsWith('veo')) return 'veo';
-    if (id.includes('kling')) return 'kling';
-    if (id.includes('seedance')) return 'seedance';
-    if (id.includes('wan')) return 'wan-video';
-    if (id.includes('ltx')) return 'ltx';
-    if (id.includes('singularity') || id.includes('minimax-h3') || id.includes('minimax/h3')) return 'minimax-h3';
-    if (id.includes('hailuo') || id.includes('minimax')) return 'hailuo';
-    return 'generic-video';
-  }
-  if (id === 'midjourney') return 'midjourney';
-  if (id === 'nano' || id === 'nano-banana-2-fal' || id.startsWith('gemini') || id.includes('nano-banana')) return 'gemini-image';
-  if (id === 'imagen') return 'imagen';
-  if (id.startsWith('flux') || id.startsWith('machgen-flux')) return 'flux';
-  if (id.includes('seedream')) return 'seedream';
-  if (id.includes('gpt-image')) return 'gpt-image';
-  if (id.includes('ideogram')) return 'ideogram';
-  if (id.includes('krea')) return 'krea';
-  if (id.includes('wan')) return 'wan-image';
-  return 'generic-image';
-};
 
 // ---------------------------------------------------------------------------
 // Sentence classification
@@ -298,8 +256,9 @@ const RECIPES: Record<PromptFamily, Recipe> = {
 export const adaptPromptForModel = (modelId: string | null | undefined, prompt: string, ctx: AdaptContext): string => {
   const raw = String(prompt || '').trim();
   if (!raw) return raw;
-  if (ctx.kind === 'video' && isStructuredShotPrompt(raw)) return raw;
+  if (ctx.kind === 'video' && isH3OfficialPrompt(raw)) return raw;
   const family = resolvePromptFamily(modelId, ctx.kind);
+  if (ctx.kind === 'video' && isStructuredShotPrompt(raw) && family === 'seedance') return raw;
   const recipe = RECIPES[family];
   const b = bucket(raw);
 
@@ -354,7 +313,9 @@ export const promptStyleGuide = (modelId: string | null | undefined, kind: Promp
     case 'ideogram':
       return 'Target model: Ideogram. Put the exact in-image text first, in quotation marks, with font feel and placement; then subject, style and lighting. No parameters, no aspect-ratio wording.';
     case 'krea':
-      return 'Target model: Krea 2. Natural language; name composition, light direction, colour palette and material texture. Medium length is fine. No parameters, no aspect-ratio wording.';
+      return /krea[- ]?3/i.test(String(modelId || ''))
+        ? 'Target model: Krea 3. Natural aesthetic prose: subject and frozen action moment, framing, light direction, palette and material texture, optical finish. Negatives go in negative_prompt, aspect ratio in image_size.'
+        : 'Target model: Krea 2. Natural language; name composition, light direction, colour palette and material texture. Medium length is fine. No parameters, no aspect-ratio wording.';
     case 'veo':
       return 'Target model: Veo 3.1. 3–6 sentences (100–150 words) in this order: cinematography (shot size, camera move, lens), subject with distinct traits, one clear action, environment, lighting/style, then audio. Dialogue as: Name says: "exact line" (no subtitles). Keep lines short — the clip is ~8 seconds. No parameters.';
     case 'kling':
@@ -362,7 +323,7 @@ export const promptStyleGuide = (modelId: string | null | undefined, kind: Promp
     case 'seedance':
       return 'Target model: Seedance. State the shot count and total length up front, then numbered shots ("Shot 1: …"). Per shot: camera move, subject action, position in frame, sound. Use explicit second ranges only for controlled multi-shot cuts. No parameters.';
     case 'minimax-h3':
-      return 'Target model: MiniMax H3 / Singularity (ComfyUI). Write concrete natural-language direction: active references and their roles first (Image 1 / Video 1 / Audio 1), then scene, spatial blocking, camera/FOV, subject action and acting beats, lighting, and timed audio/dialogue. Timed second ranges are welcome for multi-beat shots. No parameters.';
+      return 'Target model: MiniMax H3. Official 6-section Ref2VA (subject_definitions, summary, retention_analysis, detailed_description, overall_soundscape, non_diegetic_music) or 3-field base format. Spoken lines go verbatim inside <d>[Language] ...</d> with (SN) speaker IDs. Natural camera motion (kind, amplitude, speed) — never [Push in] brackets or FOV°.';
     case 'wan-video':
       return 'Target model: Wan. Lead with the shot: subject and camera first, then wardrobe, light and set dressing. Order: subject + action + environment + camera + motion quality + style. Multi-shot: one-line summary, then numbered shots with time ranges. No parameters.';
     case 'ltx':

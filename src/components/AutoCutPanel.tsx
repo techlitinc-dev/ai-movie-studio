@@ -13,7 +13,7 @@ import {
     buildAutoCutScriptBeats,
 } from '../services/autoCutService';
 import { buildCleanSpeechSegments, detectSceneSegments, detectSpeechSegments, extractAudioAsWav, type LocalAnalysis } from '../utils/autoCutLocal';
-import { transcribeAudioWithWordTimings } from '../services/geminiService';
+import { transcribeAudioWithWordTimings } from '../services/audioTranscriptionService';
 import { trackTask } from '../services/taskCenter';
 import { TimelineClip, MediaItem, TimelineTrack } from '../types';
 import { getRegisteredMediaFile } from '../services/mediaSourceService';

@@ -1,5 +1,5 @@
 /**
- * The Director's rules and checks, shared by the Gemini Director pass (geminiService) and
+ * The Director's rules and checks, shared by the LLM Director pass and
  * by external agents (Claude, Codex) that direct the storyboard scene by scene through the
  * project_director_* tools. Pure functions: no browser or React imports.
  */

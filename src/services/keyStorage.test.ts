@@ -24,20 +24,20 @@ test.beforeEach(() => {
 
 test('KeyStorageService saves an API key', () => {
   const key = 'test-api-key';
-  KeyStorageService.saveKey('gemini', key);
-  assert.equal(localStorage.getItem('gemini_api_key'), key);
+  KeyStorageService.saveKey('fal', key);
+  assert.equal(localStorage.getItem('fal_api_key'), key);
 });
 
 test('KeyStorageService retrieves an API key', () => {
   const key = 'test-api-key';
-  localStorage.setItem('gemini_api_key', key);
-  const retrievedKey = KeyStorageService.getKey('gemini');
+  localStorage.setItem('fal_api_key', key);
+  const retrievedKey = KeyStorageService.getKey('fal');
   assert.equal(retrievedKey, key);
 });
 
 test('KeyStorageService removes an API key', () => {
   const key = 'test-api-key';
-  localStorage.setItem('gemini_api_key', key);
-  KeyStorageService.removeKey('gemini');
-  assert.equal(localStorage.getItem('gemini_api_key'), null);
+  localStorage.setItem('fal_api_key', key);
+  KeyStorageService.removeKey('fal');
+  assert.equal(localStorage.getItem('fal_api_key'), null);
 });

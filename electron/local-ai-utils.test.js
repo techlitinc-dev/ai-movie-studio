@@ -3,6 +3,9 @@ const assert = require('node:assert/strict');
 const path = require('path');
 const {
   isAllowedLocalUrl,
+  isAllowedLlmBridgeUrl,
+  isBinaryContentType,
+  buildMultipartBody,
   isAllowedKimiUrl,
   parseKimiKeyFile,
   isAllowedDownloadUrl,
@@ -72,4 +75,50 @@ test('total size comes from Content-Range when resuming', () => {
   assert.equal(totalFromHeaders({ 'content-range': 'bytes 100-999/1000', 'content-length': '900' }, 100), 1000);
   assert.equal(totalFromHeaders({ 'content-length': '500' }, 0), 500);
   assert.equal(totalFromHeaders({}, 0), 0);
+});
+
+test('isAllowedLlmBridgeUrl allows public https and local/LAN http while blocking metadata and public http', () => {
+  assert.equal(isAllowedLlmBridgeUrl('https://api.openai.com/v1/chat/completions').ok, true);
+  assert.equal(isAllowedLlmBridgeUrl('https://openrouter.ai/api/v1/chat/completions').ok, true);
+  assert.equal(isAllowedLlmBridgeUrl('http://127.0.0.1:11434/v1/chat/completions').ok, true);
+  assert.equal(isAllowedLlmBridgeUrl('http://localhost:1234/v1/models').ok, true);
+  assert.equal(isAllowedLlmBridgeUrl('http://192.168.1.50:8000/v1/models').ok, true);
+
+  assert.equal(isAllowedLlmBridgeUrl('http://api.example.com/v1/chat/completions').ok, false);
+  assert.equal(isAllowedLlmBridgeUrl('http://169.254.169.254/latest/meta-data').ok, false);
+  assert.equal(isAllowedLlmBridgeUrl('https://169.254.169.254/latest/meta-data').ok, false);
+  assert.equal(isAllowedLlmBridgeUrl('http://metadata.google.internal/computeMetadata/v1').ok, false);
+  assert.equal(isAllowedLlmBridgeUrl('http://[::ffff:169.254.169.254]/').ok, false);
+  assert.equal(isAllowedLlmBridgeUrl('file:///etc/passwd').ok, false);
+  assert.equal(isAllowedLlmBridgeUrl('ftp://example.com/file').ok, false);
+});
+
+test('isBinaryContentType covers image, audio, video, octet-stream, and pdf', () => {
+  assert.equal(isBinaryContentType('audio/mpeg'), true);
+  assert.equal(isBinaryContentType('audio/wav'), true);
+  assert.equal(isBinaryContentType('video/mp4'), true);
+  assert.equal(isBinaryContentType('image/png'), true);
+  assert.equal(isBinaryContentType('application/pdf'), true);
+  assert.equal(isBinaryContentType('application/octet-stream'), true);
+  assert.equal(isBinaryContentType('application/json'), false);
+  assert.equal(isBinaryContentType('text/event-stream'), false);
+});
+
+test('buildMultipartBody preserves exact binary bytes and valid boundary framing', () => {
+  const binaryBytes = Buffer.from([0x00, 0xff, 0x0d, 0x0a, 0x89, 0x50, 0x4e, 0x47]);
+  const built = buildMultipartBody(
+    {
+      fields: { model: 'whisper-1', response_format: 'verbose_json' },
+      files: [{ field: 'file', filename: 'speech.wav', contentType: 'audio/wav', base64: binaryBytes.toString('base64') }],
+    },
+    'TESTBOUNDARY123',
+  );
+  assert.equal(built.contentType, 'multipart/form-data; boundary=TESTBOUNDARY123');
+  assert.ok(built.buffer.includes(binaryBytes), 'binary byte sequence must survive intact');
+  const text = built.buffer.toString('latin1');
+  assert.ok(text.includes('name="model"'));
+  assert.ok(text.includes('whisper-1'));
+  assert.ok(text.includes('filename="speech.wav"'));
+  assert.ok(text.includes('Content-Type: audio/wav'));
+  assert.ok(text.endsWith('--TESTBOUNDARY123--\r\n'));
 });

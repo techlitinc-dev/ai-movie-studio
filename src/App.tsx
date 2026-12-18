@@ -148,15 +148,12 @@ import {
 } from './services/studioAgentTaskService';
 import { DEFAULT_SHORTCUTS, SHORTCUT_DEFINITIONS, matchesShortcut } from './utils/shortcuts';
 import { estimateGenerationCost, formatUnitSummary } from './utils/generationPricing';
-import {
-    generateVideoWithVeo,
-    generateSpeechWithTTS,
-    generateImageWithImagen,
-    generateImageWithGemini3Pro,
-    analyzeProjectDraft,
-    analyzeVideoWithNeurocinematics,
-    transcribeAudioWithWordTimings,
-} from './services/geminiService';
+import { generateVideoWithVeo } from './services/mediaVideoRouter';
+import { generateSpeechWithTTS } from './services/speechService';
+import { generateImageWithImagen, generateImageWithGemini3Pro } from './services/mediaImageRouter';
+import { analyzeProjectDraft, analyzeVideoWithNeurocinematics } from './services/reviewTextService';
+import { transcribeAudioWithWordTimings } from './services/audioTranscriptionService';
+import { isTextLlmReady, onLlmSettingsChange } from './llm';
 import { generateSpeechWithElevenLabs } from './services/elevenLabsService';
 import {
     selectProjectFolder,
@@ -202,7 +199,7 @@ import {
     type OpenTimelineIOImportMode,
 } from './utils/openTimelineIOImport';
 import { subscribeUsage } from './utils/usageTracker';
-import { FunctionDeclaration, Type } from '@google/genai';
+import { FunctionDeclaration, Type } from './llm/schema';
 import { EFFECT_STACK_PRESETS, TRANSITIONS } from './constants';
 import { handleCloudOAuthCallback } from './services/cloudAuthService';
 import { getSupabase } from './lib/supabase';
@@ -897,7 +894,7 @@ const clampRatio = (value: number) => Math.max(0, Math.min(1, value));
 const hasAnyLocalApiKey = () => {
     if (typeof window === 'undefined') return false;
     return Boolean(
-        localStorage.getItem('gemini_api_key') ||
+        isTextLlmReady() ||
         localStorage.getItem('replicate_api_key') ||
         localStorage.getItem('openai_api_key') ||
         localStorage.getItem('elevenlabs_api_key') ||
@@ -2730,19 +2727,11 @@ function App() {
         };
     }, [isPlaying, timelineClips]);
 
-    // Check for API Key on load
+    // Check for LLM / media provider readiness on load and subscribe to LLM settings changes
     useEffect(() => {
-        const localKeyReady = hasAnyLocalApiKey();
-
-        if (window.aistudio) {
-            window.aistudio.hasSelectedApiKey().then((hasKey) => {
-                if (hasKey || localKeyReady) {
-                    setApiKeyReady(true);
-                }
-            });
-        } else if (process.env.API_KEY || localKeyReady) {
-            setApiKeyReady(true);
-        }
+        const refresh = () => setApiKeyReady(hasAnyLocalApiKey());
+        refresh();
+        return onLlmSettingsChange(refresh);
     }, []);
 
     useEffect(() => {
@@ -5658,8 +5647,8 @@ function App() {
         if (timelineClips.length === 0) {
             throw new Error('Add clips to the timeline before running a review pass.');
         }
-        if (!(localStorage.getItem('gemini_api_key') || process.env.API_KEY)) {
-            throw new Error('Add a Gemini API key in Settings to run the review pass.');
+        if (!isTextLlmReady()) {
+            throw new Error('Configure an OpenAI-compatible LLM in Settings → LLM models to run the review pass.');
         }
 
         const draftShots = buildTimelineDraftShotList({ mediaItems, timelineClips, timelineTracks });
@@ -7429,7 +7418,7 @@ function App() {
         },
         getApiSetupStatus: () => {
             const status = {
-                gemini: Boolean(localStorage.getItem('gemini_api_key')),
+                llmEndpoint: isTextLlmReady(),
                 replicate: Boolean(localStorage.getItem('replicate_api_key')),
                 openai: Boolean(localStorage.getItem('openai_api_key')),
                 fal: Boolean(localStorage.getItem('fal_api_key')),
@@ -7461,7 +7450,7 @@ function App() {
         runSetupCheck: () => {
             const status = {
                 keys: {
-                    gemini: Boolean(localStorage.getItem('gemini_api_key')),
+                    llmEndpoint: isTextLlmReady(),
                     replicate: Boolean(localStorage.getItem('replicate_api_key')),
                     openai: Boolean(localStorage.getItem('openai_api_key')),
                     fal: Boolean(localStorage.getItem('fal_api_key')),

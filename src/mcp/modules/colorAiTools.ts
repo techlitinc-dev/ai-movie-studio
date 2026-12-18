@@ -30,11 +30,11 @@ type ColorLib = {
 };
 
 export const colorLib = createServiceLoader<ColorLib>(async () => {
-  const [grading, lut, plugins, gemini, helpers] = await Promise.all([
+  const [grading, lut, plugins, colorAudio, helpers] = await Promise.all([
     import('../../utils/colorGrading.ts'),
     import('../../utils/lut.ts'),
     import('../../services/pluginService.ts'),
-    import('../../services/geminiService.ts'),
+    import('../../services/colorAudioTextService.ts'),
     import('../../utils/helpers.ts'),
   ]);
   return {
@@ -43,10 +43,10 @@ export const colorLib = createServiceLoader<ColorLib>(async () => {
     LOOK_PRESETS: grading.LOOK_PRESETS,
     parseCubeLut: lut.parseCubeLut,
     getInstalledPluginLuts: plugins.getInstalledPluginLuts as unknown as ColorLib['getInstalledPluginLuts'],
-    suggestColorGrade: gemini.suggestColorGrade,
-    matchReferenceGrade: gemini.matchReferenceGrade as unknown as ColorLib['matchReferenceGrade'],
-    gradeImageFromPrompt: gemini.gradeImageFromPrompt as unknown as ColorLib['gradeImageFromPrompt'],
-    analyzeAudioRequirements: gemini.analyzeAudioRequirements as unknown as ColorLib['analyzeAudioRequirements'],
+    suggestColorGrade: colorAudio.suggestColorGrade,
+    matchReferenceGrade: colorAudio.matchReferenceGrade as unknown as ColorLib['matchReferenceGrade'],
+    gradeImageFromPrompt: colorAudio.gradeImageFromPrompt as unknown as ColorLib['gradeImageFromPrompt'],
+    analyzeAudioRequirements: colorAudio.analyzeAudioRequirements as unknown as ColorLib['analyzeAudioRequirements'],
     extractFrameFromVideo: (url, time) => helpers.extractFrameFromVideo(url, time),
   };
 });

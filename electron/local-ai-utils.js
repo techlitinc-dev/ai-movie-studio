@@ -1,4 +1,5 @@
 const path = require('path');
+const crypto = require('crypto');
 
 /**
  * Helpers for the local AI bridge (electron/local-ai.js), kept free of Electron so
@@ -13,10 +14,26 @@ const PRIVATE_V4 = [
   /^169\.254\./,
 ];
 
+const METADATA_HOSTS = new Set([
+  'metadata.google.internal',
+  'metadata.goog',
+  '169.254.169.254',
+  '100.100.100.200',
+]);
+
+const isMetadataHost = (rawHost) => {
+  const host = String(rawHost || '').replace(/^\[|\]$/g, '').toLowerCase();
+  if (METADATA_HOSTS.has(host)) return true;
+  if (host.startsWith('169.254.')) return true;
+  // IPv4-mapped IPv6 forms like ::ffff:169.254.169.254
+  if (host.startsWith('::ffff:169.254.')) return true;
+  return false;
+};
+
 /**
  * Local model servers (Ollama, LM Studio, ComfyUI, Draw Things) live on this machine
- * or on the LAN. The bridge only talks to those, so a page cannot use it to reach the
- * internet without CORS.
+ * or on the LAN. The legacy bridge path only talks to those, so a page cannot use it
+ * to reach the internet without CORS.
  */
 const isAllowedLocalUrl = (value) => {
   let url;
@@ -30,6 +47,95 @@ const isAllowedLocalUrl = (value) => {
   if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local')) return true;
   if (host === '::1' || host.startsWith('fe80:') || host.startsWith('fd') || host.startsWith('fc')) return true;
   return PRIVATE_V4.some((pattern) => pattern.test(host));
+};
+
+/**
+ * SSRF-safe URL policy for `bridgePurpose: 'llm'`:
+ * - Allows `https:` to any public or LAN host except cloud metadata IPs/hosts.
+ * - Allows `http:` ONLY for loopback and RFC1918/ULA LAN (blocks public cleartext HTTP and link-local 169.254.*).
+ * - Blocks non-http(s) schemes.
+ */
+const isAllowedLlmBridgeUrl = (value) => {
+  let url;
+  try {
+    url = new URL(String(value));
+  } catch {
+    return { ok: false, error: 'Invalid LLM endpoint URL.' };
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    return { ok: false, error: 'Only http:// and https:// LLM endpoint URLs are allowed.' };
+  }
+  const host = url.hostname.replace(/^\[|\]$/g, '').toLowerCase();
+  if (isMetadataHost(host)) {
+    return { ok: false, error: 'Access to link-local metadata endpoints is blocked.' };
+  }
+  if (url.protocol === 'https:') {
+    return { ok: true };
+  }
+  // http: allowed only for loopback and private LAN (excluding 169.254.* already caught above).
+  if (isAllowedLocalUrl(value)) {
+    return { ok: true };
+  }
+  return {
+    ok: false,
+    error: 'Public LLM endpoints must use HTTPS (HTTP allowed only for localhost or LAN servers).',
+  };
+};
+
+const isBinaryContentType = (contentType) => {
+  return /^(image|audio|video)\/|application\/octet-stream|application\/pdf/i.test(String(contentType || ''));
+};
+
+/**
+ * Builds a proper binary-safe multipart/form-data Buffer with exact boundary headers.
+ */
+const buildMultipartBody = ({ fields = {}, files = [] } = {}, boundaryOverride) => {
+  const boundary = boundaryOverride || `----AIMovieStudioForm${crypto.randomBytes(12).toString('hex')}`;
+  const chunks = [];
+
+  const appendField = (name, value) => {
+    const safeName = String(name).replace(/[\r\n"]/g, '');
+    chunks.push(Buffer.from(
+      `--${boundary}\r\n` +
+      `Content-Disposition: form-data; name="${safeName}"\r\n\r\n` +
+      `${String(value)}\r\n`,
+      'utf8',
+    ));
+  };
+
+  for (const [key, value] of Object.entries(fields)) {
+    if (Array.isArray(value)) {
+      for (const item of value) appendField(key, item);
+    } else if (value !== undefined && value !== null) {
+      appendField(key, value);
+    }
+  }
+
+  for (const file of files) {
+    const safeField = String(file.field || 'file').replace(/[\r\n"]/g, '');
+    const safeFilename = String(file.filename || 'file.bin').replace(/[\r\n"]/g, '');
+    const safeType = String(file.contentType || 'application/octet-stream').replace(/[\r\n]/g, '');
+    const fileBuf = Buffer.isBuffer(file.buffer)
+      ? file.buffer
+      : Buffer.from(String(file.base64 || ''), 'base64');
+
+    chunks.push(Buffer.from(
+      `--${boundary}\r\n` +
+      `Content-Disposition: form-data; name="${safeField}"; filename="${safeFilename}"\r\n` +
+      `Content-Type: ${safeType}\r\n\r\n`,
+      'utf8',
+    ));
+    chunks.push(fileBuf);
+    chunks.push(Buffer.from('\r\n', 'utf8'));
+  }
+
+  chunks.push(Buffer.from(`--${boundary}--\r\n`, 'utf8'));
+
+  return {
+    boundary,
+    contentType: `multipart/form-data; boundary=${boundary}`,
+    buffer: Buffer.concat(chunks),
+  };
 };
 
 const isAllowedKimiUrl = (value) => {
@@ -121,6 +227,9 @@ const totalFromHeaders = (headers, alreadyHave) => {
 
 module.exports = {
   isAllowedLocalUrl,
+  isAllowedLlmBridgeUrl,
+  isBinaryContentType,
+  buildMultipartBody,
   isAllowedKimiUrl,
   parseKimiKeyFile,
   isAllowedDownloadUrl,

@@ -1,5 +1,6 @@
-import { Type, type FunctionDeclaration } from '@google/genai';
-import { runGeminiAgentStep } from '../../services/geminiService';
+import { Type, type FunctionDeclaration } from '../../llm/schema';
+import { llmRouter, toOpenAiTools, type ChatMessage, type ContentPart } from '../../llm';
+import { transcribeAudio } from '../../services/audioTranscriptionService';
 import { PHOTO_LIVE } from './mcpModel.ts';
 import { INPAINT_MODELS } from './inpaintModels.ts';
 
@@ -230,40 +231,69 @@ export const runPhotoCopilot = async (
   },
 ): Promise<string> => {
   const preview = await host.preview();
-  const userParts: any[] = [];
-  if (request.text?.trim()) userParts.push({ text: request.text.trim() });
-  if (request.audio) userParts.push({ text: 'The request is in this voice recording:' }, { inlineData: { mimeType: request.audio.mimeType, data: request.audio.base64 } });
-  userParts.push({ text: `Editor state: ${JSON.stringify(compact(host.state()))}` });
-  if (preview) userParts.push({ text: 'Current image:' }, { inlineData: { mimeType: preview.mimeType, data: preview.base64 } });
-  const contents: any[] = [
-    ...(opts?.history || []).filter((turn) => turn.text.trim()).map((turn) => ({ role: turn.role, parts: [{ text: turn.text }] })),
-    { role: 'user', parts: userParts },
+  const userContent: ContentPart[] = [];
+  if (request.text?.trim()) userContent.push({ type: 'text', text: request.text.trim() });
+  if (request.audio) {
+    const transcript = await transcribeAudio(request.audio);
+    userContent.push({ type: 'text', text: `Voice request: ${transcript}` });
+  }
+  userContent.push({ type: 'text', text: `Editor state: ${JSON.stringify(compact(host.state()))}` });
+  if (preview) {
+    userContent.push({
+      type: 'image_url',
+      image_url: { url: `data:${preview.mimeType};base64,${preview.base64}`, detail: 'auto' },
+    });
+  }
+
+  const messages: ChatMessage[] = [
+    { role: 'system', content: COPILOT_SYSTEM },
+    ...(opts?.history || [])
+      .filter((turn) => turn.text.trim())
+      .map((turn): ChatMessage => ({
+        role: turn.role === 'model' ? 'assistant' : 'user',
+        content: turn.text,
+      })),
+    { role: 'user', content: userContent },
   ];
-  // Gemini wants the conversation to start with a user turn.
-  while (contents.length > 1 && contents[0].role !== 'user') contents.shift();
+
+  const openAiTools = toOpenAiTools(COPILOT_TOOLS);
   const maxSteps = opts?.maxSteps ?? 10;
   for (let step = 0; step < maxSteps; step += 1) {
     if (opts?.signal?.cancelled) return 'Cancelled.';
-    const { content, functionCalls, text } = await runGeminiAgentStep(contents, COPILOT_TOOLS, COPILOT_SYSTEM);
-    contents.push(content);
-    if (!functionCalls.length) return text.trim() || 'Done.';
-    if (text.trim()) opts?.onSay?.(text.trim());
-    const responses: any[] = [];
-    for (const call of functionCalls) {
+    const res = await llmRouter.chat({
+      slot: preview ? 'vision' : 'agent',
+      messages,
+      tools: openAiTools,
+      toolChoice: 'auto',
+      temperature: 0.25,
+      maxTokens: 2048,
+    });
+    messages.push(res.message);
+    if (!res.toolCalls.length) return res.content.trim() || 'Done.';
+    if (res.content.trim()) opts?.onSay?.(res.content.trim());
+    for (const call of res.toolCalls) {
       const name = String(call.name || '');
       try {
         const { label, result } = await runCopilotTool(host, name, (call.args || {}) as Record<string, any>);
         opts?.onStep?.({ tool: name, label, ok: true });
-        responses.push({ functionResponse: { id: call.id, name, response: { ok: true, result: compact(result) } } });
+        messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify({ ok: true, result: compact(result) }) });
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         opts?.onStep?.({ tool: name, label: name, ok: false, detail: message });
-        responses.push({ functionResponse: { id: call.id, name, response: { ok: false, error: message } } });
+        messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify({ ok: false, error: message }) });
       }
       if (opts?.signal?.cancelled) break;
     }
     const after = await host.preview();
-    contents.push({ role: 'user', parts: [...responses, ...(after ? [{ text: 'Image now:' }, { inlineData: { mimeType: after.mimeType, data: after.base64 } }] : [])] });
+    if (after) {
+      messages.push({
+        role: 'user',
+        content: [
+          { type: 'text', text: 'Updated image preview:' },
+          { type: 'image_url', image_url: { url: `data:${after.mimeType};base64,${after.base64}`, detail: 'low' } },
+        ],
+      });
+    }
   }
   return 'I stopped after several steps; tell me how to proceed.';
 };

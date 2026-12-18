@@ -1,27 +1,42 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import dotenv from 'dotenv';
-import { GoogleGenAI, Type } from '@google/genai';
 import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
 
 dotenv.config({ path: '.env.local' });
 dotenv.config({ path: '.env' });
 
-const pickApiKey = (...candidates) =>
-  candidates.find((value) => value && !String(value).includes('PLACEHOLDER_API_KEY'));
+const BASE_URL = (process.env.LLM_BASE_URL || 'http://127.0.0.1:11434/v1').replace(/\/+$/, '');
+const API_KEY = process.env.LLM_API_KEY || '';
+const MODEL = process.env.LLM_MODEL || process.env.SCENE_WALL_MODEL || 'qwen3.5:9b';
 
-const API_KEY = pickApiKey(
-  process.env.API_KEY,
-  process.env.GEMINI_API_KEY,
-  process.env.VITE_GEMINI_API_KEY,
-);
-const MODEL = process.env.SCENE_WALL_MODEL || 'gemini-3.1-pro-preview';
+const Type = { OBJECT: 'object', ARRAY: 'array', STRING: 'string', NUMBER: 'number', INTEGER: 'integer', BOOLEAN: 'boolean' };
 
-if (!API_KEY || API_KEY.includes('PLACEHOLDER_API_KEY')) {
-  throw new Error('Missing valid API key. Set API_KEY, GEMINI_API_KEY, or VITE_GEMINI_API_KEY.');
-}
-
-const ai = new GoogleGenAI({ apiKey: API_KEY });
+const ai = {
+  models: {
+    generateContent: async ({ model, contents }) => {
+      const promptText = typeof contents === 'string' ? contents : JSON.stringify(contents);
+      const headers = { 'Content-Type': 'application/json' };
+      if (API_KEY) headers.Authorization = `Bearer ${API_KEY}`;
+      const res = await fetch(`${BASE_URL}/chat/completions`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          model: model || MODEL,
+          messages: [
+            { role: 'system', content: 'Return valid JSON only matching the requested schema.' },
+            { role: 'user', content: promptText },
+          ],
+          response_format: { type: 'json_object' },
+          temperature: 0.2,
+        }),
+      });
+      if (!res.ok) throw new Error(`LLM HTTP ${res.status}: ${await res.text()}`);
+      const data = await res.json();
+      return { text: data?.choices?.[0]?.message?.content || '{}' };
+    },
+  },
+};
 
 const SLUGLINE_REGEX = /^\s*(INT\.?|EXT\.?|INT\/EXT\.?|EXT\/INT\.?|I\/E\.?|E\/I\.?)[\w\s\-,'".()/:;!?]{3,}$/i;
 const SLUGLINE_TAG_PREFIX_REGEX = /^\s*(?:\[SCENE\]\s*|SCENE\s*[:\-]\s*)/i;

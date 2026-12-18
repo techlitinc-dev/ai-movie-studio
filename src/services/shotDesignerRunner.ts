@@ -117,7 +117,7 @@ const runImageModel = async (
   if (modelId === 'qwen') {
     const seed = Number.isFinite(opts?.seed) && opts!.seed! >= 0 ? Math.round(opts!.seed!) : -1;
     if (refs.length === 0) {
-      return generateImageWithRunPodZImageTurbo(prompt, { aspectRatio, seed });
+      throw new Error('Qwen Image Edit requires at least 1 reference image (select Z-Image Turbo explicitly for text-to-image).');
     }
     return generateImageWithRunPodQwenImageEdit2511(prompt, refs, { aspectRatio, outputFormat: 'png', seed });
   }

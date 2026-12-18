@@ -1,9 +1,17 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { ChatMessage } from '../types';
-import { runChat, analyzeImage } from '../services/geminiService';
+import {
+  getCapabilityReadiness,
+  isTextLlmReady,
+  llmRouter,
+  runToolLoop,
+  type ChatMessage as OpenAiChatMessage,
+  type FunctionDeclaration,
+  type ToolExecutorEntry,
+} from '../llm';
+import { analyzeImage } from '../services/visionTextService';
 import { MagicWandIcon, UploadIcon } from './icons';
 import { fileToBase64 } from '../utils/helpers';
-import { FunctionDeclaration } from '@google/genai';
 import {
   answerLocalAgentPermission,
   cancelLocalAgent,
@@ -29,7 +37,7 @@ interface AIAssistantProps {
   prefill?: { text: string; nonce: number } | null;
 }
 
-type AssistantMode = 'chat' | 'search' | 'maps' | 'thinking';
+type AssistantMode = 'chat' | 'search' | 'thinking';
 type AssistantAction = {
   id: string;
   label: string;
@@ -548,8 +556,8 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
       return;
     }
 
-    if (!apiKeyReady) {
-      alert('Please select an API key first.');
+    if (!isTextLlmReady()) {
+      alert('Please configure an OpenAI-compatible LLM endpoint in Settings → LLM models first.');
       return;
     }
 
@@ -566,40 +574,69 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
         setMessages((prev) => [...prev, buildMessage('model', responseText)]);
         setImage(null);
       } else {
-        let currentHistory = [...newHistory];
-        while (true) {
-          const response = await runChat(currentHistory, mode, tools, systemInstruction);
-          const functionCalls = response.functionCalls;
+        const readiness = getCapabilityReadiness();
+        const priorMessages: OpenAiChatMessage[] = newHistory
+          .filter((m) => m.role === 'user' || m.role === 'model')
+          .slice(0, -1)
+          .map((m) => ({
+            role: m.role === 'model' ? 'assistant' : 'user',
+            content: m.text || '',
+          }));
 
-          if (!functionCalls || functionCalls.length === 0) {
-            setMessages([...currentHistory, buildMessage('model', response.text, { grounding: extractGrounding(response) })]);
-            break;
+        const executors: Record<string, ToolExecutorEntry> = {};
+        for (const [name, fn] of Object.entries(toolExecutor || {})) {
+          if (typeof fn === 'function') {
+            executors[name] = {
+              kind: 'write',
+              run: async (args) => await fn(args),
+            };
           }
-
-          const functionCallParts = extractFunctionCallParts(response);
-          currentHistory.push(buildMessage('model', '', { toolCalls: functionCallParts.length > 0 ? functionCallParts : functionCalls }));
-
-          const toolResponses = [];
-          for (const call of functionCalls) {
-            const tool = toolExecutor[call.name];
-            if (tool) {
-              const result = await tool(call.args);
-              toolResponses.push({
-                id: call.id,
-                name: call.name,
-                response: { result },
-              });
-            } else {
-              toolResponses.push({
-                id: call.id,
-                name: call.name,
-                response: { result: { success: false, message: `Tool ${call.name} unavailable.` } },
-              });
-            }
-          }
-
-          currentHistory.push(buildMessage('tool', '', { toolResponses }));
         }
+
+        const slot = mode === 'thinking' ? 'planner' : 'agent';
+        const effectiveTools = readiness.agent ? tools : [];
+        const modeHint =
+          mode === 'search'
+            ? '\nWhen current or external facts are needed, use available search/research tools.'
+            : mode === 'thinking'
+              ? '\nThink carefully step by step internally before returning a clear, structured final answer.'
+              : '';
+
+        const result = await runToolLoop({
+          runId: `assistant-${Date.now()}`,
+          systemPrompt: `${systemInstruction || 'You are an AI filmmaking assistant.'}${modeHint}`,
+          userPrompt: userMessageText,
+          resumeState: priorMessages.length > 0
+            ? {
+                runId: `assistant-${Date.now()}`,
+                messages: [
+                  { role: 'system', content: `${systemInstruction || 'You are an AI filmmaking assistant.'}${modeHint}` },
+                  ...priorMessages,
+                  { role: 'user', content: userMessageText },
+                ],
+                iterations: 0,
+                seenCallHashes: {},
+                consecutiveToolErrors: {},
+                consumedApprovalTokens: [],
+                status: 'running',
+              }
+            : undefined,
+          toolDeclarations: effectiveTools,
+          toolExecutors: executors,
+          maxIterations: 12,
+          callModel: async (callOpts) =>
+            llmRouter.chat({
+              slot,
+              messages: callOpts.messages,
+              tools: callOpts.tools,
+              toolChoice: callOpts.toolChoice,
+              maxTokens: mode === 'thinking' ? 8192 : 4096,
+              priority: 'interactive',
+              signal: callOpts.signal,
+            }),
+        });
+
+        setMessages((prev) => [...prev, buildMessage('model', result.finalText || 'Done.')]);
       }
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
@@ -626,7 +663,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
           <h2 className="text-xl font-bold">Assistant</h2>
           {localAgents.length > 0 && (
             <div className="edit-seg" role="tablist" aria-label="Agent">
-              {([{ id: 'gemini' as AgentChoice, label: 'Gemini', ok: true }, ...localAgents.map((a) => ({ id: a.id as AgentChoice, label: a.label, ok: a.installed && a.adapterAvailable }))]).map((entry) => (
+              {([{ id: 'gemini' as AgentChoice, label: 'LLM', ok: true }, ...localAgents.map((a) => ({ id: a.id as AgentChoice, label: a.label, ok: a.installed && a.adapterAvailable }))]).map((entry) => (
                 <button key={entry.id} type="button" role="tab" aria-selected={agentChoice === entry.id} className={`edit-seg__item ${agentChoice === entry.id ? 'edit-seg__item--active' : ''}`} onClick={() => setAgentChoice(entry.id)} disabled={!entry.ok} title={entry.ok ? `Use ${entry.label}` : `${entry.label} is not installed`}>
                   {entry.label}
                 </button>

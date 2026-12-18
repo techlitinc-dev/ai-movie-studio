@@ -124,6 +124,7 @@ export type MachgenVideoOptions = {
   audio?: boolean;
   seed?: number;
   enhancePrompt?: boolean;
+  suppressHandleFallbackAppend?: boolean;
   startImage?: { base64: string; mimeType: string };
   endImage?: { base64: string; mimeType: string };
   /** Reference-to-video subjects (MiniMax H3 / Turbo, Vidu); address them as @ref1, @ref2… */
@@ -132,6 +133,9 @@ export type MachgenVideoOptions = {
 
 export const generateVideoWithMachgen = async (model: MachgenVideoModelId, prompt: string, opts: MachgenVideoOptions = {}): Promise<MediaItem> => {
   const spec = MACHGEN_VIDEO_MODELS[model];
+  if (opts.startImage && opts.references?.length) {
+    throw new Error('H3_FRAME_ROLE_CONFLICT: Cannot pass both startImage and loose references to MachGen in one request.');
+  }
   const uploads: { startUrls?: string[]; referenceUrls?: string[] } = {};
   if (opts.startImage) {
     uploads.startUrls = [await uploadToMachgen(opts.startImage, 'start.png')];

@@ -5,7 +5,7 @@
  * picking the format once in the Project hub applies them everywhere.
  */
 
-export type ProductionFormatId = 'feature' | 'epic-feature' | 'short' | 'commercial' | 'microdrama' | 'music-video' | 'documentary' | 'social';
+export type ProductionFormatId = 'feature' | 'epic-feature' | 'short' | 'trailer' | 'series' | 'commercial' | 'microdrama' | 'music-video' | 'documentary' | 'social';
 
 export type ProductionFormat = {
   id: ProductionFormatId;
@@ -145,6 +145,38 @@ export const PRODUCTION_FORMATS: ProductionFormat[] = [
     preferredVideoModels: ['veo', 'wan-v27-i2v-fal'],
     emphasisPhases: ['script', 'storyboard', 'filming', 'review'],
     tips: ['Silence removal in Auto Cut is tuned for interviews.'],
+  },
+  {
+    id: 'trailer',
+    label: 'Trailer',
+    tagline: 'Punchy promise & hook',
+    description: 'High-impact theatrical trailer built around hook, escalation, and clear genre promise without spoiling Act 3.',
+    aspectRatio: '16:9',
+    videoAspectRatio: '21:9',
+    shotDuration: 3,
+    lookSuffix: 'widescreen theatrical trailer look, dramatic lighting, crisp contrast',
+    characterSuffix: 'cinematic portrait, theatrical lighting, expressive close framing',
+    colorPresetId: 'teal-orange',
+    preferredImageModels: DEFAULT_PREFERRED_IMAGE_MODELS,
+    preferredVideoModels: ['minimax-h3-reference-fal', 'seedance-25-ref-fal', 'kling-o3-pro-fal'],
+    emphasisPhases: ['script', 'storyboard', 'filming'],
+    tips: ['Keep spoiler fraction below 60% of story events.'],
+  },
+  {
+    id: 'series',
+    label: 'Web Series',
+    tagline: 'Episodic renewable engine',
+    description: 'Multi-episode series built around a renewable conflict engine and consistent character arcs.',
+    aspectRatio: '16:9',
+    videoAspectRatio: '16:9',
+    shotDuration: 5,
+    lookSuffix: 'prestige streaming series look, natural cinematography, grounded lighting',
+    characterSuffix: 'character portrait, realistic lighting, grounded wardrobe',
+    colorPresetId: 'lifted-matte',
+    preferredImageModels: DEFAULT_PREFERRED_IMAGE_MODELS,
+    preferredVideoModels: ['minimax-h3-reference-fal', 'seedance-25-ref-fal', 'kling-o3-pro-fal'],
+    emphasisPhases: ['script', 'concept', 'storyboard', 'filming', 'review'],
+    tips: ['Use per-sequence/episode DAG batches to iterate one episode at a time.'],
   },
   {
     id: 'social',

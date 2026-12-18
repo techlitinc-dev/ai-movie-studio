@@ -36,7 +36,7 @@ import {
   type WorldTemplate,
 } from '../data/worldbuildingPresets';
 import { STYLE_PRESETS } from '../data/styleData';
-import { generateWorldbuildingFromScript } from '../services/geminiService';
+import { generateWorldbuildingFromScript } from '../services/worldCharacterTextService';
 import { normalizeWorldbuildingDraft } from '../services/worldbuildingAutoFill';
 import {
   AddIcon,

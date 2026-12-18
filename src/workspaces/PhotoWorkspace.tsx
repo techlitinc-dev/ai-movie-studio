@@ -18,7 +18,7 @@ import { inpaintWithNanoBanana, inpaintWithFlux2Pro, inpaintWithZTurboInpaint, r
 import { runMaskedInpaint, segmentImage, type SegmentBox, type SegmentPoint } from '../services/photoInpaintService';
 import { colorSelect, morphMask, toDocPoint } from './photo-pro/selectionOps.ts';
 import { DEFAULT_INPAINT_MODEL, INPAINT_MODELS, defaultInpaintResolution, inpaintModelInfo, isInpaintModelId, type InpaintModelId } from './photo-pro/inpaintModels.ts';
-import { gradeImageFromPrompt, matchReferenceGrade } from '../services/geminiService';
+import { gradeImageFromPrompt, matchReferenceGrade } from '../services/colorAudioTextService';
 import { fileToBase64 } from '../utils/helpers';
 import FxStackPanel from '../fx/ui/FxStackPanel';
 import { FxRenderer } from '../fx/renderer';

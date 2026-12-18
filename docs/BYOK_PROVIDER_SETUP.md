@@ -11,7 +11,7 @@ This guide explains where and how to configure your API keys, how supported prov
 ### Option A: In the Application Settings (All Providers)
 1. Open the application (Desktop or Web).
 2. Go to **Settings → AI providers** in the sidebar.
-3. Paste your credentials into the corresponding provider fields (Gemini, FAL, Replicate, xAI, ElevenLabs, Runway, LTX, World Labs, Sonauto, Sonilo, MachGen, Higgsfield, Brave Search, Unsplash).
+3. Configure an **OpenAI-compatible LLM profile** in **Settings → LLM & Models** (Ollama, LM Studio, vLLM, llama.cpp, OpenAI, OpenRouter, DeepSeek, Groq, Together, Fireworks, Mistral, xAI, or any Custom endpoint), and paste credentials for optional media providers (FAL, Replicate, xAI, ElevenLabs, Runway, LTX, World Labs, Sonauto, Sonilo, MachGen, Higgsfield, Brave Search, Unsplash).
 4. Click **Save**.
 
 > **Where keys are stored:** Keys entered locally in the UI are stored exclusively in your browser/webview `localStorage` on your local device. When using direct BYOK keys, requests communicate directly with each provider without passing through any intermediary server. (In the web version configured with team keys, requests route through `/api/byok/proxy` as implemented in [`src/services/byokProxyClient.ts`](../src/services/byokProxyClient.ts)).
@@ -19,13 +19,15 @@ This guide explains where and how to configure your API keys, how supported prov
 ### Option B: Local Environment Variable (`.env.local`)
 For developers running the editor locally from source:
 1. Create a `.env.local` file in the repository root (copied from `.env.example`).
-2. The application reads `VITE_GEMINI_API_KEY` for the built-in documentation support chat:
+2. The application optionally seeds your first-run OpenAI-compatible LLM profile from:
    ```bash
-   VITE_GEMINI_API_KEY=your_gemini_api_key_here
+   VITE_LLM_BASE_URL=http://localhost:11434/v1
+   VITE_LLM_MODEL=llama3.2
+   VITE_LLM_API_KEY=
    ```
 3. Restart the Vite development server (`npm run dev`).
 
-> **Note:** `VITE_GEMINI_API_KEY` is the only provider key read from `.env.local`. Other provider keys (FAL, Replicate, xAI, ElevenLabs, etc.) are entered directly in the app under **Settings → AI providers**. This customized checkout reads Kimi Coding credentials from `key.txt` in the repository root instead.
+> **Note:** All text, structured planning, vision review, embedding, STT, and TTS-text LLM calls route exclusively through OpenAI-compatible HTTP endpoints configured under **Settings → LLM & Models**. Other media provider keys (FAL, Replicate, xAI, ElevenLabs, etc.) are entered under **Settings → AI providers**.
 
 ---
 
@@ -35,7 +37,7 @@ For a comprehensive matrix of supported models and features, see [`docs/model-pr
 
 | Provider | Getting Your Key | Production Role in Editor |
 |---|---|---|
-| **Google Gemini** | [Google AI Studio](https://aistudio.google.com/app/apikey) | Script breakdown, director analysis, shot planning, scene continuity review, and native Gemini image/Veo video models. |
+| **OpenAI-compatible LLM** | Local (Ollama, LM Studio, vLLM, llama.cpp) or cloud (OpenAI, OpenRouter, DeepSeek, Groq, etc.) | All script planning (`MoviePlan`), Dialogue Doctor, shot planning, continuity review, Showrunner, embeddings, transcription, and Studio Agent tool loops. |
 | **FAL (fal.ai)** | [fal.ai Dashboard](https://fal.ai/dashboard/api-keys) | High-speed video generation (Kling, Seedance, Wan, MiniMax, LTX, PixVerse) and image generation (FLUX.3, GPT Image, Ideogram, Seedream). |
 | **Replicate** | [replicate.com/account/api-tokens](https://replicate.com/account/api-tokens) | Image generation (Flux, Qwen, Z-Image), audio separation (Demucs), and upscaling. |
 | **xAI (Grok)** | [xAI Console](https://console.x.ai/) | Grok image and video generation. |

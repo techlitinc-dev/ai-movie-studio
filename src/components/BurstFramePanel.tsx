@@ -4,7 +4,7 @@
  * through the video workspace, so every model with a start frame works.
  */
 import React, { useMemo, useState } from 'react';
-import { analyzeImage, analyzeImages } from '../services/geminiService';
+import { analyzeImage, analyzeImages } from '../services/visionTextService';
 import {
   BURST_ANALYSIS_INSTRUCTION,
   BURST_FRAME_SETTINGS,

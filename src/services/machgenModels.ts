@@ -41,6 +41,7 @@ export type MachgenVideoRequestOptions = {
   audio?: boolean;
   seed?: number;
   enhancePrompt?: boolean;
+  suppressHandleFallbackAppend?: boolean;
 };
 
 /**
@@ -71,6 +72,9 @@ export const buildMachgenVideoInput = (
   };
   if (typeof opts.seed === 'number') input.seed = opts.seed;
   if (typeof opts.enhancePrompt === 'boolean') input.enhance_prompt = opts.enhancePrompt;
+  if (uploads.startUrls?.length && uploads.referenceUrls?.length) {
+    throw new Error('H3_FRAME_ROLE_CONFLICT: Cannot pass both startUrls and referenceUrls to MachGen in one request.');
+  }
   if (uploads.startUrls?.length) {
     input.task_type = 'I2V';
     input.src_image_urls = spec.endFrame ? uploads.startUrls.slice(0, 2) : uploads.startUrls.slice(0, 1);
@@ -79,8 +83,10 @@ export const buildMachgenVideoInput = (
     input.task_type = 'R2V';
     input.src_image_urls = urls;
     input.subject_to_image_ids = Object.fromEntries(urls.map((_, index) => [`ref${index + 1}`, [index]]));
-    // Every unquoted @handle must name a subject; mention the references if the prompt does not.
-    if (!/@ref\d/.test(prompt)) input.prompt = `${prompt}\nReferences: ${urls.map((_, index) => `@ref${index + 1}`).join(', ')}.`;
+    // Every unquoted @handle must name a subject; mention the references if the prompt does not (unless official H3 format suppresses footer append).
+    if (!opts.suppressHandleFallbackAppend && !/@ref\d/.test(prompt)) {
+      input.prompt = `${prompt}\nReferences: ${urls.map((_, index) => `@ref${index + 1}`).join(', ')}.`;
+    }
   }
   return { input, duration };
 };

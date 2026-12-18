@@ -4,8 +4,12 @@ const https = require('https');
 const fs = require('fs');
 const fsp = require('fs/promises');
 const path = require('path');
+const { StringDecoder } = require('string_decoder');
 const {
   isAllowedLocalUrl,
+  isAllowedLlmBridgeUrl,
+  isBinaryContentType,
+  buildMultipartBody,
   isAllowedKimiUrl,
   parseKimiKeyFile,
   isAllowedDownloadUrl,
@@ -33,8 +37,30 @@ const clientFor = (url) => (url.protocol === 'https:' ? https : http);
 
 const KIMI_KEY_FILE = process.env.KIMI_KEY_FILE || path.resolve(__dirname, '..', 'key.txt');
 
-const request = async ({ url, method = 'GET', headers = {}, body, timeoutMs = 120000, credential } = {}) => {
-  let requestHeaders = headers;
+const MAX_MULTIPART_BYTES = 100 * 1024 * 1024; // 100 MB guard
+const activeRequests = new Map();
+
+const extractSafeResponseHeaders = (rawHeaders = {}) => {
+  const out = {};
+  for (const key of ['content-type', 'retry-after', 'x-request-id']) {
+    if (rawHeaders[key] !== undefined) out[key] = String(rawHeaders[key]);
+  }
+  return out;
+};
+
+const request = async ({
+  id,
+  url,
+  method = 'GET',
+  headers = {},
+  body,
+  bodyFormat = 'json',
+  multipart,
+  timeoutMs = 120000,
+  credential,
+  bridgePurpose,
+} = {}) => {
+  let requestHeaders = { ...headers };
   if (credential === 'kimi') {
     if (!isAllowedKimiUrl(url)) return { ok: false, status: 0, error: 'Credentialed Kimi requests only use the official coding API over HTTPS.' };
     try {
@@ -44,47 +70,195 @@ const request = async ({ url, method = 'GET', headers = {}, body, timeoutMs = 12
       if (target.origin !== base.origin || !(target.pathname === base.pathname || target.pathname.startsWith(`${base.pathname}/`))) {
         return { ok: false, status: 0, error: 'The request URL does not match the api-url in key.txt.' };
       }
-      requestHeaders = { ...headers, Authorization: `Bearer ${credentials.apiKey}` };
+      requestHeaders = { ...requestHeaders, Authorization: `Bearer ${credentials.apiKey}` };
     } catch (error) {
       return { ok: false, status: 0, error: `Could not load Kimi credentials from key.txt: ${error.message}` };
+    }
+  } else if (bridgePurpose === 'llm') {
+    const check = isAllowedLlmBridgeUrl(url);
+    if (!check.ok) {
+      return { ok: false, status: 0, error: check.error };
     }
   } else if (!isAllowedLocalUrl(url)) {
     return { ok: false, status: 0, error: 'Only local or LAN addresses are allowed.' };
   }
 
+  let payloadBuffer = null;
+  if (bodyFormat === 'multipart' && multipart) {
+    // Strip caller Content-Type so the generated boundary always matches the body bytes.
+    for (const k of Object.keys(requestHeaders)) {
+      if (k.toLowerCase() === 'content-type') delete requestHeaders[k];
+    }
+    const built = buildMultipartBody(multipart);
+    if (built.buffer.length > MAX_MULTIPART_BYTES) {
+      return { ok: false, status: 0, error: 'Multipart upload exceeds 100 MB bridge limit.' };
+    }
+    payloadBuffer = built.buffer;
+    requestHeaders['Content-Type'] = built.contentType;
+    requestHeaders['Content-Length'] = payloadBuffer.length;
+  } else if (body !== undefined && body !== null) {
+    const str = typeof body === 'string' ? body : JSON.stringify(body);
+    payloadBuffer = Buffer.from(str, 'utf8');
+    const hasCt = Object.keys(requestHeaders).some((k) => k.toLowerCase() === 'content-type');
+    if (!hasCt) requestHeaders['Content-Type'] = 'application/json';
+    requestHeaders['Content-Length'] = payloadBuffer.length;
+  }
+
   return new Promise((resolve) => {
+    let settled = false;
+    const finish = (result) => {
+      if (settled) return;
+      settled = true;
+      if (id) activeRequests.delete(id);
+      resolve(result);
+    };
+
     const target = new URL(url);
-    const payload = body === undefined || body === null ? null : (typeof body === 'string' ? body : JSON.stringify(body));
     const req = clientFor(target).request(target, {
       method,
-      headers: {
-        ...(payload !== null ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload) } : {}),
-        ...requestHeaders,
-      },
+      headers: requestHeaders,
       timeout: timeoutMs,
     }, (res) => {
       const chunks = [];
       res.on('data', (chunk) => chunks.push(chunk));
       res.on('end', () => {
         const status = res.statusCode || 0;
+        const respHeaders = extractSafeResponseHeaders(res.headers);
         const contentType = String(res.headers['content-type'] || '');
         const buffer = Buffer.concat(chunks);
-        const binary = /^image\/|octet-stream/.test(contentType);
-        resolve({
+        const binary = isBinaryContentType(contentType);
+        finish({
           ok: status >= 200 && status < 300,
           status,
+          headers: respHeaders,
           contentType,
           body: binary ? undefined : buffer.toString('utf8'),
           base64: binary ? buffer.toString('base64') : undefined,
         });
       });
     });
-    req.on('timeout', () => req.destroy(new Error(`Request timed out after ${Math.round(timeoutMs / 1000)} s`)));
-    req.on('error', (error) => resolve({ ok: false, status: 0, error: error.message }));
-    if (payload !== null) req.write(payload);
+
+    if (id) {
+      activeRequests.set(id, {
+        cancel: () => {
+          req.destroy();
+          finish({ ok: false, status: 0, cancelled: true, error: 'Request cancelled.' });
+        },
+      });
+    }
+
+    req.on('timeout', () => {
+      req.destroy(new Error(`Request timed out after ${Math.round(timeoutMs / 1000)} s`));
+    });
+    req.on('error', (error) => {
+      if (activeRequests.has(id) || !settled) {
+        finish({ ok: false, status: 0, error: error.message });
+      }
+    });
+    if (payloadBuffer !== null) req.write(payloadBuffer);
     req.end();
   });
 };
+
+const cancelRequest = ({ id } = {}) => {
+  const entry = id ? activeRequests.get(id) : null;
+  if (entry) {
+    entry.cancel();
+    return { ok: true };
+  }
+  const streamReq = id ? streams.get(id) : null;
+  if (streamReq) {
+    streamReq.destroy();
+    streams.delete(id);
+    return { ok: true };
+  }
+  return { ok: true };
+};
+
+const streamSse = ({ id, url, method = 'POST', headers = {}, body, timeoutMs = 240000, bridgePurpose } = {}) => new Promise((resolve) => {
+  if (!id) {
+    resolve({ ok: false, status: 0, error: 'Missing SSE stream id.' });
+    return;
+  }
+  if (bridgePurpose === 'llm') {
+    const check = isAllowedLlmBridgeUrl(url);
+    if (!check.ok) {
+      resolve({ ok: false, status: 0, error: check.error });
+      return;
+    }
+  } else if (!isAllowedLocalUrl(url)) {
+    resolve({ ok: false, status: 0, error: 'Only local or LAN addresses are allowed.' });
+    return;
+  }
+
+  const requestHeaders = { ...headers };
+  const payload = body === undefined ? null : Buffer.from(typeof body === 'string' ? body : JSON.stringify(body), 'utf8');
+  if (payload !== null) {
+    const hasCt = Object.keys(requestHeaders).some((k) => k.toLowerCase() === 'content-type');
+    if (!hasCt) requestHeaders['Content-Type'] = 'application/json';
+    requestHeaders['Content-Length'] = payload.length;
+  }
+  if (!Object.keys(requestHeaders).some((k) => k.toLowerCase() === 'accept')) {
+    requestHeaders.Accept = 'text/event-stream';
+  }
+
+  const target = new URL(url);
+  const req = clientFor(target).request(target, {
+    method,
+    headers: requestHeaders,
+    timeout: timeoutMs,
+  }, (res) => {
+    const status = res.statusCode || 0;
+    const respHeaders = extractSafeResponseHeaders(res.headers);
+    if (status >= 400) {
+      const chunks = [];
+      res.on('data', (chunk) => chunks.push(chunk));
+      res.on('end', () => {
+        activeRequests.delete(id);
+        broadcast('localAi:sseChunk', {
+          id,
+          status,
+          headers: respHeaders,
+          error: Buffer.concat(chunks).toString('utf8') || `HTTP ${status}`,
+        });
+      });
+      return;
+    }
+
+    const decoder = new StringDecoder('utf8');
+    res.on('data', (chunk) => {
+      const text = decoder.write(chunk);
+      if (text) {
+        broadcast('localAi:sseChunk', { id, status, headers: respHeaders, chunk: text });
+      }
+    });
+    res.on('end', () => {
+      activeRequests.delete(id);
+      const tail = decoder.end();
+      if (tail) {
+        broadcast('localAi:sseChunk', { id, status, headers: respHeaders, chunk: tail });
+      }
+      broadcast('localAi:sseChunk', { id, status, headers: respHeaders, done: true });
+    });
+  });
+
+  activeRequests.set(id, {
+    cancel: () => {
+      req.destroy();
+      activeRequests.delete(id);
+      broadcast('localAi:sseChunk', { id, error: 'Request cancelled.' });
+    },
+  });
+
+  req.on('timeout', () => req.destroy(new Error(`SSE stream timed out after ${Math.round(timeoutMs / 1000)} s`)));
+  req.on('error', (error) => {
+    activeRequests.delete(id);
+    broadcast('localAi:sseChunk', { id, error: error.message });
+  });
+  if (payload !== null) req.write(payload);
+  req.end();
+  resolve({ ok: true });
+});
 
 const streams = new Map();
 
@@ -317,8 +491,10 @@ const openFolder = async ({ path: folder } = {}) => {
 
 const register = (ipcMain) => {
   ipcMain.handle('localAi:request', (_event, payload) => request(payload));
+  ipcMain.handle('localAi:cancelRequest', (_event, payload) => cancelRequest(payload));
   ipcMain.handle('localAi:stream', (_event, payload) => stream(payload));
   ipcMain.handle('localAi:cancelStream', (_event, payload) => cancelStream(payload));
+  ipcMain.handle('localAi:streamSse', (_event, payload) => streamSse(payload));
   ipcMain.handle('localModels:download', (_event, payload) => download(payload));
   ipcMain.handle('localModels:cancel', (_event, payload) => cancelDownload(payload));
   ipcMain.handle('localModels:check', (_event, payload) => checkFiles(payload));
@@ -328,9 +504,11 @@ const register = (ipcMain) => {
 };
 
 const dispose = () => {
+  for (const entry of Array.from(activeRequests.values())) entry.cancel();
+  activeRequests.clear();
   for (const req of streams.values()) req.destroy();
   streams.clear();
   for (const id of Array.from(downloads.keys())) cancelDownload({ id });
 };
 
-module.exports = { register, dispose, request };
+module.exports = { register, dispose, request, cancelRequest, streamSse, activeRequests };

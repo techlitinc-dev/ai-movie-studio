@@ -157,11 +157,11 @@ const MODERATION_ATTEMPTS = 3;
 const nextPromptAfterModeration = async (prompt: string, attempt: number, reason: string): Promise<string> => {
   if (attempt === 1) return softenPromptForModeration(prompt, 1);
   try {
-    const { rewritePromptForModeration } = await import('./geminiService');
+    const { rewritePromptForModeration } = await import('./rewriteTextService');
     const rewritten = await rewritePromptForModeration(prompt, reason);
     if (rewritten && rewritten.trim() && rewritten.trim() !== prompt.trim()) return rewritten.trim();
   } catch (error) {
-    console.warn('[midjourney] Gemini rewrite unavailable, using local softening.', error);
+    console.warn('[midjourney] LLM rewrite unavailable, using local softening.', error);
   }
   return softenPromptForModeration(prompt, 2);
 };

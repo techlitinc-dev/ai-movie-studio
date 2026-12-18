@@ -1,6 +1,4 @@
-import { GoogleGenAI, Type } from '@google/genai';
-import { withModelFallback } from './geminiModelFallback';
-import { isLocalLlmReady, withLocalLlm } from './localLlmService';
+import { isTextLlmReady, llmRouter, Type } from '../llm';
 import {
     EditPlan,
     EditPlanFinding,
@@ -14,7 +12,6 @@ import {
     TransitionType,
 } from '../types';
 
-const EDIT_AGENT_MODEL = 'gemini-3.1-pro-preview';
 const MAX_TIMELINE_CLIPS_IN_CONTEXT = 32;
 const MAX_FINDINGS = 6;
 const MAX_OPERATIONS = 8;
@@ -32,16 +29,7 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 
 const buildId = (prefix: string) => `${prefix}-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
 
-const getAiClient = () => {
-    const envKey = process.env.API_KEY;
-    const storageKey = localStorage.getItem('gemini_api_key');
-    const apiKey = envKey || storageKey;
-
-    if (!apiKey && !isLocalLlmReady()) {
-        return null;
-    }
-    return withLocalLlm(withModelFallback(new GoogleGenAI({ apiKey: apiKey || 'local-llm' })), Boolean(apiKey));
-};
+const getAiClient = () => isTextLlmReady();
 
 const extractJsonFromText = (text: string) => {
     const trimmed = (text || '').trim();
@@ -483,7 +471,7 @@ export const buildHeuristicEditPlan = (payload: {
             : 'Timeline structure looks stable. No clear heuristic edit changes were found.',
         findings: findings.slice(0, MAX_FINDINGS),
         operations: operations.slice(0, MAX_OPERATIONS),
-        risks: ['Heuristic mode does not inspect actual frames or audio content. Regenerate with a Gemini API key for a stronger plan.'],
+        risks: ['Heuristic mode does not inspect actual frames or audio content. Configure an OpenAI-compatible LLM in Settings → LLM models for a stronger plan.'],
         source: 'heuristic',
     };
 };
@@ -502,9 +490,8 @@ export const generateEditPlan = async (payload: {
     const clipIds = new Set(payload.timelineClips.map((clip) => clip.id));
     const trackIds = new Set(payload.timelineTracks.map((track) => track.id));
     const objective = summarizeText(payload.objective, 'Tighten pacing, reduce dead air, and improve continuity.', 220);
-    const ai = getAiClient();
 
-    if (!ai) {
+    if (!getAiClient()) {
         return buildHeuristicEditPlan(payload);
     }
 
@@ -541,12 +528,12 @@ export const generateEditPlan = async (payload: {
         .filter(Boolean)
         .join('\n');
 
-    const response = await ai.models.generateContent({
-        model: EDIT_AGENT_MODEL,
-        contents: prompt,
-        config: {
-            responseMimeType: 'application/json',
-            responseSchema: {
+    try {
+        const result = await llmRouter.generateStructured<any>({
+            slot: 'fast',
+            taskLabel: 'editor-agent-edit-plan',
+            schemaName: 'EditPlan',
+            schema: {
                 type: Type.OBJECT,
                 properties: {
                     summary: { type: Type.STRING },
@@ -589,9 +576,13 @@ export const generateEditPlan = async (payload: {
                     risks: { type: Type.ARRAY, items: { type: Type.STRING } },
                 },
             },
-        },
-    });
-
-    const parsed = parseJson<any>(response.text);
-    return sanitizePlan(parsed, { objective, clipIds, trackIds }, 'ai');
+            systemPrompt: 'You are a senior film editor creating a SAFE non-destructive edit plan. Return JSON only.',
+            userPrompt: prompt,
+            temperature: 0.25,
+            maxTokens: 3000,
+        });
+        return sanitizePlan(result.data, { objective, clipIds, trackIds }, 'ai');
+    } catch {
+        return buildHeuristicEditPlan(payload);
+    }
 };

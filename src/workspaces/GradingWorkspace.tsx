@@ -6,7 +6,7 @@
 import React, { useState, useRef } from 'react';
 import { TimelineClip, MediaItem, StoryBible, AudioCue } from '../types';
 import { ColorIcon, AudioIcon, MagicWandIcon, UploadIcon, ClipboardCheckIcon, BrainIcon } from '../components/icons';
-import { analyzeAudioRequirements } from '../services/geminiService';
+import { analyzeAudioRequirements } from '../services/colorAudioTextService';
 import { extractFrameFromVideo } from '../utils/helpers';
 import { type SharedSequenceProps } from '../components/EditorPageShell';
 import ColorPage from './color-pro/ColorPage';

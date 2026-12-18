@@ -19,7 +19,7 @@ import {
     WaveformCache,
     Workspace,
 } from '../types';
-import { FunctionDeclaration } from '@google/genai';
+import { FunctionDeclaration } from '../llm/schema';
 import MediaBin from '../components/MediaBin';
 import EffectsPanel from '../components/EffectsPanel';
 import PreviewPlayer from '../components/PreviewPlayer';

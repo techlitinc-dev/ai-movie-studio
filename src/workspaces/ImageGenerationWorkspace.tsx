@@ -9,9 +9,9 @@ import {
   generateImageWithNano,
   generateImageWithReferences,
   relightImageWithGemini3Pro,
-  analyzeImage,
-  generateViMaxStoryboard,
-} from '../services/geminiService';
+} from '../services/mediaImageRouter';
+import { analyzeImage } from '../services/visionTextService';
+import { generateViMaxStoryboard } from '../services/shotDirectorTextService';
 import {
   generateImageWithFlux,
   generateImageWithFlux2Turbo,
@@ -1193,7 +1193,6 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
     if (billingMode === 'hosted') return undefined;
     if (typeof window === 'undefined') return undefined;
     const providers: string[] = [];
-    if (process.env.API_KEY || window.localStorage.getItem('gemini_api_key')) providers.push('gemini');
     if (window.localStorage.getItem('replicate_api_key')) providers.push('replicate');
     if (window.localStorage.getItem('openai_api_key')) providers.push('openai');
     if (window.localStorage.getItem('fal_api_key')) providers.push('fal');
@@ -1827,9 +1826,8 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
   };
 
   const hasGeminiKey = () => {
-    if (typeof window === 'undefined') return false;
     try {
-      return !!(localStorage.getItem('gemini_api_key') || process.env.API_KEY);
+      return typeof window !== 'undefined' && Boolean(window.localStorage.getItem('llm_settings_v1'));
     } catch {
       return false;
     }
@@ -2516,7 +2514,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
     setStatus('Generating image...');
     try {
       setActiveJobs((prev) => prev.map((job) => (job.id === jobId ? { ...job, status: 'running' } : job)));
-      const hasGeminiKey = Boolean(process.env.API_KEY || localStorage.getItem('gemini_api_key'));
+      const hasGeminiKey = false;
       const hasReplicateKey = Boolean(localStorage.getItem('replicate_api_key'));
       const fallbackGeminiFlashToReplicate = modelId === 'gemini-flash' && !hasGeminiKey && hasReplicateKey;
       const fallbackGeminiProToReplicate = modelId === 'gemini-pro' && !hasGeminiKey && hasReplicateKey;

@@ -37,7 +37,7 @@ type ByokProxyPayload<T = unknown> = {
 
 const TEAM_STORAGE_KEYS = ['bw_active_team_id', 'bw_portal_team_id'];
 const PROVIDER_KEY_STORAGE: Record<ByokProvider, string> = {
-  gemini: 'gemini_api_key',
+  gemini: '',
   replicate: 'replicate_api_key',
   openai: 'openai_api_key',
   xai: 'xai_api_key',

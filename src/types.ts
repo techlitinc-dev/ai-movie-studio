@@ -816,14 +816,19 @@ export type ScriptAnalysisResult = {
   products?: Array<{ name: string; description: string }>;
 };
 
-export type ScriptLength =
-  | 'teaser'
-  | 'trailer'
-  | 'short'
-  | 'feature'
-  | 'commercial'
-  | 'micro-drama'
-  | 'reelshort';
+export const SCRIPT_LENGTHS = [
+  'teaser',
+  'trailer',
+  'short',
+  'feature',
+  'commercial',
+  'micro-drama',
+  'reelshort',
+  'web-episode',
+  'music-video',
+] as const;
+
+export type ScriptLength = (typeof SCRIPT_LENGTHS)[number];
 
 export type ProjectCollaboratorRole = 'owner' | 'admin' | 'editor' | 'viewer';
 
@@ -1413,6 +1418,9 @@ export type StoryBible = {
   midjourneyParams?: string;
   /** Versioned visual directions, test frames, and approved Look Bible. */
   lookDevelopment?: LookDevelopmentState;
+  moviePlan?: import('./planning/types').MoviePlan;
+  moviePlanRef?: { file: string; version: number; updatedAt: string };
+  storySpineEnabled?: boolean;
 };
 
 export type StyleReference = {
@@ -1473,6 +1481,9 @@ export type ReferenceItem = {
   tags?: string[];
   consistencyLocks?: string[];
   consistencyNotes?: string;
+  actingBible?: import('./types/actingTypes').CharacterActingBible;
+  actingBibleLocks?: string[];
+  linkedMoodboardIds?: string[];
   characterBackground?: 'auto' | 'white' | 'black' | 'green' | 'natural';
   /** What the base reference wears: neutral base layer for costume-driven humans, the first outfit for creatures, uniforms, armour. */
   baseReferenceMode?: 'auto' | 'neutral' | 'outfit';
@@ -1792,6 +1803,7 @@ export type ShotPrompt = {
   actNumber?: number;
   sceneNumber?: number;
   sceneShotNumber?: number;
+  orderInScene?: number;
   shotLabel?: string;
   sceneSlugline?: string;
   prompt: string;
@@ -1863,6 +1875,13 @@ export type ShotPrompt = {
   /** Latest side-by-side comparison of the takes. */
   videoTakeComparison?: ShotVideoTakeComparison;
   analysisNotes?: string[];
+  id?: string;
+  spokenLines?: import('./planning/types').ShotSpokenLineRef[];
+  planOutOfDate?: boolean;
+  archivedByPlan?: boolean;
+  planShotEntryId?: string;
+  lastCompiledPromptHash?: string;
+  promptManuallyEdited?: boolean;
   /**
    * Burst Frame (Phil Langer) set from the Storyboard: when present, Filming uses this prompt
    * verbatim for the shot (20 static setups, hard cuts, 5 s, audio off).
@@ -2290,9 +2309,9 @@ export type ShotAnnotation = {
   updatedAt?: string;
 };
 
-export type UsageProvider = 'gemini' | 'replicate' | 'openai' | 'fal' | 'higgsfield' | 'byteplus' | 'ltx' | 'elevenlabs' | 'worldlabs' | 'xai' | 'sonauto' | 'sonilo' | 'local' | 'runway' | 'machgen' | 'sandai' | 'wavespeed' | 'runpod';
+export type UsageProvider = 'gemini' | 'replicate' | 'openai' | 'openai-compatible' | 'fal' | 'higgsfield' | 'byteplus' | 'ltx' | 'elevenlabs' | 'worldlabs' | 'xai' | 'sonauto' | 'sonilo' | 'local' | 'runway' | 'machgen' | 'sandai' | 'wavespeed' | 'runpod';
 export type UsageKind = 'image' | 'video' | 'audio' | 'edit' | 'analysis' | '3d-world' | 'other';
-export type UsageUnit = 'image' | 'second' | 'minute' | 'request' | 'clip' | 'stem';
+export type UsageUnit = 'image' | 'second' | 'minute' | 'request' | 'clip' | 'stem' | 'kilo-token';
 
 export type UsageEntry = {
   id: string;
@@ -2303,6 +2322,11 @@ export type UsageEntry = {
   unitLabel: UsageUnit;
   createdAt: string;
   note?: string;
+  costUsd?: number;
+  inputTokens?: number;
+  outputTokens?: number;
+  costCurrency?: 'USD' | 'EUR';
+  correlationId?: string;
 };
 
 export type UsageLedger = {

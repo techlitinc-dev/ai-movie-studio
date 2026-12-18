@@ -1,5 +1,5 @@
 import type { MediaItem } from '../types';
-import { localHttp } from './localLlmService';
+import { localHttp } from './localModelManager';
 
 /**
  * Draw Things (macOS/iOS) runs open-weights image models on Apple silicon and can

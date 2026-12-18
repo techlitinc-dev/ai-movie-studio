@@ -34,7 +34,8 @@ import {
 import { LayersIcon } from '../components/icons';
 import 'reactflow/dist/style.css';
 import { ClipFilters, LutId, MediaItem, NodeGraphState, NodeGraphViewport, RecentProject, ReferenceItem, ShotPrompt } from '../types';
-import { generateImageWithGemini3Pro, generateImageWithImagen, generateImageWithNano, generateImageWithReferences, generateVideoWithVeo } from '../services/geminiService';
+import { generateImageWithGemini3Pro, generateImageWithImagen, generateImageWithNano, generateImageWithReferences } from '../services/mediaImageRouter';
+import { generateVideoWithVeo } from '../services/mediaVideoRouter';
 import {
   generateImageWithControlNet,
   generateImageWithControlNetNormal,

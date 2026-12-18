@@ -1,5 +1,5 @@
 import { probeDrawThings } from './drawThingsService';
-import { localHttp, probeLocalServer } from './localLlmService';
+import { localHttp, probeLocalServer } from './localModelManager';
 import { getComfyBaseUrl } from './localModelService';
 
 export type LocalServiceId = 'draw-things' | 'comfyui' | 'ollama' | 'lmstudio';

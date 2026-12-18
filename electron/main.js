@@ -69,6 +69,41 @@ const ensureProjectFolders = async (rootPath) => {
 const PROJECT_FILE_NAME = 'project.json';
 const PROJECT_FILE_BACKUP_NAME = 'project.backup.json';
 const PROJECT_FILE_TEMP_NAME = 'project.json.tmp';
+const STORY_PLAN_FILE_NAME = 'story-plan.json';
+
+const resolveContainedProjectPath = (folderPath, relativePath) => {
+  const root = path.resolve(String(folderPath || ''));
+  const raw = String(relativePath || '').replace(/\\/g, '/');
+  if (!raw || /^[a-zA-Z]:/.test(raw)) {
+    throw new Error(`Invalid project relative path: ${relativePath}`);
+  }
+  const segments = raw.split('/');
+  if (segments.some((seg) => seg === '..')) {
+    throw new Error(`Path traversal rejected: ${relativePath}`);
+  }
+  const stripped = raw.replace(/^\/+/, '');
+  const normalized = path.posix.normalize(stripped);
+  if (!normalized || normalized === '.' || normalized === '..' || normalized.startsWith('../')) {
+    throw new Error(`Invalid project relative path: ${relativePath}`);
+  }
+  const resolved = path.resolve(root, normalized);
+  if (resolved !== root && !resolved.startsWith(root + path.sep)) {
+    throw new Error(`Path escapes project folder: ${relativePath}`);
+  }
+  return { resolved, normalized };
+};
+
+const writeJsonAtomic = async (targetPath, value) => {
+  const payload = JSON.stringify(value, null, 2);
+  const tempPath = `${targetPath}.tmp`;
+  await fs.mkdir(path.dirname(targetPath), { recursive: true });
+  try {
+    await fs.writeFile(tempPath, payload, 'utf8');
+    await fs.rename(tempPath, targetPath);
+  } finally {
+    await unlinkIfExists(tempPath);
+  }
+};
 
 const projectFilePath = (rootPath) => path.join(rootPath, PROJECT_FILE_NAME);
 const projectBackupFilePath = (rootPath) => path.join(rootPath, PROJECT_FILE_BACKUP_NAME);
@@ -369,7 +404,7 @@ ipcMain.handle('project:stat', async (_event, { folderPath }) => {
 });
 
 ipcMain.handle('project:readProjectFile', async (_event, { folderPath, relativePath }) => {
-  const targetPath = path.join(folderPath, relativePath);
+  const { resolved: targetPath } = resolveContainedProjectPath(folderPath, relativePath);
   try {
     const data = await fs.readFile(targetPath);
     return data;
@@ -382,12 +417,16 @@ ipcMain.handle('project:readProjectFile', async (_event, { folderPath, relativeP
 });
 
 ipcMain.handle('project:writeProjectFile', async (_event, { folderPath, relativePath, data, encoding }) => {
-  const targetPath = path.join(folderPath, relativePath);
-  const normalizedRelativePath = String(relativePath || '').replace(/\\/g, '/').replace(/^\/+/, '');
+  const { resolved: targetPath, normalized: normalizedRelativePath } = resolveContainedProjectPath(folderPath, relativePath);
   const resolvedEncoding = encoding || 'utf8';
   if (normalizedRelativePath === PROJECT_FILE_NAME && resolvedEncoding === 'utf8' && typeof data === 'string') {
     const parsedProject = parseProjectJson(data, PROJECT_FILE_NAME);
     await writeProjectJsonAtomic(folderPath, parsedProject);
+    return { ok: true };
+  }
+  if (normalizedRelativePath === STORY_PLAN_FILE_NAME && resolvedEncoding === 'utf8' && typeof data === 'string') {
+    const parsedPlan = parseProjectJson(data, STORY_PLAN_FILE_NAME);
+    await writeJsonAtomic(targetPath, parsedPlan);
     return { ok: true };
   }
   await fs.mkdir(path.dirname(targetPath), { recursive: true });
@@ -396,7 +435,7 @@ ipcMain.handle('project:writeProjectFile', async (_event, { folderPath, relative
 });
 
 ipcMain.handle('project:deleteProjectFile', async (_event, { folderPath, relativePath }) => {
-  const targetPath = path.join(folderPath, relativePath);
+  const { resolved: targetPath } = resolveContainedProjectPath(folderPath, relativePath);
   try {
     await fs.unlink(targetPath);
   } catch (error) {
@@ -409,7 +448,7 @@ ipcMain.handle('project:deleteProjectFile', async (_event, { folderPath, relativ
 });
 
 ipcMain.handle('project:statPath', async (_event, { folderPath, relativePath }) => {
-  const targetPath = path.join(folderPath, relativePath);
+  const { resolved: targetPath } = resolveContainedProjectPath(folderPath, relativePath);
   try {
     const stats = await fs.stat(targetPath);
     return { exists: true, mtimeMs: stats.mtimeMs, size: stats.size };

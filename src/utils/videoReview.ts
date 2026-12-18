@@ -4,7 +4,7 @@
  * camera move, whether background extras move or stand frozen like mannequins, character
  * consistency against the concept references, lip sync against the dialogue line, audio and
  * artifacts. Several takes of one shot can be compared side by side to pick the one to cut in.
- * Pure prompt building, result mapping and scoring (no network); geminiService sends it.
+ * Pure prompt building, result mapping and scoring (no network); takeReviewService sends it.
  */
 import type { ShotPrompt, ShotVideoReview, ShotVideoReviewIssue, ShotVideoReviewScores, ShotVideoTakeComparison } from '../types';
 

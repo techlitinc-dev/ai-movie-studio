@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { NeurocinematicsAnalysisResult, AudioPsychoacousticsResult } from '../types';
-import { analyzeVideoWithNeurocinematics, analyzeFramesWithNeurocinematics, analyzeAudioPsychoacoustics, analyzeTargetAudience } from '../services/geminiService';
+import { analyzeVideoWithNeurocinematics, analyzeFramesWithNeurocinematics, analyzeAudioPsychoacoustics, analyzeTargetAudience } from '../services/reviewTextService';
 import { extractFrameFromVideo, fileToBase64 } from '../utils/helpers';
 import { getSceneChangeTimes as sampleSceneChangeTimes } from '../utils/videoFrameSampling';
 

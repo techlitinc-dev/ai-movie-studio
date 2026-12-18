@@ -4,7 +4,8 @@ import { LockIcon, CheckCircleIcon, KeyboardIcon, SettingsIcon, FolderIcon, Spar
 import { ShortcutAction, ShortcutMap, StudioAgentApprovalMode, StudioAgentControlMode, Workspace } from '../types';
 import { DEFAULT_SHORTCUTS, SHORTCUT_DEFINITIONS } from '../utils/shortcuts';
 import { clearCloudAuth, getCloudAuth, getCloudClientId, setCloudClientId, startCloudOAuth } from '../services/cloudAuthService';
-import { getGoogleModelProvider, setGoogleModelProvider, GoogleModelProvider } from '../services/googleModelProvider';
+import { getCapabilityReadiness, hasAnyLlmConfigured, isTextLlmReady } from '../llm';
+import LlmModelsSettingsSection from './settings/LlmModelsSettingsSection';
 import { UNSPLASH_ACCESS_KEY_STORAGE_KEY } from '../services/unsplashService';
 import { connectMidjourney, disconnectMidjourney, getMidjourneyConcurrency, getMidjourneyStatus, isMidjourneyAgentAvailable, onMidjourneyEvent, setMidjourneyConcurrency, toggleMidjourneyWindow, type MidjourneyStatus } from '../services/midjourneyAgentService';
 import { isLocalAgentsAvailable, listLocalAgents, openLocalAgentLogin, stopLocalAgent, type LocalAgentInfo } from '../services/localAgentsService';
@@ -55,8 +56,6 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
     onUpdateStartupPreferences,
     onRestartOnboarding,
 }) => {
-    const [googleKey, setGoogleKey] = useState('');
-    const [googleProvider, setGoogleProvider] = useState<GoogleModelProvider>('gemini');
     const [replicateKey, setReplicateKey] = useState('');
     const [openAiKey, setOpenAiKey] = useState('');
     const [openAiSaved, setOpenAiSaved] = useState(false);
@@ -88,7 +87,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
     const [googleDriveClientId, setGoogleDriveClientId] = useState('');
     const [error, setError] = useState('');
     const [cloudError, setCloudError] = useState('');
-    const [googleSaved, setGoogleSaved] = useState(false);
+    const [llmVersion, setLlmVersion] = useState(0);
     const [replicateSaved, setReplicateSaved] = useState(false);
     const [xaiSaved, setXaiSaved] = useState(false);
     const [elevenLabsSaved, setElevenLabsSaved] = useState(false);
@@ -106,7 +105,6 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
     const [googleDriveConnected, setGoogleDriveConnected] = useState(false);
 
     useEffect(() => {
-        const storedGoogle = localStorage.getItem('gemini_api_key');
         const storedReplicate = localStorage.getItem('replicate_api_key');
         const storedOpenAi = localStorage.getItem(OPENAI_API_KEY_STORAGE_KEY);
         const storedXai = localStorage.getItem('xai_api_key');
@@ -122,11 +120,6 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
         const storedDropboxClient = getCloudClientId('dropbox');
         const storedGoogleDriveClient = getCloudClientId('google-drive');
 
-        if (storedGoogle) {
-            setGoogleKey(storedGoogle);
-            setGoogleSaved(true);
-        }
-        setGoogleProvider(getGoogleModelProvider());
         if (storedReplicate) {
             setReplicateKey(storedReplicate);
             setReplicateSaved(true);
@@ -285,17 +278,9 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
         setCloudError('');
 
         const hasCloudConfig = dropboxClientId.trim() || googleDriveClientId.trim();
-        if (!googleKey.trim() && !replicateKey.trim() && !openAiKey.trim() && !xaiKey.trim() && !elevenLabsKey.trim() && !sonautoKey.trim() && !soniloKey.trim() && !falKey.trim() && !runpodKey.trim() && !ltxKey.trim() && !runwayKey.trim() && !worldLabsKey.trim() && !braveSearchKey.trim() && !unsplashKey.trim() && !hasCloudConfig) {
-            setError("Please enter at least one API Key to continue.");
+        if (!hasAnyLlmConfigured() && !replicateKey.trim() && !openAiKey.trim() && !xaiKey.trim() && !elevenLabsKey.trim() && !sonautoKey.trim() && !soniloKey.trim() && !falKey.trim() && !runpodKey.trim() && !ltxKey.trim() && !runwayKey.trim() && !worldLabsKey.trim() && !braveSearchKey.trim() && !unsplashKey.trim() && !hasCloudConfig) {
+            setError("Configure an OpenAI-compatible LLM endpoint or add a media provider key to continue.");
             return;
-        }
-
-        if (googleKey.trim()) {
-            localStorage.setItem('gemini_api_key', googleKey.trim());
-        } else {
-            // Allow clearing if intended, but warn if main app features depend on it?
-            // For now, assume if they empty it, they want to clear it.
-            localStorage.removeItem('gemini_api_key');
         }
 
         if (replicateKey.trim()) {
@@ -317,8 +302,6 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
         } else {
             localStorage.removeItem('xai_api_key');
         }
-
-        setGoogleModelProvider(googleProvider);
 
         if (elevenLabsKey.trim()) {
             localStorage.setItem('elevenlabs_api_key', elevenLabsKey.trim());
@@ -435,8 +418,8 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
         onKeySelected();
     };
 
-    type SettingsSection = 'providers' | 'libraries3d' | 'agents' | 'connect' | 'cloud' | 'shortcuts' | 'startup' | 'autosave';
-    const [section, setSection] = useState<SettingsSection>('providers');
+    type SettingsSection = 'llm' | 'providers' | 'libraries3d' | 'agents' | 'connect' | 'cloud' | 'shortcuts' | 'startup' | 'autosave';
+    const [section, setSection] = useState<SettingsSection>(() => (hasAnyLlmConfigured() ? 'providers' : 'llm'));
     const [showAllProviders, setShowAllProviders] = useState(false);
     const [mjStatus, setMjStatus] = useState<MidjourneyStatus>({ available: isMidjourneyAgentAvailable(), connected: false });
     const [mjConcurrency, setMjConcurrency] = useState<number>(() => getMidjourneyConcurrency());
@@ -478,8 +461,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
         essential?: boolean;
     };
     const providers: ProviderRow[] = [
-        { id: 'google', label: 'Google Gemini', value: googleKey, setValue: setGoogleKey, saved: googleSaved, setSaved: setGoogleSaved, placeholder: 'AIzaSy…', usedFor: 'Script, Imagen, TTS and the AI Writer.', href: 'https://aistudio.google.com/app/apikey', hrefLabel: 'aistudio.google.com', essential: true },
-        { id: 'fal', label: 'fal.ai', value: falKey, setValue: setFalKey, saved: falSaved, setSaved: setFalSaved, placeholder: 'fal_…', usedFor: 'Kling, Seedance, Wan and other hosted models.', href: 'https://fal.ai/dashboard/api-keys', hrefLabel: 'fal.ai', essential: true },
+        { id: 'fal', label: 'fal.ai', value: falKey, setValue: setFalKey, saved: falSaved, setSaved: setFalSaved, placeholder: 'fal_…', usedFor: 'Kling, Seedance, Wan, MiniMax H3, Krea, Qwen Edit and hosted image/video models.', href: 'https://fal.ai/dashboard/api-keys', hrefLabel: 'fal.ai', essential: true },
         { id: 'openai', label: 'OpenAI', value: openAiKey, setValue: setOpenAiKey, saved: openAiSaved, setSaved: setOpenAiSaved, placeholder: 'sk-…', usedFor: 'GPT Image 2.6 Flare and Sunburst through the direct OpenAI Images API.', href: 'https://platform.openai.com/api-keys', hrefLabel: 'platform.openai.com', essential: true },
         { id: 'runpod', label: 'RunPod', value: runpodKey, setValue: setRunpodKey, saved: runpodSaved, setSaved: setRunpodSaved, placeholder: 'RunPod API key', usedFor: 'Z Image Turbo and Qwen Image Edit 2511.', href: 'https://www.runpod.io/console/user/settings', hrefLabel: 'runpod.io', essential: true },
         { id: 'replicate', label: 'Replicate', value: replicateKey, setValue: setReplicateKey, saved: replicateSaved, setSaved: setReplicateSaved, placeholder: 'r8_…', usedFor: 'Flux, upscaling, Lyria music, Demucs stems.', href: 'https://replicate.com/account/api-tokens', hrefLabel: 'replicate.com', essential: true },
@@ -552,16 +534,6 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                         <span className="pk-hint" style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 500 }}>Auto uses fal when a fal key is set, otherwise BytePlus. Seedance 2.5 in 4K always runs on BytePlus.</span>
                     </div>
                 )}
-                {row.id === 'google' && (
-                    <label className="pk-field settings-provider__extra">
-                        <span>Run Google models via</span>
-                        <select value={googleProvider} onChange={(e) => setGoogleProvider(e.target.value as GoogleModelProvider)}>
-                            <option value="gemini">Gemini (AI Studio)</option>
-                            <option value="replicate">Replicate</option>
-                        </select>
-                        <span className="pk-hint" style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 500 }}>Replicate makes Gemini 3 Pro + Veo work without a Gemini key.</span>
-                    </label>
-                )}
             </div>
         );
     };
@@ -591,8 +563,11 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
         </div>
     );
 
+    const llmReadiness = getCapabilityReadiness();
+    void llmVersion;
     const nav: Array<{ id: SettingsSection; label: string; hint: string; icon: React.FC<{ className?: string }> }> = [
-        { id: 'providers', label: 'AI providers', hint: `${connectedCount} of ${providers.length} connected`, icon: SparklesIcon },
+        { id: 'llm', label: 'LLM models', hint: llmReadiness.activePlannerLabel || 'Not set up', icon: SparklesIcon },
+        { id: 'providers', label: 'Media providers', hint: `${connectedCount} of ${providers.length} connected`, icon: SparklesIcon },
         { id: 'libraries3d', label: '3D libraries', hint: 'Poly Haven, ambientCG, Sketchfab …', icon: FolderIcon },
         { id: 'agents', label: 'Local agents', hint: localAgents.some((a) => a.installed) ? localAgents.filter((a) => a.installed).map((a) => a.label).join(', ') : 'Claude Code, Codex', icon: KeyboardIcon },
         { id: 'connect', label: 'Claude & Codex', hint: 'control this project from outside', icon: SparklesIcon },
@@ -623,14 +598,28 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
 
                 <div className="settings__main">
                     <div className="settings__scroll">
+                        {section === 'llm' && (
+                            <LlmModelsSettingsSection
+                                onSettingsChanged={() => {
+                                    setLlmVersion((v) => v + 1);
+                                    onKeySelected();
+                                }}
+                            />
+                        )}
                         {section === 'providers' && (
                             <div className="pk-stack">
+                                {!isTextLlmReady() && (
+                                    <div className="p-2.5 rounded border border-amber-500/40 bg-amber-500/10 text-xs text-amber-200 flex items-center justify-between gap-2">
+                                        <span>Set up an OpenAI-compatible LLM in the LLM models tab to unlock scripts, beats, agents and dialogue.</span>
+                                        <button type="button" className="edit-text-btn edit-text-btn--outline text-xs" onClick={() => setSection('llm')}>Open LLM models</button>
+                                    </div>
+                                )}
                                 <div className="settings__head">
-                                    <h3>AI providers</h3>
+                                    <h3>Media providers</h3>
                                     <p className="pk-hint">
                                         {essentialMissing === 0
-                                            ? 'Everything essential is connected. Add more providers as you need their models.'
-                                            : `Add ${essentialMissing === 4 ? 'a Gemini or fal.ai key' : 'the remaining recommended keys'} to unlock generation. Keys are stored locally and never sent anywhere but the provider.`}
+                                            ? 'Everything essential is connected. Add more media providers as you need their models.'
+                                            : 'Add your preferred media provider key (for example fal.ai, Replicate, RunPod, or OpenAI) to generate images, video and voices. Keys are stored locally.'}
                                     </p>
                                 </div>
                                 <div className="settings__providers">

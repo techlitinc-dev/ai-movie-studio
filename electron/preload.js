@@ -103,12 +103,19 @@ contextBridge.exposeInMainWorld('electron', {
   },
   localAi: {
     request: (payload) => ipcRenderer.invoke('localAi:request', payload),
+    cancelRequest: (payload) => ipcRenderer.invoke('localAi:cancelRequest', payload),
     stream: (payload) => ipcRenderer.invoke('localAi:stream', payload),
     cancelStream: (payload) => ipcRenderer.invoke('localAi:cancelStream', payload),
+    streamSse: (payload) => ipcRenderer.invoke('localAi:streamSse', payload),
     onStreamEvent: (callback) => {
       const handler = (_event, value) => callback(value);
       ipcRenderer.on('localAi:streamEvent', handler);
       return () => ipcRenderer.removeListener('localAi:streamEvent', handler);
+    },
+    onSseChunk: (callback) => {
+      const handler = (_event, value) => callback(value);
+      ipcRenderer.on('localAi:sseChunk', handler);
+      return () => ipcRenderer.removeListener('localAi:sseChunk', handler);
     },
   },
   localModels: {

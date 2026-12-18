@@ -5,7 +5,7 @@
  * the rest from here; tests use fakes instead.
  */
 import type { MediaItem } from '../types';
-import { analyzeImage } from './geminiService';
+import { analyzeImage } from './visionTextService';
 import { runBurstModel } from './burstModelRunner';
 import { splitBurstVideo } from './burstVideoSplit';
 import { startTask } from './taskCenter';
