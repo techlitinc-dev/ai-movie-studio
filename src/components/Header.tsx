@@ -55,6 +55,8 @@ interface HeaderProps {
     };
     projectMenuOpen?: boolean;
     onProjectMenuOpenChange?: (open: boolean) => void;
+    /** Optional mount slot next to the project selector for active workspace controls (e.g. Project Hub step menu). */
+    projectPhaseSlotRef?: React.Ref<HTMLDivElement>;
 }
 
 const useOutsideClose = <T extends HTMLElement = HTMLDivElement>(open: boolean, onClose: () => void) => {
@@ -118,6 +120,7 @@ const Header: React.FC<HeaderProps> = ({
     activity,
     projectMenuOpen,
     onProjectMenuOpenChange,
+    projectPhaseSlotRef,
 }) => {
     const [showProfileMenu, setShowProfileMenu] = useState(false);
     const [showWorkspaceMenu, setShowWorkspaceMenu] = useState(false);
@@ -363,6 +366,7 @@ const Header: React.FC<HeaderProps> = ({
                             </div>
                         )}
                     </div>
+                    <div ref={projectPhaseSlotRef} className="app-toolbar__phase-slot" />
                 </div>
 
                 <div className="app-toolbar__trailing">

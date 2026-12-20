@@ -1,5 +1,6 @@
 
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import BurstFrameShotModal, { shotStartFrame, type BurstSave } from '../components/BurstFrameShotModal';
 import LongFormPlanner from '../components/LongFormPlanner';
 import MovieHierarchyOutline from '../components/MovieHierarchyOutline';
@@ -262,6 +263,8 @@ interface ProjectHubWorkspaceProps {
     allowedPhases?: ProductionPhase[];
     initialPhase?: ProductionPhase;
     requestedPhase?: ProductionPhase | null;
+    /** Optional DOM node in the top toolbar where the project phase dropdown is portaled. */
+    phaseMenuPortalTarget?: HTMLElement | null;
     collaborativeLocks?: ProjectCollaborativeLock[];
     onActivityChange?: (activity: {
         activePhase: ProductionPhase;
@@ -4282,6 +4285,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     allowedPhases,
     initialPhase,
     requestedPhase = null,
+    phaseMenuPortalTarget = null,
     collaborativeLocks = [],
     onActivityChange,
     onBindStudioAutomation,
@@ -8098,6 +8102,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         );
         try {
             const generatedScript = await generateScriptWithMode(trimmedPrompt, resolvedLength, resolvedMode);
+            if (!generatedScript || !generatedScript.trim()) {
+                throw new Error('The AI writer returned an empty script. Your existing script was not changed. Check your LLM model in Settings or try Fast Mode.');
+            }
             updateBible({ script: generatedScript, title: trimmedPrompt.slice(0, 30) });
             setScriptInputMode('paste');
             fetchStyleSuggestions(generatedScript);
@@ -15154,8 +15161,99 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         </div>
     );
 
+    const phaseDropdown = !teamMode ? (
+        <div className="project-hub__phase-dropdown" ref={phaseMenuRef}>
+            <button
+                ref={phaseMenuTriggerRef}
+                type="button"
+                className="project-hub__phase-dropdown-trigger"
+                onClick={() => setPhaseMenuOpen((open) => !open)}
+                aria-haspopup="menu"
+                aria-expanded={phaseMenuOpen}
+                title="Choose project step"
+                data-studio-action="project-phase-menu"
+            >
+                {ActivePhaseIcon && <ActivePhaseIcon className="project-hub__phase-dropdown-icon" />}
+                <span className="project-hub__phase-dropdown-label">{activePhaseLabel}</span>
+                <ChevronDownIcon className={`project-hub__phase-dropdown-chevron ${phaseMenuOpen ? 'is-open' : ''}`} />
+            </button>
+
+            {phaseMenuOpen && (
+                <div
+                    className="app-menu project-hub__phase-menu animate-fadeIn"
+                    role="menu"
+                    aria-label="Project steps"
+                    onKeyDown={handlePhaseMenuKeyDown}
+                >
+                    <div className="project-hub__phase-menu-head">
+                        <span className="app-menu-title truncate">{projectLabel}</span>
+                        <span className="project-hub__phase-menu-progress">{progressPercent}% ready</span>
+                    </div>
+                    <ol className="project-hub__phase-menu-list" role="none">
+                        {phases.map((phase, index) => {
+                            const isActive = activePhase === phase.id || activeToolParent === phase.id;
+                            const isPast = Boolean(phaseDone[phase.id]);
+                            const emphasised = getProductionFormat(storyBible.productionFormat).emphasisPhases.includes(phase.id);
+                            return (
+                                <li key={phase.id} role="none">
+                                    <button
+                                        type="button"
+                                        role="menuitemradio"
+                                        aria-checked={isActive}
+                                        onClick={() => {
+                                            setActivePhase(phase.id as ProductionPhase);
+                                            setPhaseMenuOpen(false);
+                                        }}
+                                        data-studio-action={`project-phase:${phase.id}`}
+                                        className={`project-hub__phase ${isActive ? 'project-hub__phase--active' : ''} ${isPast && !isActive ? 'project-hub__phase--done' : ''}`}
+                                        title={PHASE_DESCRIPTIONS[phase.id]}
+                                    >
+                                        <span className="project-hub__phase-step">{isPast && !isActive ? '✓' : index + 1}</span>
+                                        <phase.icon className="project-hub__phase-icon" />
+                                        <span className="project-hub__phase-text">
+                                            <span className="project-hub__phase-label">{phase.label}</span>
+                                            <span className="project-hub__phase-hint">{PHASE_DESCRIPTIONS[phase.id]}</span>
+                                        </span>
+                                        {emphasised && <span className="project-hub__phase-dot" title="Key phase for this format" />}
+                                    </button>
+                                </li>
+                            );
+                        })}
+                    </ol>
+                    {phaseToolItems.length > 0 && (
+                        <div className="project-hub__phase-menu-tools">
+                            <p className="app-menu-title">Tools &amp; projects</p>
+                            {phaseToolItems.map((tool) => {
+                                const isActive = activePhase === tool.id;
+                                return (
+                                    <button
+                                        key={tool.id}
+                                        type="button"
+                                        role="menuitemradio"
+                                        aria-checked={isActive}
+                                        onClick={() => {
+                                            setActivePhase(tool.id as ProductionPhase);
+                                            setPhaseMenuOpen(false);
+                                        }}
+                                        data-studio-action={`project-phase:${tool.id}`}
+                                        title={PHASE_DESCRIPTIONS[tool.id]}
+                                        className={`app-menu-item ${isActive ? 'project-hub__phase-menu-tool--active' : ''}`}
+                                    >
+                                        <tool.icon className="w-4 h-4" />
+                                        <span>{tool.label}</span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    )}
+                </div>
+            )}
+        </div>
+    ) : null;
+
     return (
         <div className={`project-hub h-full flex flex-col ${teamMode ? 'project-hub--team' : ''}`}>
+            {!teamMode && phaseMenuPortalTarget && phaseDropdown && createPortal(phaseDropdown, phaseMenuPortalTarget)}
             {/* Main Workspace Area */}
             <div className="flex-grow overflow-hidden relative">
                 <StyleReferencePicker open={styleRefsOpen} onClose={() => setStyleRefsOpen(false)} storyBible={storyBible} setStoryBible={setStoryBible} libraryAssets={libraryAssets} />
@@ -15175,95 +15273,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                             </div>
                         )}
 
-                        {!teamMode && (
+                        {!teamMode && !phaseMenuPortalTarget && (
                             <div className="project-hub__phase-bar">
-                                <div className="project-hub__phase-dropdown" ref={phaseMenuRef}>
-                                    <button
-                                        ref={phaseMenuTriggerRef}
-                                        type="button"
-                                        className="project-hub__phase-dropdown-trigger"
-                                        onClick={() => setPhaseMenuOpen((open) => !open)}
-                                        aria-haspopup="menu"
-                                        aria-expanded={phaseMenuOpen}
-                                        title="Choose project step"
-                                        data-studio-action="project-phase-menu"
-                                    >
-                                        {ActivePhaseIcon && <ActivePhaseIcon className="project-hub__phase-dropdown-icon" />}
-                                        <span className="project-hub__phase-dropdown-label">{activePhaseLabel}</span>
-                                        <ChevronDownIcon className={`project-hub__phase-dropdown-chevron ${phaseMenuOpen ? 'is-open' : ''}`} />
-                                    </button>
-
-                                    {phaseMenuOpen && (
-                                        <div
-                                            className="app-menu project-hub__phase-menu animate-fadeIn"
-                                            role="menu"
-                                            aria-label="Project steps"
-                                            onKeyDown={handlePhaseMenuKeyDown}
-                                        >
-                                            <div className="project-hub__phase-menu-head">
-                                                <span className="app-menu-title truncate">{projectLabel}</span>
-                                                <span className="project-hub__phase-menu-progress">{progressPercent}% ready</span>
-                                            </div>
-                                            <ol className="project-hub__phase-menu-list" role="none">
-                                                {phases.map((phase, index) => {
-                                                    const isActive = activePhase === phase.id || activeToolParent === phase.id;
-                                                    const isPast = Boolean(phaseDone[phase.id]);
-                                                    const emphasised = getProductionFormat(storyBible.productionFormat).emphasisPhases.includes(phase.id);
-                                                    return (
-                                                        <li key={phase.id} role="none">
-                                                            <button
-                                                                type="button"
-                                                                role="menuitemradio"
-                                                                aria-checked={isActive}
-                                                                onClick={() => {
-                                                                    setActivePhase(phase.id as ProductionPhase);
-                                                                    setPhaseMenuOpen(false);
-                                                                }}
-                                                                data-studio-action={`project-phase:${phase.id}`}
-                                                                className={`project-hub__phase ${isActive ? 'project-hub__phase--active' : ''} ${isPast && !isActive ? 'project-hub__phase--done' : ''}`}
-                                                                title={PHASE_DESCRIPTIONS[phase.id]}
-                                                            >
-                                                                <span className="project-hub__phase-step">{isPast && !isActive ? '✓' : index + 1}</span>
-                                                                <phase.icon className="project-hub__phase-icon" />
-                                                                <span className="project-hub__phase-text">
-                                                                    <span className="project-hub__phase-label">{phase.label}</span>
-                                                                    <span className="project-hub__phase-hint">{PHASE_DESCRIPTIONS[phase.id]}</span>
-                                                                </span>
-                                                                {emphasised && <span className="project-hub__phase-dot" title="Key phase for this format" />}
-                                                            </button>
-                                                        </li>
-                                                    );
-                                                })}
-                                            </ol>
-                                            {phaseToolItems.length > 0 && (
-                                                <div className="project-hub__phase-menu-tools">
-                                                    <p className="app-menu-title">Tools &amp; projects</p>
-                                                    {phaseToolItems.map((tool) => {
-                                                        const isActive = activePhase === tool.id;
-                                                        return (
-                                                            <button
-                                                                key={tool.id}
-                                                                type="button"
-                                                                role="menuitemradio"
-                                                                aria-checked={isActive}
-                                                                onClick={() => {
-                                                                    setActivePhase(tool.id as ProductionPhase);
-                                                                    setPhaseMenuOpen(false);
-                                                                }}
-                                                                data-studio-action={`project-phase:${tool.id}`}
-                                                                title={PHASE_DESCRIPTIONS[tool.id]}
-                                                                className={`app-menu-item ${isActive ? 'project-hub__phase-menu-tool--active' : ''}`}
-                                                            >
-                                                                <tool.icon className="w-4 h-4" />
-                                                                <span>{tool.label}</span>
-                                                            </button>
-                                                        );
-                                                    })}
-                                                </div>
-                                            )}
-                                        </div>
-                                    )}
-                                </div>
+                                {phaseDropdown}
                                 <div className="project-hub__phase-bar-meta">
                                     <span className="project-hub__phase-bar-project">{projectLabel}</span>
                                     <span aria-hidden="true">·</span>

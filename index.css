@@ -276,8 +276,38 @@ body[data-theme="light"] .app-toolbar {
 
 .app-toolbar__center {
   display: flex;
+  align-items: center;
   justify-content: center;
+  gap: 0.45rem;
   min-width: 0;
+}
+
+.app-toolbar__phase-slot {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.app-toolbar__phase-slot:empty {
+  display: none;
+}
+
+.app-toolbar__phase-slot .project-hub__phase-dropdown-trigger {
+  min-width: 0;
+  max-width: min(14rem, 30vw);
+  min-height: 1.95rem;
+  padding: 0 0.55rem;
+  border-color: transparent;
+  border-radius: 0.5rem;
+  background: rgb(var(--app-muted-rgb) / 0.08);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.app-toolbar__phase-slot .project-hub__phase-dropdown-trigger:hover,
+.app-toolbar__phase-slot .project-hub__phase-dropdown-trigger[aria-expanded="true"] {
+  background: rgb(var(--app-muted-rgb) / 0.14);
+  border-color: var(--shell-hairline);
 }
 
 .app-toolbar__brand {
@@ -5587,10 +5617,12 @@ body[data-theme="light"] .studio-workspace select, body[data-theme="light"] .pro
 .scene-strip__chip--done small { color: var(--app-success); }
 .scene-strip__chip--next { border-color: rgb(87 184 148 / 0.45); background: rgb(87 184 148 / 0.08); }
 .scene-strip__note { align-self: center; padding-left: 0.35rem; color: var(--app-muted); font-size: var(--fs-2xs); white-space: nowrap; }
-.project-hub__phase-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
-.project-hub__phase-head h3 { margin: 0.1rem 0 0; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.015em; }
-.project-hub__phase-head p { margin: 0.2rem 0 0; color: var(--app-muted); font-size: 0.86rem; }
-.project-hub__phase-nav { display: flex; gap: 0.25rem; }
+.project-hub__phase-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; margin-bottom: 0.25rem; min-width: 0; }
+.project-hub__phase-head > div:first-child { display: flex; align-items: baseline; gap: 0.65rem; min-width: 0; overflow: hidden; white-space: nowrap; }
+.project-hub__phase-head .project-hub-kicker { flex: 0 0 auto; white-space: nowrap; }
+.project-hub__phase-head h3 { flex: 0 0 auto; margin: 0; font-size: 1.15rem; font-weight: 700; letter-spacing: -0.015em; line-height: 1.2; white-space: nowrap; }
+.project-hub__phase-head p { min-width: 0; margin: 0; color: var(--app-muted); font-size: 0.82rem; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.project-hub__phase-nav { display: flex; flex: 0 0 auto; gap: 0.25rem; white-space: nowrap; }
 
 /* Quick start blocks (Composite etc.) -------------------------------------- */
 .quickstart { display: grid; gap: 0.5rem; }

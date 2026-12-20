@@ -958,6 +958,7 @@ function App() {
     const [activeWorkspace, setActiveWorkspace] = useState<Workspace>('PROJECT');
     const [activityDrawerOpen, setActivityDrawerOpen] = useState(false);
     const [projectMenuOpen, setProjectMenuOpen] = useState(false);
+    const [projectPhaseSlot, setProjectPhaseSlot] = useState<HTMLDivElement | null>(null);
     const taskCenterTasks = useTaskCenter();
     useAgentTaskBridge();
     const [
@@ -8829,6 +8830,7 @@ function App() {
                         onBuildSceneWallFromContext={(sourceName) => buildSceneWallFromCurrentProject(sourceName || 'Project Context')}
                         collaborativeLocks={activeCollaborativeLocks}
                         requestedPhase={projectHubRequestedPhase}
+                        phaseMenuPortalTarget={projectPhaseSlot}
                         onBindStudioAutomation={(bindings) => {
                             projectHubAutomationRef.current = bindings;
                         }}
@@ -9326,6 +9328,7 @@ function App() {
                 }}
                 projectMenuOpen={projectMenuOpen}
                 onProjectMenuOpenChange={setProjectMenuOpen}
+                projectPhaseSlotRef={setProjectPhaseSlot}
                 auxiliaryContent={(
                     <div className="app-activity-grid">
                         <div className="app-activity-grid__full">
