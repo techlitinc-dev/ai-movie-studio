@@ -465,6 +465,22 @@ ipcMain.handle('project:readFile', async (_event, { filePath }) => {
   return data;
 });
 
+ipcMain.handle('project:saveFileDialog', async (_event, { defaultPath, filters } = {}) => {
+  const result = await dialog.showSaveDialog({
+    defaultPath: defaultPath || undefined,
+    filters: Array.isArray(filters) ? filters : undefined,
+  });
+  if (result.canceled || !result.filePath) return null;
+  return result.filePath;
+});
+
+ipcMain.handle('project:writeFileAnywhere', async (_event, { filePath, data } = {}) => {
+  if (!filePath || !data) return { ok: false };
+  await fs.mkdir(path.dirname(filePath), { recursive: true });
+  await fs.writeFile(filePath, Buffer.from(data));
+  return { ok: true };
+});
+
 ipcMain.handle('project:prepareVideoForEditing', async (_event, { filePath, fileName }) => {
   const cacheRoot = path.join(app.getPath('userData'), 'media-cache', 'video-proxies');
   const sourcePath = path.resolve(filePath);

@@ -14,6 +14,8 @@ contextBridge.exposeInMainWorld('electron', {
     deleteProjectFile: (payload) => ipcRenderer.invoke('project:deleteProjectFile', payload),
     statProjectPath: (payload) => ipcRenderer.invoke('project:statPath', payload),
     readFile: (payload) => ipcRenderer.invoke('project:readFile', payload),
+    saveFileDialog: (payload) => ipcRenderer.invoke('project:saveFileDialog', payload),
+    writeFileAnywhere: (payload) => ipcRenderer.invoke('project:writeFileAnywhere', payload),
     prepareVideoForEditing: (payload) => ipcRenderer.invoke('project:prepareVideoForEditing', payload),
     openFolder: (payload) => ipcRenderer.invoke('project:openFolder', payload),
     listSystemFonts: () => ipcRenderer.invoke('project:listSystemFonts'),
