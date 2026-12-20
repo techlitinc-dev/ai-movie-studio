@@ -9,6 +9,8 @@ import { generateTextWithLlm } from './textGenerationService';
 
 export const getScriptLengthInstruction = (length: ScriptLength | string): string => {
   switch (length) {
+    case 'teaser':
+      return 'Target a tight 30-second teaser with an instant visual hook, 3–5 escalating beats, and a strong closing button.';
     case 'trailer':
       return 'Target a tight theatrical trailer (60–120 seconds, ~8–15 punchy montage beats with strong hook, escalating tension, and button).';
     case 'commercial':
@@ -16,7 +18,10 @@ export const getScriptLengthInstruction = (length: ScriptLength | string): strin
     case 'short':
       return 'Target a 3–10 minute short film (~3–10 screenplay pages, 3–7 focused scenes with earned emotional turn).';
     case 'microdrama':
+    case 'micro-drama':
       return 'Target a vertical microdrama episode (60–120 seconds, sharp hook in first 5 seconds, tight dialogue turns, ending on a strong turn).';
+    case 'reelshort':
+      return 'Target a ReelShort vertical episode (2–4 minutes, fast hook, escalating conflict turns, crisp dialogue, and a cliffhanger ending).';
     case 'episode':
     case 'web-episode':
       return 'Target a complete web/TV episode with teaser, structured acts, rising stakes, and clean end turn.';
@@ -38,7 +43,7 @@ export const generateScriptWithMode = async (
   const slot = mode === 'fast' ? 'fast' : 'writer';
   const maxTokens = length === 'feature' ? 12_000 : length === 'short' ? 8_000 : 4_800;
 
-  return generateTextWithLlm(
+  const result = await generateTextWithLlm(
     `${prompt}\n\nFormat requirement:\n${lengthRule}\n\nWrite standard screenplay formatting with INT./EXT. sluglines, concise playable action lines, uppercase character cues, and realistic spoken dialogue.`,
     {
       slot,
@@ -47,8 +52,16 @@ export const generateScriptWithMode = async (
       temperature: 0.75,
       maxTokens,
       taskLabel: `generate-script-${length}`,
+      throwOnEmptyTruncated: true,
     },
   );
+  const cleaned = result.trim();
+  if (!cleaned) {
+    throw new Error(
+      `The AI model (${slot === 'fast' ? 'Fast' : 'Writer'} slot) returned an empty script. Check your LLM provider/model in Settings or try switching between Fast Mode and Slow Quality.`,
+    );
+  }
+  return cleaned;
 };
 
 export const generateScript = async (prompt: string, length: ScriptLength): Promise<string> => {

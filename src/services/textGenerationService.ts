@@ -23,6 +23,7 @@ export const generateTextWithLlm = async (
     signal?: AbortSignal;
     contentParts?: ContentPart[];
     requireVision?: boolean;
+    throwOnEmptyTruncated?: boolean;
   } = {},
 ): Promise<string> => {
   const messages: ChatMessage[] = [];
@@ -40,6 +41,7 @@ export const generateTextWithLlm = async (
     taskLabel: opts.taskLabel,
     signal: opts.signal,
     requireVision: opts.requireVision,
+    throwOnEmptyTruncated: opts.throwOnEmptyTruncated,
   });
   return res.content;
 };

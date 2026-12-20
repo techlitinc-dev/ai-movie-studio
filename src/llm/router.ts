@@ -127,6 +127,7 @@ export type RouterChatOptions = {
   maxRetries?: number;
   requireTools?: boolean;
   requireVision?: boolean;
+  throwOnEmptyTruncated?: boolean;
 };
 
 export type RouterGenerateStructuredOptions<T> = {
@@ -349,6 +350,7 @@ export const createLlmRouter = (routerOpts: RouterOptions = {}) => {
                 signal,
                 fetchFn: routerOpts.fetchFn,
                 storage: routerOpts.storage,
+                throwOnEmptyTruncated: opts.throwOnEmptyTruncated,
               }),
           );
 
