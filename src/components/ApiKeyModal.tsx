@@ -601,8 +601,9 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                         {section === 'llm' && (
                             <LlmModelsSettingsSection
                                 onSettingsChanged={() => {
+                                    // Keep the modal open: LLM settings sync during Fetch models /
+                                    // Test connection, and closing here would orphan the in-flight check.
                                     setLlmVersion((v) => v + 1);
-                                    onKeySelected();
                                 }}
                             />
                         )}
