@@ -1458,6 +1458,75 @@ export type CreatureWorkshop = {
   finalUrl?: string;
 };
 
+export type ConceptAuditionVariant = {
+  id: string;
+  url: string;
+  label?: string;
+  createdAt?: string;
+};
+
+export type CharacterDesignSpec = {
+  ageRange?: string;
+  genderPresentation?: string;
+  ethnicitySkinTone?: string;
+  build?: string;
+  heightCm?: number;
+  archetype?: string;
+  faceShape?: string;
+  jawline?: string;
+  eyeColor?: string;
+  eyeShape?: string;
+  eyebrows?: string;
+  hairStyle?: string;
+  hairLength?: string;
+  hairColor?: string;
+  hairTexture?: string;
+  facialHair?: string;
+  distinctiveMarks?: string[];
+  defaultExpression?: string;
+  pose?: string;
+  artStyle?: string;
+  lens?: string;
+  framing?: string;
+  lighting?: string;
+  background?: string;
+  colorPalette?: string[];
+  negativePrompt?: string;
+  promptOverride?: boolean;
+};
+
+export type EnvironmentTimeWeatherVariant = {
+  id: string;
+  label: string;
+  prompt?: string;
+  url: string;
+};
+
+export type EnvironmentDesignSpec = {
+  intExt?: 'INT' | 'EXT' | 'INT/EXT';
+  locationType?: string;
+  era?: string;
+  regionStyle?: string;
+  crowdLevel?: 'empty' | 'sparse' | 'moderate' | 'busy';
+  weather?: string;
+  haze?: string;
+  lightSources?: string[];
+  colorTemp?: string;
+  mood?: string;
+  materials?: string[];
+  wearLevel?: 'sterile' | 'lived_in' | 'weathered' | 'abandoned' | 'wrecked';
+  landmarks?: string;
+  lens?: string;
+  framing?: string;
+  colorPalette?: string[];
+  negativePrompt?: string;
+  promptOverride?: boolean;
+  timeWeatherMatrix?: EnvironmentTimeWeatherVariant[];
+  matrixSourceUrl?: string;
+  activeTimeWeatherId?: string;
+  floorplanUrl?: string;
+};
+
 export type ReferenceItem = {
   id: string;
   type: 'character' | 'environment' | 'product' | 'prop';
@@ -1518,6 +1587,11 @@ export type ReferenceItem = {
   characterGoals?: string;
   characterArc?: string;
   designNotes?: string;
+  characterSpec?: CharacterDesignSpec;
+  environmentSpec?: EnvironmentDesignSpec;
+  auditionVariants?: ConceptAuditionVariant[];
+  isGeneratingAuditions?: boolean;
+  isGeneratingTimeWeather?: boolean;
   turnaroundUrls?: { front?: string; side?: string; back?: string };
   expressionSet?: Array<{ id: string; label: string; url: string }>;
   materialSwatches?: Array<{ id: string; label: string; url: string }>;

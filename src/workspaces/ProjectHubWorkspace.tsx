@@ -90,6 +90,10 @@ import { generateCatalogVideo } from '../services/videoCatalogRouter';
 import { startTask } from '../services/taskCenter';
 import { DOP_ENTRY, HIGGSFIELD_IMAGE_MODELS, generateImageWithHiggsfield, hasHiggsfieldApiKey, higgsfieldHostsVideoModel, isHiggsfieldImageModel } from '../services/higgsfieldService';
 import { CreatureWorkshopTab, ReferenceSheetTab, type CreatureStep } from '../components/CharacterSheetTabs';
+import ConceptStudioDrawer from '../components/concept/ConceptStudioDrawer';
+import ReadinessBadges from '../components/concept/ReadinessBadges';
+import EnvironmentTimeWeatherMatrix from '../components/concept/EnvironmentTimeWeatherMatrix';
+import { compileCharacterPrompt, compileEnvironmentPrompt, ENVIRONMENT_TIME_WEATHER_PRESETS } from '../components/concept/promptCompilers';
 import { isStructuredShotPrompt, type ShotVideoPromptRequest } from '../utils/shotVideoPrompt';
 import { buildCharacterSheetPrompt, buildClaySculptPrompt, buildClaySheetPrompt, buildCreatureCombinePrompt, buildCreatureFacePrompt, buildMaterialSwatchPrompt, isCreatureReference } from '../utils/characterSheet';
 import { pickImageModel, pickVideoModel } from '../utils/modelAutoSelect';
@@ -1625,7 +1629,22 @@ const formatCameraAngleHint = (reference: ReferenceItem) => {
 
 const composeReferencePrompt = (reference: ReferenceItem, opts?: { includeCamera?: boolean }) => {
     const includeCamera = opts?.includeCamera ?? false;
-    const basePrompt = reference.prompt || reference.description || reference.name;
+    let basePrompt = reference.prompt || reference.description || reference.name;
+    let negativePrompt = '';
+    if (reference.type === 'character' && reference.characterSpec && !reference.characterSpec.promptOverride) {
+        const compiled = compileCharacterPrompt(reference);
+        basePrompt = compiled.prompt;
+        negativePrompt = compiled.negativePrompt;
+    } else if (reference.type === 'character') {
+        negativePrompt = reference.characterSpec?.negativePrompt || '';
+    }
+    if (reference.type === 'environment' && reference.environmentSpec && !reference.environmentSpec.promptOverride) {
+        const compiled = compileEnvironmentPrompt(reference);
+        basePrompt = compiled.prompt;
+        negativePrompt = compiled.negativePrompt;
+    } else if (reference.type === 'environment') {
+        negativePrompt = reference.environmentSpec?.negativePrompt || '';
+    }
     const extras: string[] = [];
     if (reference.type === 'character') {
         extras.push(getOptionPrompt(CHARACTER_BACKGROUND_OPTIONS, reference.characterBackground));
@@ -1634,12 +1653,15 @@ const composeReferencePrompt = (reference: ReferenceItem, opts?: { includeCamera
         if (locks.length > 0) {
             extras.push(`Must keep consistent: ${locks.join(', ')}`);
         }
-        if (reference.consistencyNotes) {
+        if (reference.consistencyNotes && reference.characterSpec?.promptOverride) {
             extras.push(reference.consistencyNotes);
         }
     }
     if (reference.type === 'environment') {
         extras.push(getOptionPrompt(ENVIRONMENT_TIME_OPTIONS, reference.environmentTimeOfDay));
+    }
+    if (negativePrompt) {
+        extras.push(`Avoid: ${negativePrompt}`);
     }
     if (includeCamera) {
         extras.push(formatCameraAngleHint(reference));
@@ -1951,9 +1973,10 @@ const ReferenceCard: React.FC<{
     defaultExpanded?: boolean;
     showAngleStrip?: boolean;
     onOpenSheet?: (id: string) => void;
+    onOpenDesigner?: (id: string) => void;
     /** Image model the card will generate with; enables the "Prompt for …" preview. */
     previewModelId?: string;
-}> = ({ reference, onUpdate, onGenerateDetails, previewModelId, onRegenerateImage, onUpload, onImportFromLibrary, onRemove, onViewFull, onRelight, extraContent, showCameraControls, detailsContent, detailsLabel, defaultExpanded, showAngleStrip, onOpenSheet ,
+}> = ({ reference, onUpdate, onGenerateDetails, previewModelId, onRegenerateImage, onUpload, onImportFromLibrary, onRemove, onViewFull, onRelight, extraContent, showCameraControls, detailsContent, detailsLabel, defaultExpanded, showAngleStrip, onOpenSheet, onOpenDesigner ,
     aspect,
 }) => {
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -2067,6 +2090,7 @@ const ReferenceCard: React.FC<{
                     placeholder="Name"
                     aria-label="Reference name"
                 />
+                <ReadinessBadges reference={reference} compact />
                 <textarea
                     value={reference.description}
                     onChange={e => onUpdate(reference.id, { description: e.target.value })}
@@ -2093,6 +2117,7 @@ const ReferenceCard: React.FC<{
                         {hasImage ? 'Generate again' : 'Generate'}
                     </button>
                     <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={handleUploadClick} title="Upload an image">Upload</button>
+                    {onOpenDesigner && <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={() => onOpenDesigner(reference.id)}>Design</button>}
                     <details className="ref-card__menu">
                         <summary className="edit-icon-btn" aria-label="More actions" title="More">⋯</summary>
                         <div className="app-menu ref-card__menu-panel" role="menu">
@@ -2102,6 +2127,7 @@ const ReferenceCard: React.FC<{
                                 {hasImage && <button type="button" className="app-menu-item" onClick={(e) => { closeMenu(e); onViewFull(reference.imageUrl!, reference.name); }}>Full view</button>}
                                 {hasImage && <a className="app-menu-item" href={reference.imageUrl!} download onClick={closeMenu}>Download</a>}
                                 {hasImage && onRelight && <button type="button" className="app-menu-item" onClick={(e) => { closeMenu(e); onRelight(reference.id); }}>Relight…</button>}
+                                {onOpenDesigner && <button type="button" className="app-menu-item" onClick={(e) => { closeMenu(e); onOpenDesigner(reference.id); }}>Open concept designer</button>}
                                 {onOpenSheet && <button type="button" className="app-menu-item" onClick={(e) => { closeMenu(e); onOpenSheet(reference.id); }}>Open sheet</button>}
                             </div>
                             <div className="app-menu__section app-menu__section--list">
@@ -2277,10 +2303,18 @@ const LibraryPickerModal: React.FC<{
     );
 };
 
+type CharacterSheetTabId = 'bio' | 'look' | 'sheet' | 'creature' | 'wardrobe' | 'angles' | 'versions';
+
 const CharacterSheetModal: React.FC<{
     character: ReferenceItem;
+    initialTab?: CharacterSheetTabId;
     onClose: () => void;
     onUpdate: (id: string, updates: Partial<ReferenceItem>) => void;
+    onGenerateBase: (characterId: string) => void;
+    onGenerateAuditions: (characterId: string) => void;
+    onSetMaster: (characterId: string, url: string) => void;
+    onImportFromLibrary?: (characterId: string) => void;
+    onRelight?: (characterId: string) => void;
     onUpdateOutfit: (characterId: string, outfitId: string, updates: Partial<CharacterOutfit>) => void;
     onGenerateOutfits: (characterId: string, options?: { count?: number }) => void;
     onGenerateSwimsuitBase: (characterId: string) => void;
@@ -2303,8 +2337,14 @@ const CharacterSheetModal: React.FC<{
     onCreatureStep: (characterId: string, step: CreatureStep, opts?: { materialId?: string }) => void;
 }> = ({
     character,
+    initialTab = 'bio',
     onClose,
     onUpdate,
+    onGenerateBase,
+    onGenerateAuditions,
+    onSetMaster,
+    onImportFromLibrary,
+    onRelight,
     onUpdateOutfit,
     onGenerateOutfits,
     onGenerateSwimsuitBase,
@@ -2326,7 +2366,7 @@ const CharacterSheetModal: React.FC<{
     onClayModelChange,
     onCreatureStep,
 }) => {
-        const [activeTab, setActiveTab] = useState<'bio' | 'look' | 'sheet' | 'creature' | 'wardrobe' | 'angles' | 'versions'>('bio');
+        const [activeTab, setActiveTab] = useState<CharacterSheetTabId>(initialTab);
         const showCreatureTab = isCreatureReference(character) || Boolean(character.creature);
         const [outfitCount, setOutfitCount] = useState(4);
         const [lockInput, setLockInput] = useState('');
@@ -2353,13 +2393,13 @@ const CharacterSheetModal: React.FC<{
         const versionNotes = imageVersions.map((_, index) => character.imageVersionNotes?.[index] ?? '');
 
         useEffect(() => {
-            setActiveTab('bio');
+            setActiveTab(initialTab);
             setLockInput('');
             setOutfitCount(4);
             setSelectedAngles(resolveSavedAngles());
             setCustomAngle({ yaw: 0, pitch: 0 });
             setRegenAngleIds([]);
-        }, [character.id]);
+        }, [character.id, initialTab]);
 
         const update = (updates: Partial<ReferenceItem>) => onUpdate(character.id, updates);
         const updateOutfit = (outfitId: string, updates: Partial<CharacterOutfit>) => onUpdateOutfit(character.id, outfitId, updates);
@@ -2531,7 +2571,7 @@ const CharacterSheetModal: React.FC<{
 
         return (
             <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-6">
-                <div className="bg-gray-900 border border-gray-700 rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
+                <div className="bg-gray-900 border border-gray-700 rounded-2xl shadow-2xl w-full max-w-7xl max-h-[94vh] overflow-hidden flex flex-col">
                     <div className="p-4 border-b border-gray-800 flex items-center justify-between">
                         <div>
                             <div className="text-lg font-bold text-white">{character.name || 'Character Sheet'}</div>
@@ -2548,6 +2588,7 @@ const CharacterSheetModal: React.FC<{
                         </div>
                     </div>
                     <div className="flex flex-1 overflow-hidden">
+                        {activeTab !== 'look' && (
                         <div className="w-72 border-r border-gray-800 p-4 space-y-3 overflow-y-auto">
                             <div className="aspect-[3/4] bg-gray-950 rounded-xl border border-gray-800 overflow-hidden">
                                 {character.imageUrl ? (
@@ -2589,6 +2630,7 @@ const CharacterSheetModal: React.FC<{
                                 </div>
                             )}
                         </div>
+                        )}
                         <div className="flex-1 flex flex-col overflow-hidden">
                             <div className="flex border-b border-gray-800 bg-gray-900/60">
                                 {(['bio', 'look', 'sheet', 'creature', 'wardrobe', 'angles', 'versions'] as const).filter((tab) => tab !== 'creature' || showCreatureTab).map(tab => (
@@ -2670,91 +2712,17 @@ const CharacterSheetModal: React.FC<{
                                 )}
                                 {activeTab === 'look' && (
                                     <div className="space-y-4">
-                                        <textarea
-                                            value={character.description || ''}
-                                            onChange={(e) => update({ description: e.target.value })}
-                                            placeholder="Physical description"
-                                            rows={3}
-                                            className="w-full bg-gray-900 text-white text-xs p-3 rounded border border-gray-700 focus:border-indigo-500"
+                                        <ConceptStudioDrawer
+                                            embedded
+                                            reference={character}
+                                            onUpdate={update}
+                                            onGenerateBase={() => onGenerateBase(character.id)}
+                                            onGenerateAuditions={() => onGenerateAuditions(character.id)}
+                                            onSetMaster={(url) => onSetMaster(character.id, url)}
+                                            onViewFull={onViewFull}
+                                            onImportFromLibrary={onImportFromLibrary ? () => onImportFromLibrary(character.id) : undefined}
+                                            onRelight={onRelight ? () => onRelight(character.id) : undefined}
                                         />
-                                        <textarea
-                                            value={character.designNotes || ''}
-                                            onChange={(e) => update({ designNotes: e.target.value })}
-                                            placeholder="Design notes (wardrobe, silhouette, materials)"
-                                            rows={3}
-                                            className="w-full bg-gray-900 text-white text-xs p-3 rounded border border-gray-700 focus:border-indigo-500"
-                                        />
-                                        <div className="grid grid-cols-2 gap-3">
-                                            <div>
-                                                <label className="text-[10px] uppercase tracking-wide text-gray-500">Background</label>
-                                                <select
-                                                    value={character.characterBackground || 'auto'}
-                                                    onChange={(e) => update({ characterBackground: e.target.value as any })}
-                                                    className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-600 focus:border-indigo-500"
-                                                >
-                                                    {CHARACTER_BACKGROUND_OPTIONS.map(option => (
-                                                        <option key={option.value} value={option.value}>{option.label}</option>
-                                                    ))}
-                                                </select>
-                                            </div>
-                                            <div>
-                                                <label className="text-[10px] uppercase tracking-wide text-gray-500">Perspective</label>
-                                                <select
-                                                    value={character.characterPerspective || 'auto'}
-                                                    onChange={(e) => update({ characterPerspective: e.target.value as any })}
-                                                    className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-600 focus:border-indigo-500"
-                                                >
-                                                    {CHARACTER_PERSPECTIVE_OPTIONS.map(option => (
-                                                        <option key={option.value} value={option.value}>{option.label}</option>
-                                                    ))}
-                                                </select>
-                                            </div>
-                                        </div>
-                                        <div className="space-y-2">
-                                            <label className="text-[10px] uppercase tracking-wide text-gray-500">Consistency Locks</label>
-                                            <div className="flex gap-2">
-                                                <input
-                                                    value={lockInput}
-                                                    onChange={(e) => setLockInput(e.target.value)}
-                                                    onKeyDown={(e) => {
-                                                        if (e.key === 'Enter') {
-                                                            e.preventDefault();
-                                                            handleAddLock();
-                                                        }
-                                                    }}
-                                                    placeholder="e.g., face, hair, outfit"
-                                                    className="flex-1 bg-gray-900 text-white text-xs p-2 rounded border border-gray-700 focus:border-indigo-500"
-                                                />
-                                                <button
-                                                    type="button"
-                                                    onClick={handleAddLock}
-                                                    className="px-3 py-2 text-xs font-semibold bg-gray-700 text-white rounded hover:bg-gray-600"
-                                                >
-                                                    Add
-                                                </button>
-                                            </div>
-                                            {(character.consistencyLocks || []).length > 0 && (
-                                                <div className="flex flex-wrap gap-2">
-                                                    {(character.consistencyLocks || []).map((lock) => (
-                                                        <button
-                                                            key={lock}
-                                                            type="button"
-                                                            onClick={() => updateConsistencyLocks((character.consistencyLocks || []).filter((item) => item !== lock))}
-                                                            className="px-2 py-1 text-[10px] rounded-full bg-indigo-600/20 text-indigo-200 border border-indigo-500/40"
-                                                        >
-                                                            {lock} ×
-                                                        </button>
-                                                    ))}
-                                                </div>
-                                            )}
-                                            <textarea
-                                                value={character.consistencyNotes || ''}
-                                                onChange={(e) => update({ consistencyNotes: e.target.value })}
-                                                placeholder="Notes that must stay consistent across versions"
-                                                rows={2}
-                                                className="w-full bg-gray-900 text-white text-xs p-3 rounded border border-gray-700 focus:border-indigo-500"
-                                            />
-                                        </div>
                                         <div className="space-y-3">
                                             <div className="text-[10px] uppercase tracking-wide text-gray-500">Turnarounds</div>
                                             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -4685,6 +4653,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const [voiceListStatus, setVoiceListStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
     const [voiceListError, setVoiceListError] = useState<string | null>(null);
     const [activeCharacterSheetId, setActiveCharacterSheetId] = useState<string | null>(null);
+    const [characterSheetInitialTab, setCharacterSheetInitialTab] = useState<CharacterSheetTabId>('bio');
+    const [activeEnvironmentDesignerId, setActiveEnvironmentDesignerId] = useState<string | null>(null);
     const activeShotActivity = useMemo<number | null>(() => {
         if (typeof activeAngleShotId === 'number') return activeAngleShotId;
         if (typeof activeKlingPanelShotId === 'number') return activeKlingPanelShotId;
@@ -5520,6 +5490,15 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const activeCharacter = activeCharacterSheetId
         ? references.find(ref => ref.id === activeCharacterSheetId && ref.type === 'character')
         : undefined;
+    const activeEnvironment = activeEnvironmentDesignerId
+        ? references.find(ref => ref.id === activeEnvironmentDesignerId && ref.type === 'environment')
+        : undefined;
+
+    useEffect(() => {
+        if (activeEnvironmentDesignerId && !activeEnvironment) {
+            setActiveEnvironmentDesignerId(null);
+        }
+    }, [activeEnvironment, activeEnvironmentDesignerId]);
 
     useEffect(() => {
         if (activeCharacterSheetId && !activeCharacter) {
@@ -9538,6 +9517,129 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             setReferences(prev => prev.map(ref => ref.id === referenceId ? { ...ref, isGenerating: false } : ref));
             handleError(error);
         }
+    };
+
+    const setConceptMaster = (referenceId: string, url: string) => {
+        setReferences(prev => prev.map(ref => {
+            if (ref.id !== referenceId) return ref;
+            const nextEnvironmentSpec = ref.type === 'environment' && ref.environmentSpec
+                ? { ...ref.environmentSpec, matrixSourceUrl: undefined, activeTimeWeatherId: undefined }
+                : ref.environmentSpec;
+            return {
+                ...ref,
+                ...applyReferenceVersion(ref, url, undefined, referenceModelLabel),
+                environmentSpec: nextEnvironmentSpec,
+            };
+        }));
+    };
+
+    const generateConceptAuditions = async (referenceId: string) => {
+        const reference = await ensureReferencePrompt(referenceId);
+        if (!reference || (reference.type !== 'character' && reference.type !== 'environment')) return;
+        setReferences(prev => prev.map(ref => ref.id === referenceId ? { ...ref, isGeneratingAuditions: true } : ref));
+        const directions = reference.type === 'character'
+            ? [
+                'Audition 1 — explore silhouette and wardrobe materials while preserving every locked identity trait.',
+                'Audition 2 — explore facial characterization and hair styling within the written design.',
+                'Audition 3 — use a bolder cinematic lighting interpretation without changing identity.',
+                'Audition 4 — emphasize the specified color script, texture and production-design detail.',
+            ]
+            : [
+                'Audition 1 — explore establishing composition and sightlines while preserving the location design.',
+                'Audition 2 — emphasize architecture, landmarks and practical set dressing.',
+                'Audition 3 — explore the specified atmosphere and cinematic lighting without redesigning the location.',
+                'Audition 4 — emphasize materials, wear and the specified color script.',
+            ];
+        try {
+            const basePrompt = composeReferencePrompt(reference, { includeCamera: false });
+            const results = await Promise.allSettled(directions.map(async (direction, index) => {
+                const imagePrompt = [basePrompt, direction, stylePrompt].filter(Boolean).join('. ');
+                const image = await generateReferenceImage(
+                    imagePrompt,
+                    referenceAspectRatio,
+                    reference.imageUrl || undefined,
+                    undefined,
+                    { keepBaseAsIdentity: true },
+                );
+                const finalized = await finalizeReferenceImage(reference, image);
+                return {
+                    id: `audition-${Date.now()}-${index}`,
+                    url: finalized.imageUrl,
+                    label: `Take ${index + 1}`,
+                    createdAt: new Date().toISOString(),
+                };
+            }));
+            const variants = results.flatMap((result) => result.status === 'fulfilled' && result.value.url ? [result.value] : []);
+            if (!variants.length) {
+                const firstError = results.find((result) => result.status === 'rejected') as PromiseRejectedResult | undefined;
+                throw firstError?.reason || new Error('The image model returned no audition variants.');
+            }
+            setReferences(prev => prev.map(ref => ref.id === referenceId ? { ...ref, auditionVariants: variants } : ref));
+            if (variants.length < 4) setError(`${variants.length} of 4 auditions completed. The successful takes are ready to compare.`);
+        } catch (error) {
+            handleError(error);
+        } finally {
+            setReferences(prev => prev.map(ref => ref.id === referenceId ? { ...ref, isGeneratingAuditions: false } : ref));
+        }
+    };
+
+    const generateEnvironmentTimeWeather = async (referenceId: string, presetId?: string) => {
+        const reference = references.find(ref => ref.id === referenceId && ref.type === 'environment');
+        if (!reference) return;
+        if (!reference.imageUrl) {
+            setError('Generate or upload a master environment before creating time and weather variants.');
+            return;
+        }
+        const spec = reference.environmentSpec || {};
+        const existing = spec.timeWeatherMatrix || [];
+        const targets = ENVIRONMENT_TIME_WEATHER_PRESETS.filter((preset) => (
+            presetId ? preset.id === presetId : !existing.some((variant) => variant.id === preset.id && variant.url)
+        ));
+        if (!targets.length) return;
+        const sourceUrl = spec.matrixSourceUrl || reference.imageUrl;
+        setReferences(prev => prev.map(ref => ref.id === referenceId ? {
+            ...ref,
+            isGeneratingTimeWeather: true,
+            environmentSpec: { ...(ref.environmentSpec || {}), matrixSourceUrl: sourceUrl },
+        } : ref));
+        try {
+            for (const preset of targets) {
+                const imagePrompt = [
+                    composeReferencePrompt({ ...reference, environmentTimeOfDay: preset.timeOfDay }, { includeCamera: false }),
+                    'Create a time and weather variant of the exact same location. Preserve architecture, geography, props, camera position and spatial layout.',
+                    preset.prompt,
+                    stylePrompt,
+                ].filter(Boolean).join('. ');
+                const image = await generateReferenceImage(imagePrompt, referenceAspectRatio, sourceUrl, undefined, { keepBaseAsIdentity: true });
+                const finalized = await finalizeReferenceImage(reference, image);
+                const variant = { id: preset.id, label: preset.label, prompt: preset.prompt, url: finalized.imageUrl };
+                setReferences(prev => prev.map(ref => {
+                    if (ref.id !== referenceId) return ref;
+                    const currentSpec = ref.environmentSpec || {};
+                    const matrix = (currentSpec.timeWeatherMatrix || []).filter((item) => item.id !== preset.id);
+                    return { ...ref, environmentSpec: { ...currentSpec, matrixSourceUrl: sourceUrl, timeWeatherMatrix: [...matrix, variant] } };
+                }));
+            }
+        } catch (error) {
+            handleError(error);
+        } finally {
+            setReferences(prev => prev.map(ref => ref.id === referenceId ? { ...ref, isGeneratingTimeWeather: false } : ref));
+        }
+    };
+
+    const setEnvironmentTimeWeatherMaster = (referenceId: string, presetId: string) => {
+        setReferences(prev => prev.map(ref => {
+            if (ref.id !== referenceId || ref.type !== 'environment') return ref;
+            const variant = ref.environmentSpec?.timeWeatherMatrix?.find((item) => item.id === presetId);
+            const preset = ENVIRONMENT_TIME_WEATHER_PRESETS.find((item) => item.id === presetId);
+            if (!variant?.url || !preset) return ref;
+            return {
+                ...ref,
+                ...applyReferenceVersion(ref, variant.url, undefined, referenceModelLabel),
+                environmentTimeOfDay: preset.timeOfDay,
+                environmentSpec: { ...(ref.environmentSpec || {}), activeTimeWeatherId: presetId },
+            };
+        }));
     };
 
     const addWorldAssetsToLibrary = (reference: ReferenceItem, assets: ReturnType<typeof getWorldAssetUrls>, model: string) => {
@@ -17495,7 +17597,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     showCameraControls={isMultiAngleModel}
                                                     detailsLabel="Character Sheet"
                                                     showAngleStrip
-                                                    onOpenSheet={setActiveCharacterSheetId}
+                                                    onOpenSheet={(id) => { setCharacterSheetInitialTab('sheet'); setActiveCharacterSheetId(id); }}
+                                                    onOpenDesigner={(id) => { setCharacterSheetInitialTab('look'); setActiveCharacterSheetId(id); }}
                                                     onGenerateDetails={async (id) => {
                                                         const { prompt, tags } = await generateReferenceDetails(
                                                             ref.type,
@@ -18210,6 +18313,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     onRemove={(id) => setReferences(prev => prev.filter(r => r.id !== id))}
                                                     onViewFull={(url, title) => setFullResView({ url, title })}
                                                     onRelight={openRelightForReference}
+                                                    onOpenDesigner={setActiveEnvironmentDesignerId}
                                                     extraContent={(
                                                         <div>
                                                             <label className="text-[10px] uppercase tracking-wide text-gray-500">Time of Day</label>
@@ -18391,37 +18495,21 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     </div>
                                                 )}
                                                 {references.filter(r => r.type === 'environment').map(ref => (
-                                                    <div key={`${ref.id}-time-of-day`} className="bg-gray-900/50 border border-gray-800 rounded-lg p-4 space-y-3">
-                                                        <div className="flex items-center gap-3">
-                                                            <div className="w-20 h-20 rounded border border-gray-700 overflow-hidden bg-gray-950 flex items-center justify-center text-[10px] text-gray-500">
-                                                                {ref.imageUrl ? <img src={ref.imageUrl} alt={ref.name} className="w-full h-full object-cover" /> : 'No image'}
+                                                    <section key={`${ref.id}-time-weather`} className="rounded-lg border border-gray-800 bg-gray-900/50 p-4">
+                                                        <div className="mb-3 flex items-center justify-between gap-3">
+                                                            <div>
+                                                                <h4 className="text-sm font-semibold text-white">{ref.name || 'Environment'}</h4>
+                                                                <p className="mt-0.5 text-[10px] text-gray-500">Persistent variants derived from one location source.</p>
                                                             </div>
-                                                            <div className="flex-1 space-y-2">
-                                                                <div className="text-sm font-semibold text-white">{ref.name || 'Environment'}</div>
-                                                                <select
-                                                                    value={ref.environmentTimeOfDay || 'auto'}
-                                                                    onChange={(e) => updateReferenceItem(ref.id, { environmentTimeOfDay: e.target.value as any })}
-                                                                    className="w-full md:w-64 bg-gray-900 text-white text-xs p-2 rounded border border-gray-700 focus:border-teal-500"
-                                                                >
-                                                                    {ENVIRONMENT_TIME_OPTIONS.map(option => (
-                                                                        <option key={option.value} value={option.value}>{option.label}</option>
-                                                                    ))}
-                                                                </select>
-                                                                <div className="flex flex-wrap gap-2">
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() => regenerateReferenceImage(ref.id, {
-                                                                            includeCamera: false,
-                                                                            promptSuffix: `Focus on ${ref.environmentTimeOfDay || 'auto'} time-of-day lighting and mood`
-                                                                        })}
-                                                                        className="text-xs px-3 py-1.5 rounded bg-teal-700 text-white hover:bg-teal-600"
-                                                                    >
-                                                                        {ref.isGenerating ? 'Generating...' : 'Regenerate Time of Day'}
-                                                                    </button>
-                                                                </div>
-                                                            </div>
+                                                            <button type="button" onClick={() => setActiveEnvironmentDesignerId(ref.id)} className="min-h-9 rounded-md border border-teal-600/40 px-3 text-xs text-teal-200 hover:bg-teal-900/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-300">Open designer</button>
                                                         </div>
-                                                    </div>
+                                                        <EnvironmentTimeWeatherMatrix
+                                                            reference={ref}
+                                                            onGenerate={(presetId) => generateEnvironmentTimeWeather(ref.id, presetId)}
+                                                            onSetMaster={(presetId) => setEnvironmentTimeWeatherMaster(ref.id, presetId)}
+                                                            onView={(url, title) => setFullResView({ url, title })}
+                                                        />
+                                                    </section>
                                                 ))}
                                             </div>
                                         )}
@@ -21754,8 +21842,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             {activeCharacter && (
                 <CharacterSheetModal
                     character={activeCharacter}
+                    initialTab={characterSheetInitialTab}
                     onClose={() => setActiveCharacterSheetId(null)}
                     onUpdate={(id, updates) => setReferences(prev => prev.map(ref => ref.id === id ? { ...ref, ...updates } : ref))}
+                    onGenerateBase={(id) => regenerateReferenceImage(id)}
+                    onGenerateAuditions={generateConceptAuditions}
+                    onSetMaster={setConceptMaster}
+                    onImportFromLibrary={(id) => openLibraryPicker({ kind: 'reference', id })}
+                    onRelight={openRelightForReference}
                     onUpdateOutfit={updateCharacterOutfit}
                     onGenerateOutfits={handleGenerateCharacterOutfits}
                     onGenerateSwimsuitBase={handleGenerateCharacterSwimsuitBase}
@@ -21776,6 +21870,21 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     clayModel={clayImageModel}
                     onClayModelChange={setClayImageModel}
                     onCreatureStep={handleCreatureStep}
+                />
+            )}
+            {activeEnvironment && (
+                <ConceptStudioDrawer
+                    reference={activeEnvironment}
+                    onUpdate={(updates) => updateReferenceItem(activeEnvironment.id, updates)}
+                    onClose={() => setActiveEnvironmentDesignerId(null)}
+                    onGenerateBase={() => regenerateReferenceImage(activeEnvironment.id)}
+                    onGenerateAuditions={() => generateConceptAuditions(activeEnvironment.id)}
+                    onSetMaster={(url) => setConceptMaster(activeEnvironment.id, url)}
+                    onViewFull={(url, title) => setFullResView({ url, title })}
+                    onImportFromLibrary={() => openLibraryPicker({ kind: 'reference', id: activeEnvironment.id })}
+                    onRelight={() => openRelightForReference(activeEnvironment.id)}
+                    onGenerateTimeWeather={(presetId) => generateEnvironmentTimeWeather(activeEnvironment.id, presetId)}
+                    onSetTimeWeatherMaster={(presetId) => setEnvironmentTimeWeatherMaster(activeEnvironment.id, presetId)}
                 />
             )}
             {fullResView && (

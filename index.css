@@ -7871,3 +7871,48 @@ body[data-theme="light"] .app-button.app-primary, body[data-theme="light"] .app-
 .react-flow .react-flow__attribution a {
   color: var(--app-muted);
 }
+
+
+/* Concept designer: an image-first dark surface in every app theme. */
+.concept-studio {
+  --app-bg: #1f1f1f;
+  --app-bg-rgb: 31 31 31;
+  --app-panel: #2a2a2a;
+  --app-panel-rgb: 42 42 42;
+  --app-card: #303030;
+  --app-card-rgb: 48 48 48;
+  --app-text: #ebebeb;
+  --app-muted: #a3a3a3;
+  --app-border: #424242;
+  --edit-hairline: #353535;
+  --edit-hairline-strong: #424242;
+  --app-accent: #2cc9ff;
+  --app-accent-strong: #8ce4ff;
+  --app-glow: rgb(44 201 255 / 0.18);
+  color-scheme: dark;
+  background: #1f1f1f;
+  color: #ebebeb;
+}
+
+body .project-hub .concept-studio input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]),
+body .project-hub .concept-studio textarea,
+body .project-hub .concept-studio select,
+body .studio-workspace .concept-studio input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]),
+body .studio-workspace .concept-studio textarea,
+body .studio-workspace .concept-studio select {
+  background: #111414 !important;
+  border-color: #424242 !important;
+  color: #ebebeb !important;
+  color-scheme: dark;
+}
+
+body .project-hub .concept-studio input:focus,
+body .project-hub .concept-studio textarea:focus,
+body .project-hub .concept-studio select:focus,
+body .studio-workspace .concept-studio input:focus,
+body .studio-workspace .concept-studio textarea:focus,
+body .studio-workspace .concept-studio select:focus {
+  background: #111414 !important;
+  border-color: #2cc9ff !important;
+  box-shadow: 0 0 0 3px rgb(44 201 255 / 0.18) !important;
+}
