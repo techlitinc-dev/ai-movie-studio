@@ -35,6 +35,15 @@ import {
   serializeShotDesignerForProject,
   type ProjectShotDesignerState,
 } from './shotDesignerPersistence.ts';
+import {
+  STORY_PLAN_FILENAME,
+  isValidMoviePlanPayload,
+  makeMoviePlanRef,
+} from '../planning/planStorage.ts';
+import {
+  hydrateMoviePlanFromPersistence,
+  sanitizeMoviePlanForPersistence,
+} from '../planning/persistence.ts';
 
 type ProjectSnapshot = {
   storyBible: StoryBible;
@@ -1257,6 +1266,7 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
     encoding: 'utf8',
   });
 
+  const activeMoviePlan = snapshot.storyBible.moviePlan;
   const storyBible = (() => {
     let next = snapshot.storyBible;
     if (posterPath) {
@@ -1268,8 +1278,22 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
     if (categorizedMoodboard) {
       next = { ...next, categorizedMoodboard };
     }
+    if (activeMoviePlan) {
+      const { moviePlan: _omitPlan, ...rest } = next;
+      next = { ...rest, moviePlanRef: makeMoviePlanRef(activeMoviePlan) };
+    }
     return next;
   })();
+
+  if (activeMoviePlan && api.writeProjectFile) {
+    const sanitizedPlan = sanitizeMoviePlanForPersistence(activeMoviePlan);
+    await api.writeProjectFile({
+      folderPath,
+      relativePath: STORY_PLAN_FILENAME,
+      data: JSON.stringify(sanitizedPlan),
+      encoding: 'utf8',
+    });
+  }
 
   const projectFile: ProjectFile = {
     version: 2,
@@ -1416,7 +1440,7 @@ export const loadProjectFromFolder = async (folderPath: string) => {
     }
     : undefined;
 
-  const storyBible = project.storyBible
+  const loadedStoryBible = project.storyBible
     ? {
       ...project.storyBible,
       posterUrl: project.storyBible.posterUrl && !/^https?:|^data:|^file:/.test(project.storyBible.posterUrl)
@@ -1437,6 +1461,32 @@ export const loadProjectFromFolder = async (folderPath: string) => {
         : undefined,
     }
     : project.storyBible;
+
+  let storyBible = loadedStoryBible;
+  if (storyBible && api.readProjectFile) {
+    try {
+      const planBytes = await api.readProjectFile({
+        folderPath: resolvedFolderPath,
+        relativePath: STORY_PLAN_FILENAME,
+      });
+      if (planBytes) {
+        const rawPlan = new TextDecoder().decode(planBytes);
+        const parsedPlan = JSON.parse(rawPlan);
+        if (isValidMoviePlanPayload(parsedPlan)) {
+          const hydrated = hydrateMoviePlanFromPersistence(parsedPlan, mediaItems);
+          storyBible = {
+            ...storyBible,
+            moviePlan: hydrated,
+            moviePlanRef: makeMoviePlanRef(hydrated),
+          };
+        } else {
+          console.warn('[projectService] Invalid story-plan.json schema; loading screenplay without MoviePlan.');
+        }
+      }
+    } catch (error) {
+      console.warn('[projectService] Failed to load story-plan.json sidecar:', error);
+    }
+  }
 
   const reviewData = project.reviewData
     ? {

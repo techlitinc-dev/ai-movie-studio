@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { CostRate, MediaItem, RecentProject, ReferenceItem, ShotPrompt } from '../types';
 import { UploadIcon, SparklesIcon, DownloadIcon, VideoIcon } from '../components/icons';
-import { generateVideoWithVeo } from '../services/geminiService';
+import { generateVideoWithVeo } from '../services/mediaVideoRouter';
 import { generateVideoWithGrok } from '../services/xaiService';
 import {
   generateVideoWithSeedance,
@@ -69,7 +69,7 @@ import { getComfyWorkflow, parseComfyModelId } from '../services/comfyWorkflowSt
 import { runSavedComfyWorkflow } from '../services/comfyWorkflowRunner';
 import BurstFramePanel from '../components/BurstFramePanel';
 import { useLivePage } from '../mcp/livePage';
-import { analyzeImage } from '../services/geminiService';
+import { analyzeImage } from '../services/visionTextService';
 import { BURST_ANALYSIS_INSTRUCTION, buildBurstFramePrompt, checkBurstFramePrompt, parseBurstAnalysis, type BurstLighting, type BurstSubjectKind } from '../services/burstFrame';
 import { buildBurstPromptForModel, getBurstModel, nearestBurstDuration } from '../services/burstModels';
 
@@ -2568,36 +2568,66 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
               </div>
             </details>
 
-            <div className="generation-action-bar sticky bottom-0 z-10 -mx-6 px-6 py-4">
-              <div className="flex flex-col gap-3">
-                <div className="generation-readiness">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <div className="text-[10px] uppercase tracking-[0.14em] text-gray-500">Generation readiness</div>
-                      <div className="text-sm font-semibold text-gray-100">
-                        {generationBlockers.length === 0 ? 'Ready to generate' : `${generationBlockers.length} item${generationBlockers.length === 1 ? '' : 's'} needed`}
-                      </div>
-                    </div>
-                    <span className={`generation-readiness__pill ${generationBlockers.length === 0 ? 'generation-readiness__pill--ready' : 'generation-readiness__pill--needed'}`}>
-                      {generationBlockers.length === 0 ? 'Ready' : 'Needs input'}
-                    </span>
-                  </div>
-                  <div className="generation-readiness__grid">
-                    {generationReadinessItems.map((item) => (
-                      <div key={`${item.label}-${item.detail}`} className={`generation-readiness-item generation-readiness-item--${item.state}`}>
-                        <span className="generation-readiness-dot" />
-                        <div className="min-w-0">
-                          <div className="generation-readiness-item__label">{item.label}</div>
-                          <div className="generation-readiness-item__detail">{item.detail}</div>
-                        </div>
-                      </div>
-                    ))}
+            <div className="generation-readiness">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="text-[10px] uppercase tracking-[0.14em] text-gray-500">Generation readiness</div>
+                  <div className="text-sm font-semibold text-gray-100">
+                    {generationBlockers.length === 0 ? 'Ready to generate' : `${generationBlockers.length} item${generationBlockers.length === 1 ? '' : 's'} needed`}
                   </div>
                 </div>
+                <span className={`generation-readiness__pill ${generationBlockers.length === 0 ? 'generation-readiness__pill--ready' : 'generation-readiness__pill--needed'}`}>
+                  {generationBlockers.length === 0 ? 'Ready' : 'Needs input'}
+                </span>
+              </div>
+              <div className="generation-readiness__grid">
+                {generationReadinessItems.map((item) => (
+                  <div key={`${item.label}-${item.detail}`} className={`generation-readiness-item generation-readiness-item--${item.state}`}>
+                    <span className="generation-readiness-dot" />
+                    <div className="min-w-0">
+                      <div className="generation-readiness-item__label">{item.label}</div>
+                      <div className="generation-readiness-item__detail">{item.detail}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-sky-500/30 bg-sky-500/10 p-3 text-xs text-sky-100">
+              <div className="flex items-center justify-between text-[10px] uppercase tracking-wide">
+                <span>Estimated Cost</span>
+                <span>{billingMode === 'byok' ? 'BYOK' : 'Hosted'}</span>
+              </div>
+              {generationCostEstimate ? (
+                <>
+                  {billingMode === 'byok' ? (
+                    <div className="mt-2 text-sm text-white">
+                      Provider price: {formatUsd(generationCostEstimate.providerUsd)}
+                    </div>
+                  ) : (
+                    <div className="mt-2 text-sm text-white">
+                      This generation: {generationCostEstimate.credits} credits ({formatUsd(generationCostEstimate.hostedUsd)})
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="mt-2 text-sm text-white">Price estimate unavailable for this model.</div>
+              )}
+              <div className="text-[11px] app-muted mt-1">{generationCostDetail}</div>
+            </div>
+
+            {status && (
+              <div className="rounded-xl border border-white/8 bg-black/10 px-4 py-3 text-sm text-gray-300">
+                {status}
+              </div>
+            )}
+
+            <div className="generation-action-bar sticky bottom-0 z-10 -mx-6 px-6 py-4">
+              <div className="flex flex-wrap items-center gap-3">
                 <button
                   onClick={handleGenerate}
                   disabled={!canStartGeneration}
-                  className="app-button app-primary w-full disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="app-button app-primary px-6 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <SparklesIcon className="w-4 h-4" />
                   {isGenerating
@@ -2606,33 +2636,19 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                       ? `Complete ${generationBlockers.length} item${generationBlockers.length === 1 ? '' : 's'}`
                       : 'Generate Video'}
                 </button>
-                <div className="rounded-lg border border-sky-500/30 bg-sky-500/10 p-3 text-xs text-sky-100">
-                  <div className="flex items-center justify-between text-[10px] uppercase tracking-wide">
-                    <span>Estimated Cost</span>
-                    <span>{billingMode === 'byok' ? 'BYOK' : 'Hosted'}</span>
-                  </div>
-                  {generationCostEstimate ? (
-                    <>
-                      {billingMode === 'byok' ? (
-                        <div className="mt-2 text-sm text-white">
-                          Provider price: {formatUsd(generationCostEstimate.providerUsd)}
-                        </div>
-                      ) : (
-                        <div className="mt-2 text-sm text-white">
-                          This generation: {generationCostEstimate.credits} credits ({formatUsd(generationCostEstimate.hostedUsd)})
-                        </div>
-                      )}
-                    </>
-                  ) : (
-                    <div className="mt-2 text-sm text-white">Price estimate unavailable for this model.</div>
+                <div className="flex items-center gap-2 text-xs text-gray-300">
+                  <span>{generationBlockers.length === 0 ? 'Ready to generate' : `${generationBlockers.length} item${generationBlockers.length === 1 ? '' : 's'} needed`}</span>
+                  {generationCostEstimate && (
+                    <span className="text-gray-500">
+                      · {billingMode === 'byok'
+                        ? formatUsd(generationCostEstimate.providerUsd)
+                        : `${generationCostEstimate.credits} credits (${formatUsd(generationCostEstimate.hostedUsd)})`}
+                    </span>
                   )}
-                  <div className="text-[11px] app-muted mt-1">{generationCostDetail}</div>
                 </div>
-                {status && (
-                  <div className="rounded-xl border border-white/8 bg-black/10 px-4 py-3 text-sm text-gray-300">
-                    {status}
-                  </div>
-                )}
+                <span className="ml-auto text-[11px] text-gray-500">
+                  {modelOption?.label || 'Model'} · {aspectRatio} · {normalizedDurationSeconds}s
+                </span>
               </div>
             </div>
           </section>

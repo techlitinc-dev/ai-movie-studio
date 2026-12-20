@@ -26,14 +26,15 @@ type EditServices = {
 };
 
 export const editServices = createServiceLoader<EditServices>(async () => {
-  const [gemini, replicate, eleven] = await Promise.all([
-    import('../../services/geminiService.ts'),
+  const [colorAudio, speech, replicate, eleven] = await Promise.all([
+    import('../../services/colorAudioTextService.ts'),
+    import('../../services/speechService.ts'),
     import('../../services/replicateService.ts'),
     import('../../services/elevenLabsService.ts'),
   ]);
   return {
-    generateMusicPromptForTimeline: gemini.generateMusicPromptForTimeline,
-    generateSpeechWithTTS: (prompt) => gemini.generateSpeechWithTTS(prompt),
+    generateMusicPromptForTimeline: colorAudio.generateMusicPromptForTimeline,
+    generateSpeechWithTTS: (prompt) => speech.generateSpeechWithTTS(prompt),
     generateMusicWithLyria2: replicate.generateMusicWithLyria2,
     editImageWithFlux: (prompt, image) => replicate.editImageWithFlux(prompt, image),
     editImageWithQwen: replicate.editImageWithQwen,

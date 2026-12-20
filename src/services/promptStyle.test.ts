@@ -125,7 +125,7 @@ test('minimax h3 and singularity use the omni family, not hailuo brackets', () =
   assert.match(out, /camera pushes in slowly/i);
 });
 
-test('structured CINEDANCE/ACTING prompts pass through every video shaper unchanged', () => {
+test('structured CINEDANCE/ACTING prompts pass through Seedance unchanged, not Kling or H3', () => {
   const structured = [
     'SCENE CONTEXT:',
     'Mara faces Jonas across the table.',
@@ -135,9 +135,9 @@ test('structured CINEDANCE/ACTING prompts pass through every video shaper unchan
     'GOAL: make him stay.',
     'Final frame: her hand on the key, holding 1s.',
   ].join('\n');
-  for (const model of ['seedance-2.5-i2v-fal', 'minimax-h3-fal', 'kling-v3-pro-i2v-fal']) {
-    assert.equal(adaptPromptForModel(model, structured, { kind: 'video', durationSeconds: 8 }), structured);
-  }
+  assert.equal(adaptPromptForModel('seedance-2.5-i2v-fal', structured, { kind: 'video', durationSeconds: 8 }), structured);
+  assert.notEqual(adaptPromptForModel('kling-v3-pro-i2v-fal', structured, { kind: 'video', durationSeconds: 8 }), structured);
+  assert.notEqual(adaptPromptForModel('minimax-h3-fal', structured, { kind: 'video', durationSeconds: 8 }), structured);
 });
 
 test('seedance loose prompts no longer append Avoid tails', () => {

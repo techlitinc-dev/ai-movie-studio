@@ -1,4 +1,4 @@
-import { generateTextWithGemini3Pro } from './geminiService';
+import { generateTextWithGemini3Pro } from './textGenerationService';
 import { generateTextWithGemini3ProReplicate, generateTextWithGpt5NanoReplicate } from './replicateService';
 import { SetDesignAsset, SetDesignLight, SetDesignState } from '../types';
 

@@ -1107,14 +1107,14 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
     const hasDirectorKey = (() => {
       if (typeof window === 'undefined') return false;
       try {
-        return !!(localStorage.getItem('gemini_api_key') || localStorage.getItem('replicate_api_key'));
+        return Boolean(localStorage.getItem('llm_settings_v1') || localStorage.getItem('replicate_api_key'));
       } catch {
         return false;
       }
     })();
     if (!hasDirectorKey) {
-      setAiStatus('Add a Gemini or Replicate API key to enable AI Director.');
-      return 'Add a Gemini or Replicate API key to enable AI Director.';
+      setAiStatus('Configure an OpenAI-compatible LLM in Settings → LLM models to enable AI Director.');
+      return 'Configure an OpenAI-compatible LLM in Settings → LLM models to enable AI Director.';
     }
     setAiProcessing(true);
     setAiStatus('Director is thinking...');

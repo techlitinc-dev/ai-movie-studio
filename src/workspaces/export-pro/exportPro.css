@@ -26,7 +26,7 @@
   background: var(--xp-gap);
   color: var(--xp-text);
   font-size: 12px;
-  color-scheme: light dark;
+  color-scheme: inherit;
 }
 .xp-root *, .xp-root *::before, .xp-root *::after { box-sizing: border-box; }
 .xp-root button { font: inherit; color: inherit; }

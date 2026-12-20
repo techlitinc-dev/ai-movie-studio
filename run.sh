@@ -50,6 +50,19 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
+if ! command -v node >/dev/null 2>&1; then
+  for node_dir in "$HOME/.local/node22/bin" "$HOME/.local/bin" "/usr/local/bin" /opt/node*/bin; do
+    if [[ -x "$node_dir/node" ]]; then
+      export PATH="$node_dir:$PATH"
+      break
+    fi
+  done
+fi
+if ! command -v node >/dev/null 2>&1; then
+  echo "Node.js not found. Install Node.js 20.19+ or 22.12+ and ensure it is on PATH." >&2
+  exit 1
+fi
+
 if [[ ! -d node_modules ]]; then
   echo "Installing dependencies..."
   npm ci
@@ -94,7 +107,7 @@ fi
 export ELECTRON_START_URL="$VITE_URL"
 ELECTRON_ARGS=()
 if [[ "$(uname -s)" == "Linux" ]]; then
-  ELECTRON_ARGS+=(--no-sandbox)
+  ELECTRON_ARGS+=(--no-sandbox --disable-gpu-sandbox)
 fi
 if [[ -n "${ELECTRON_EXTRA_ARGS:-}" ]]; then
   read -r -a extra_args <<< "$ELECTRON_EXTRA_ARGS"

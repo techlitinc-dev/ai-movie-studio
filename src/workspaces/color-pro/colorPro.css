@@ -24,7 +24,7 @@
   background: var(--cp-gap);
   color: var(--cp-text);
   font-size: 11.5px;
-  color-scheme: light dark;
+  color-scheme: inherit;
   user-select: none;
   /* Shared app components (transport, timeline) inside the page render dark too. */
   --edit-hairline: var(--shell-hairline);

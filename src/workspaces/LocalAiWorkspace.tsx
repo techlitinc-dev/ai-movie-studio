@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { chatCompletion, normalizeBaseUrl } from '../llm';
 import {
   RECOMMENDED_LOCAL_LLMS,
   LOCAL_LLM_DEFAULT_URLS,
   deleteOllamaModel,
-  generateContentWithLocalLlm,
   getLocalLlmConfig,
   listLocalModels,
   probeLocalServer,
@@ -14,7 +14,7 @@ import {
   type LocalLlmProvider,
   type LocalServerStatus,
   type PullProgress,
-} from '../services/localLlmService';
+} from '../services/localModelManager';
 import {
   cancelLocalModelDownload,
   checkModelInstalled,
@@ -132,8 +132,26 @@ const TextModelsPanel: React.FC = () => {
     setMessage('');
     try {
       const started = Date.now();
-      const response = await generateContentWithLocalLlm({ contents: 'Write a one-sentence logline for a short film about a lighthouse keeper.', config: { maxOutputTokens: 120 } }, config);
-      setMessage(`${config.model} answered in ${((Date.now() - started) / 1000).toFixed(1)} s: ${response.text}`);
+      const response = await chatCompletion(
+        {
+          id: `local-${config.provider}`,
+          label: config.provider,
+          kind: config.provider === 'ollama' ? 'ollama' : config.provider === 'lmstudio' ? 'lmstudio' : 'custom',
+          baseUrl: normalizeBaseUrl(config.baseUrl),
+          appendV1Path: true,
+          hasApiKey: false,
+          useElectronBridge: 'auto',
+          timeoutMs: 120_000,
+          maxConcurrent: 2,
+          enabled: true,
+        },
+        {
+          model: config.model,
+          messages: [{ role: 'user', content: 'Write a one-sentence logline for a short film about a lighthouse keeper.' }],
+          maxTokens: 120,
+        },
+      );
+      setMessage(`${config.model} answered in ${((Date.now() - started) / 1000).toFixed(1)} s: ${response.content}`);
     } catch (error: any) {
       setMessage(error?.message || String(error));
     } finally {

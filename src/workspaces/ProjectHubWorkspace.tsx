@@ -1,5 +1,6 @@
 
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import BurstFrameShotModal, { shotStartFrame, type BurstSave } from '../components/BurstFrameShotModal';
 import LongFormPlanner from '../components/LongFormPlanner';
 import MovieHierarchyOutline from '../components/MovieHierarchyOutline';
@@ -15,42 +16,49 @@ import {
     reviewShotVisualContinuity,
     reviewShotVideoWithGemini,
     compareShotVideoTakesWithGemini,
+    matchConceptReferencesForShots,
+    matchMoodboardImageToConcept,
+    analyzeProjectDraft,
+    reviewCinematography,
+} from '../services/reviewTextService';
+import {
     generateProductionGuidelines,
     generateScriptWithMode,
-    generateReferenceDetails,
-    generateImageWithNano,
-    GEMINI_NANO_BANANA_21_IMAGE_MODEL,
-    generateShotImagePrompts,
-    generateExtraShotPrompt,
-    generateMotionPromptForShot,
-    generateVideoWithVeo,
-    analyzeScriptForReferences,
-    generateImageWithImagen,
-    generateImageWithReferences,
-    generateImageWithGemini3Pro,
-    analyzeProjectDraft,
     editScriptSelection,
     suggestNextPlotPoints,
     suggestVisualStyles,
-    reviewCinematography,
-    generateMoviePoster,
     analyzeScriptQuality,
     applyScriptDoctorImprovements,
-    shouldUsePreviousShotContext,
-    refineFilmingPromptForContinuity,
-    refineStoryboardPromptForContinuity,
+    generateScriptFromImages,
+} from '../services/scriptTextService';
+import {
+    generateReferenceDetails,
+    analyzeScriptForReferences,
     generateCharacterProfile,
     generateCharacterOutfitPlan,
     generateEnvironmentCoveragePlan,
-    relightImageWithGemini3Pro,
-    matchConceptReferencesForShots,
-    generateViMaxStoryboardSceneByScene,
-    matchMoodboardImageToConcept,
-    generateScriptFromImages,
     analyzeScriptForSceneWallChunk,
-    transcribeAudio,
-    transcribeVideo,
-} from '../services/geminiService';
+} from '../services/worldCharacterTextService';
+import {
+    generateShotImagePrompts,
+    generateExtraShotPrompt,
+    generateMotionPromptForShot,
+    shouldUsePreviousShotContext,
+    refineFilmingPromptForContinuity,
+    refineStoryboardPromptForContinuity,
+    generateViMaxStoryboardSceneByScene,
+} from '../services/shotDirectorTextService';
+import {
+    generateImageWithNano,
+    GEMINI_NANO_BANANA_21_IMAGE_MODEL,
+    generateImageWithImagen,
+    generateImageWithReferences,
+    generateImageWithGemini3Pro,
+    generateMoviePoster,
+    relightImageWithGemini3Pro,
+} from '../services/mediaImageRouter';
+import { generateVideoWithVeo } from '../services/mediaVideoRouter';
+import { transcribeAudio, transcribeVideo } from '../services/audioTranscriptionService';
 import { generateSpeechWithElevenLabs, fetchElevenLabsVoices, ElevenLabsVoice } from '../services/elevenLabsService';
 import { generateImageWithZTurbo, generateImageWithZImage, generateImageWithFlux, generateImageWithFluxKlein, generateImageWithFlux2Turbo, generateImageWithSeedream, generateImageWithSeedreamReferences, generateImageWithWan27ImagePro, generateImageWithQwenImage, generateImageWithGptImage15, generateOpenPose, generateVideoWithSeedance, generateVideoWithWanI2V, generateVideoWithKling, generateVideoWithKlingMotionControl, generateVideoWithLtx, generateVideoWithLtx23Fast, generateVideoWithLtx23Pro, generateVideoWithLtxAudioToVideo, generateVideoWithPVideo, inpaintWithNanoBanana, inpaintWithFlux2Pro, inpaintWithZTurboInpaint, editImageWithQwen, editImageWithQwenMultiAngle, editImageWithFireRed, relightImageWithReplicate, generateImageWithNanoBananaPro, generateImageWithGemini3ProReplicateOnly } from '../services/replicateService';
 import { generateImageWithGrok, generateVideoWithGrok } from '../services/xaiService';
@@ -68,6 +76,9 @@ import { generateImageWithMachgen } from '../services/machgenService';
 import { MAGI2_DURATIONS, generateVideoWithMagi2 } from '../services/magi2Editor';
 import { getPreferredImageModel } from '../services/localSetupService';
 import { adaptPromptForModel, promptStyleGuide } from '../services/promptStyle';
+import { ScriptHubPanel } from './script/ScriptHubPanel';
+import { ReviewDashboard } from './review/ReviewDashboard';
+import { projectMoviePlanToLegacy } from '../planning/projectLegacy';
 import PromptPreview from '../components/PromptPreview';
 import WorkflowGraphModal from '../components/comfy/WorkflowGraphModal';
 import RenderQueuePanel from '../components/RenderQueuePanel';
@@ -145,7 +156,7 @@ import { buildSceneWallFromProjectContext, type SceneWallContextEntry, parseSlug
 import { DEFAULT_LONG_FORM_SETTINGS, type LongFormPlan } from '../utils/longFormProduction';
 import BurstScenePanel from '../components/BurstScenePanel';
 import { listBurstScenes } from '../services/burstStoryboard';
-import { isGeminiEmbedding2Configured, reviewGeminiContinuityForRenderedShots, suggestGeminiContextForShot, suggestGeminiFilmingContextForShot } from '../services/geminiEmbeddingService';
+import { isGeminiEmbedding2Configured, reviewGeminiContinuityForRenderedShots, suggestGeminiContextForShot, suggestGeminiFilmingContextForShot } from '../services/contextRetrievalService';
 
 type ProjectSyncStatus = {
     state: 'idle' | 'checking' | 'up-to-date' | 'incoming' | 'error';
@@ -252,6 +263,8 @@ interface ProjectHubWorkspaceProps {
     allowedPhases?: ProductionPhase[];
     initialPhase?: ProductionPhase;
     requestedPhase?: ProductionPhase | null;
+    /** Optional DOM node in the top toolbar where the project phase dropdown is portaled. */
+    phaseMenuPortalTarget?: HTMLElement | null;
     collaborativeLocks?: ProjectCollaborativeLock[];
     onActivityChange?: (activity: {
         activePhase: ProductionPhase;
@@ -340,7 +353,7 @@ const ALL_OUTFIT_MODEL_OPTIONS: Array<{ id: OutfitImageModel; label: string; gro
     { id: 'wan-2.7-pro-fal', label: 'WAN 2.7 Pro Edit (FAL)', group: 'Cloud' },
     { id: 'firered', label: 'FireRed Edit (Replicate)', group: 'Cloud' },
     { id: 'qwen-multiangle-fal', label: 'Qwen Image Max Edit (FAL)', group: 'Cloud' },
-    { id: 'qwen-image-21-fal', label: 'Qwen Image Edit 2511 (RunPod)', group: 'Cloud' },
+    { id: 'qwen-image-21-fal', label: 'Qwen Image 2.1 Edit (FAL)', group: 'Cloud' },
     { id: 'machgen-flux2-dev', label: 'FLUX.2 dev Edit (MachGen) · up to 4 refs', group: 'Cloud' },
     { id: 'flux-3-klein-local', label: 'FLUX.3 Klein (Local)', group: 'Local' },
     { id: 'qwen-image-21-local', label: 'Qwen Image 2.1 (Local)', group: 'Local' },
@@ -887,7 +900,7 @@ const REFERENCE_MODEL_LABELS: Record<ReferenceImageModel, string> = {
     'qwen-max-fal': 'Qwen Image Max (FAL)',
     'qwen-multiangle': 'Qwen Multi-Angle',
     'qwen-multiangle-fal': 'Qwen Image Max Edit (FAL)',
-    'qwen-image-21-fal': 'Qwen Image Edit 2511 (RunPod)',
+    'qwen-image-21-fal': 'Qwen Image 2.1 Edit (FAL)',
     'machgen-flux2-dev': 'FLUX.2 dev (MachGen)',
     'machgen-hidream-o1': 'HiDream O1 (MachGen)',
 };
@@ -967,13 +980,13 @@ const ALL_PHASES: Array<{ id: ProductionPhase; label: string; icon: React.Compon
     { id: 'worldbuilding', label: 'World', icon: LandscapeIcon, kind: 'step' },
     { id: 'lookdev', label: 'Look Dev', icon: PaletteIcon, kind: 'step' },
     { id: 'concept', label: 'Concept', icon: UserCircleIcon, kind: 'step' },
-    { id: 'feed', label: 'Feed', icon: ImageIcon, kind: 'step' },
+    { id: 'feed', label: 'Feed', icon: ImageIcon, kind: 'tool', parent: 'concept' },
     { id: 'storyboard', label: 'Storyboard', icon: GridIcon, kind: 'step' },
     { id: 'director', label: 'Director', icon: ClapperboardIcon, kind: 'tool', parent: 'storyboard' },
     { id: 'scene_wall', label: 'Scene Wall', icon: ListIcon, kind: 'tool', parent: 'storyboard' },
     { id: 'filming', label: 'Filming', icon: FilmIcon, kind: 'step' },
     { id: 'review', label: 'Review', icon: ClipboardCheckIcon, kind: 'step' },
-    { id: 'marketing', label: 'Marketing', icon: SparklesIcon, kind: 'step' },
+    { id: 'marketing', label: 'Marketing', icon: SparklesIcon, kind: 'tool', parent: 'review' },
     { id: 'team', label: 'Team', icon: UserCircleIcon, kind: 'tool', parent: 'script' },
 ];
 const getPhaseMeta = (phase: ProductionPhase) => ALL_PHASES.find((entry) => entry.id === phase);
@@ -4272,6 +4285,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     allowedPhases,
     initialPhase,
     requestedPhase = null,
+    phaseMenuPortalTarget = null,
     collaborativeLocks = [],
     onActivityChange,
     onBindStudioAutomation,
@@ -8088,6 +8102,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         );
         try {
             const generatedScript = await generateScriptWithMode(trimmedPrompt, resolvedLength, resolvedMode);
+            if (!generatedScript || !generatedScript.trim()) {
+                throw new Error('The AI writer returned an empty script. Your existing script was not changed. Check your LLM model in Settings or try Fast Mode.');
+            }
             updateBible({ script: generatedScript, title: trimmedPrompt.slice(0, 30) });
             setScriptInputMode('paste');
             fetchStyleSuggestions(generatedScript);
@@ -10300,10 +10317,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             case 'qwen-multiangle-fal':
                 return firstEdit(await editImageWithFalQwenMultiAngle(prompt, refs, { numOutputs: 1 }), 'FAL Qwen Image Max Edit');
             case 'qwen-image-21-fal':
-                return generateImageWithRunPodQwenImageEdit2511(prompt, refs.slice(0, 4), {
-                    aspectRatio: modelAspectRatio,
-                    outputFormat: 'png',
-                });
+                return firstEdit(await editImageWithFalQwenImage21(prompt, refs.slice(0, 10), { aspectRatio: modelAspectRatio, numOutputs: 1 }), 'Qwen Image 2.1 Edit (FAL)');
             case 'machgen-flux2-dev':
                 return renderMachgenImage(model, prompt, refs, modelAspectRatio);
             case 'seedream-v55-edit-fal':
@@ -15147,8 +15161,99 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         </div>
     );
 
+    const phaseDropdown = !teamMode ? (
+        <div className="project-hub__phase-dropdown" ref={phaseMenuRef}>
+            <button
+                ref={phaseMenuTriggerRef}
+                type="button"
+                className="project-hub__phase-dropdown-trigger"
+                onClick={() => setPhaseMenuOpen((open) => !open)}
+                aria-haspopup="menu"
+                aria-expanded={phaseMenuOpen}
+                title="Choose project step"
+                data-studio-action="project-phase-menu"
+            >
+                {ActivePhaseIcon && <ActivePhaseIcon className="project-hub__phase-dropdown-icon" />}
+                <span className="project-hub__phase-dropdown-label">{activePhaseLabel}</span>
+                <ChevronDownIcon className={`project-hub__phase-dropdown-chevron ${phaseMenuOpen ? 'is-open' : ''}`} />
+            </button>
+
+            {phaseMenuOpen && (
+                <div
+                    className="app-menu project-hub__phase-menu animate-fadeIn"
+                    role="menu"
+                    aria-label="Project steps"
+                    onKeyDown={handlePhaseMenuKeyDown}
+                >
+                    <div className="project-hub__phase-menu-head">
+                        <span className="app-menu-title truncate">{projectLabel}</span>
+                        <span className="project-hub__phase-menu-progress">{progressPercent}% ready</span>
+                    </div>
+                    <ol className="project-hub__phase-menu-list" role="none">
+                        {phases.map((phase, index) => {
+                            const isActive = activePhase === phase.id || activeToolParent === phase.id;
+                            const isPast = Boolean(phaseDone[phase.id]);
+                            const emphasised = getProductionFormat(storyBible.productionFormat).emphasisPhases.includes(phase.id);
+                            return (
+                                <li key={phase.id} role="none">
+                                    <button
+                                        type="button"
+                                        role="menuitemradio"
+                                        aria-checked={isActive}
+                                        onClick={() => {
+                                            setActivePhase(phase.id as ProductionPhase);
+                                            setPhaseMenuOpen(false);
+                                        }}
+                                        data-studio-action={`project-phase:${phase.id}`}
+                                        className={`project-hub__phase ${isActive ? 'project-hub__phase--active' : ''} ${isPast && !isActive ? 'project-hub__phase--done' : ''}`}
+                                        title={PHASE_DESCRIPTIONS[phase.id]}
+                                    >
+                                        <span className="project-hub__phase-step">{isPast && !isActive ? '✓' : index + 1}</span>
+                                        <phase.icon className="project-hub__phase-icon" />
+                                        <span className="project-hub__phase-text">
+                                            <span className="project-hub__phase-label">{phase.label}</span>
+                                            <span className="project-hub__phase-hint">{PHASE_DESCRIPTIONS[phase.id]}</span>
+                                        </span>
+                                        {emphasised && <span className="project-hub__phase-dot" title="Key phase for this format" />}
+                                    </button>
+                                </li>
+                            );
+                        })}
+                    </ol>
+                    {phaseToolItems.length > 0 && (
+                        <div className="project-hub__phase-menu-tools">
+                            <p className="app-menu-title">Tools &amp; projects</p>
+                            {phaseToolItems.map((tool) => {
+                                const isActive = activePhase === tool.id;
+                                return (
+                                    <button
+                                        key={tool.id}
+                                        type="button"
+                                        role="menuitemradio"
+                                        aria-checked={isActive}
+                                        onClick={() => {
+                                            setActivePhase(tool.id as ProductionPhase);
+                                            setPhaseMenuOpen(false);
+                                        }}
+                                        data-studio-action={`project-phase:${tool.id}`}
+                                        title={PHASE_DESCRIPTIONS[tool.id]}
+                                        className={`app-menu-item ${isActive ? 'project-hub__phase-menu-tool--active' : ''}`}
+                                    >
+                                        <tool.icon className="w-4 h-4" />
+                                        <span>{tool.label}</span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    )}
+                </div>
+            )}
+        </div>
+    ) : null;
+
     return (
         <div className={`project-hub h-full flex flex-col ${teamMode ? 'project-hub--team' : ''}`}>
+            {!teamMode && phaseMenuPortalTarget && phaseDropdown && createPortal(phaseDropdown, phaseMenuPortalTarget)}
             {/* Main Workspace Area */}
             <div className="flex-grow overflow-hidden relative">
                 <StyleReferencePicker open={styleRefsOpen} onClose={() => setStyleRefsOpen(false)} storyBible={storyBible} setStoryBible={setStoryBible} libraryAssets={libraryAssets} />
@@ -15168,95 +15273,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                             </div>
                         )}
 
-                        {!teamMode && (
+                        {!teamMode && !phaseMenuPortalTarget && (
                             <div className="project-hub__phase-bar">
-                                <div className="project-hub__phase-dropdown" ref={phaseMenuRef}>
-                                    <button
-                                        ref={phaseMenuTriggerRef}
-                                        type="button"
-                                        className="project-hub__phase-dropdown-trigger"
-                                        onClick={() => setPhaseMenuOpen((open) => !open)}
-                                        aria-haspopup="menu"
-                                        aria-expanded={phaseMenuOpen}
-                                        title="Choose project step"
-                                        data-studio-action="project-phase-menu"
-                                    >
-                                        {ActivePhaseIcon && <ActivePhaseIcon className="project-hub__phase-dropdown-icon" />}
-                                        <span className="project-hub__phase-dropdown-label">{activePhaseLabel}</span>
-                                        <ChevronDownIcon className={`project-hub__phase-dropdown-chevron ${phaseMenuOpen ? 'is-open' : ''}`} />
-                                    </button>
-
-                                    {phaseMenuOpen && (
-                                        <div
-                                            className="app-menu project-hub__phase-menu animate-fadeIn"
-                                            role="menu"
-                                            aria-label="Project steps"
-                                            onKeyDown={handlePhaseMenuKeyDown}
-                                        >
-                                            <div className="project-hub__phase-menu-head">
-                                                <span className="app-menu-title truncate">{projectLabel}</span>
-                                                <span className="project-hub__phase-menu-progress">{progressPercent}% ready</span>
-                                            </div>
-                                            <ol className="project-hub__phase-menu-list" role="none">
-                                                {phases.map((phase, index) => {
-                                                    const isActive = activePhase === phase.id || activeToolParent === phase.id;
-                                                    const isPast = Boolean(phaseDone[phase.id]);
-                                                    const emphasised = getProductionFormat(storyBible.productionFormat).emphasisPhases.includes(phase.id);
-                                                    return (
-                                                        <li key={phase.id} role="none">
-                                                            <button
-                                                                type="button"
-                                                                role="menuitemradio"
-                                                                aria-checked={isActive}
-                                                                onClick={() => {
-                                                                    setActivePhase(phase.id as ProductionPhase);
-                                                                    setPhaseMenuOpen(false);
-                                                                }}
-                                                                data-studio-action={`project-phase:${phase.id}`}
-                                                                className={`project-hub__phase ${isActive ? 'project-hub__phase--active' : ''} ${isPast && !isActive ? 'project-hub__phase--done' : ''}`}
-                                                                title={PHASE_DESCRIPTIONS[phase.id]}
-                                                            >
-                                                                <span className="project-hub__phase-step">{isPast && !isActive ? '✓' : index + 1}</span>
-                                                                <phase.icon className="project-hub__phase-icon" />
-                                                                <span className="project-hub__phase-text">
-                                                                    <span className="project-hub__phase-label">{phase.label}</span>
-                                                                    <span className="project-hub__phase-hint">{PHASE_DESCRIPTIONS[phase.id]}</span>
-                                                                </span>
-                                                                {emphasised && <span className="project-hub__phase-dot" title="Key phase for this format" />}
-                                                            </button>
-                                                        </li>
-                                                    );
-                                                })}
-                                            </ol>
-                                            {phaseToolItems.length > 0 && (
-                                                <div className="project-hub__phase-menu-tools">
-                                                    <p className="app-menu-title">Tools &amp; projects</p>
-                                                    {phaseToolItems.map((tool) => {
-                                                        const isActive = activePhase === tool.id;
-                                                        return (
-                                                            <button
-                                                                key={tool.id}
-                                                                type="button"
-                                                                role="menuitemradio"
-                                                                aria-checked={isActive}
-                                                                onClick={() => {
-                                                                    setActivePhase(tool.id as ProductionPhase);
-                                                                    setPhaseMenuOpen(false);
-                                                                }}
-                                                                data-studio-action={`project-phase:${tool.id}`}
-                                                                title={PHASE_DESCRIPTIONS[tool.id]}
-                                                                className={`app-menu-item ${isActive ? 'project-hub__phase-menu-tool--active' : ''}`}
-                                                            >
-                                                                <tool.icon className="w-4 h-4" />
-                                                                <span>{tool.label}</span>
-                                                            </button>
-                                                        );
-                                                    })}
-                                                </div>
-                                            )}
-                                        </div>
-                                    )}
-                                </div>
+                                {phaseDropdown}
                                 <div className="project-hub__phase-bar-meta">
                                     <span className="project-hub__phase-bar-project">{projectLabel}</span>
                                     <span aria-hidden="true">·</span>
@@ -15365,6 +15384,25 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         )}
                         {activePhase === 'script' && (
                             <div className="script-page">
+                                <div className="mb-4">
+                                    <ScriptHubPanel
+                                        storyBible={storyBible}
+                                        references={references}
+                                        onChangeMoviePlan={(nextPlan) => {
+                                            if (!nextPlan) {
+                                                setStoryBible((prev) => ({ ...prev, moviePlan: undefined, storySpineEnabled: false }));
+                                                return;
+                                            }
+                                            const proj = projectMoviePlanToLegacy(nextPlan, { storyBible, shotPrompts, references });
+                                            setStoryBible((prev) => ({
+                                                ...prev,
+                                                ...proj.storyBiblePatch,
+                                                moviePlan: nextPlan,
+                                                storySpineEnabled: true,
+                                            }));
+                                        }}
+                                    />
+                                </div>
                                 <div className="script-page__bar">
                                     <div className="script-page__bar-left">
                                         <div className="toolbar-segmented" role="radiogroup" aria-label="Script mode">
@@ -21326,6 +21364,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         )}
                         {activePhase === 'review' && (
                             <div className="space-y-6">
+                                <ReviewDashboard
+                                    plan={storyBible.moviePlan}
+                                    references={references}
+                                    onChangeMoviePlan={(nextPlan) => {
+                                        setStoryBible((prev) => ({ ...prev, moviePlan: nextPlan }));
+                                    }}
+                                />
                                 <div className="phase-bar flex justify-between items-center">
                                     <div>
                                         <h2 className="text-2xl font-bold text-white">Project Review & Analysis</h2>
@@ -21337,7 +21382,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                             disabled={geminiContinuityReviewRunning || shotPrompts.every((shot) => !shot.videoUrl && !shot.imageUrl && !shot.startFrameUrl)}
                                             className="app-button app-secondary"
                                         >
-                                            <BrainIcon className="w-5 h-5" /> {geminiContinuityReviewRunning ? 'Reviewing...' : 'Gemini Continuity Review'}
+                                            <BrainIcon className="w-5 h-5" /> {geminiContinuityReviewRunning ? 'Reviewing...' : 'AI Continuity Review'}
                                         </button>
                                         {canGenerateFilming && (
                                             <button

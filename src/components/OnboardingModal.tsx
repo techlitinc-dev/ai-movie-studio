@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { StudioAgentApprovalMode, StudioAgentControlMode, Theme, Workspace } from '../types';
 import { CheckCircleIcon, LockIcon, MagicWandIcon } from './icons';
+import QuickLlmSetup from './settings/QuickLlmSetup';
+import { hasAnyLlmConfigured } from '../llm';
 import { UIMode } from '../config/uiModes';
 import { detectLocalServices, getPreferredImageModel, LOCAL_SERVICE_GUIDE, setPreferredImageModel } from '../services/localSetupService';
 import type { LocalServiceStatus } from '../services/localSetupService';
@@ -32,10 +34,9 @@ type QuickKey = { id: string; storageKey: string; label: string; placeholder: st
 
 /** Common provider keys; the full list lives in Settings → Providers. */
 const QUICK_KEYS: QuickKey[] = [
-  { id: 'google', storageKey: 'gemini_api_key', label: 'Google Gemini', placeholder: 'AIzaSy…', usedFor: 'Script, assistant, Imagen, Nano Banana, Veo. Free tier available.', href: 'https://aistudio.google.com/app/apikey', primary: true },
-  { id: 'fal', storageKey: 'fal_api_key', label: 'fal.ai', placeholder: 'fal_…', usedFor: 'Most video models: Kling, Seedance, Wan, LTX, MiniMax.', href: 'https://fal.ai/dashboard/api-keys' },
-  { id: 'openai', storageKey: 'openai_api_key', label: 'OpenAI', placeholder: 'sk-…', usedFor: 'GPT Image 2.6 Flare and Sunburst.', href: 'https://platform.openai.com/api-keys' },
-  { id: 'replicate', storageKey: 'replicate_api_key', label: 'Replicate', placeholder: 'r8_…', usedFor: 'Flux, upscaling, Lyria music, stems.', href: 'https://replicate.com/account/api-tokens' },
+  { id: 'fal', storageKey: 'fal_api_key', label: 'fal.ai', placeholder: 'fal_…', usedFor: 'Image & video generation models (Kling, Seedance, Wan, MiniMax H3, Krea, Qwen Edit).', href: 'https://fal.ai/dashboard/api-keys' },
+  { id: 'openai', storageKey: 'openai_api_key', label: 'OpenAI Images', placeholder: 'sk-…', usedFor: 'GPT Image 2.6 Flare and Sunburst.', href: 'https://platform.openai.com/api-keys' },
+  { id: 'replicate', storageKey: 'replicate_api_key', label: 'Replicate', placeholder: 'r8_…', usedFor: 'Flux, upscaling, music, stems, Veo.', href: 'https://replicate.com/account/api-tokens' },
   { id: 'elevenlabs', storageKey: 'elevenlabs_api_key', label: 'ElevenLabs', placeholder: 'sk-…', usedFor: 'Voiceovers.', href: 'https://elevenlabs.io/app/settings/api-keys' },
 ];
 
@@ -147,7 +148,7 @@ const OnboardingModal: React.FC<OnboardingModalProps> = ({
     setPreferredImageModel('draw-things');
     setPreferredImageModelState('draw-things');
   };
-  const connected = hasAnyApiKey || quickKeyCount > 0 || localImagesReady;
+  const connected = hasAnyApiKey || hasAnyLlmConfigured() || quickKeyCount > 0 || localImagesReady;
   const [markCompleted, setMarkCompleted] = useState(true);
   const [selectedMode, setSelectedMode] = useState<UIMode>(uiMode);
   const totalSteps = 4;
@@ -289,12 +290,17 @@ const OnboardingModal: React.FC<OnboardingModalProps> = ({
             </div>
           )}
 
-          {/* Step 2: API Key */}
+          {/* Step 2: LLM & Media Keys */}
           {step === 2 && (
             <div className="space-y-4">
               <p className="text-sm text-gray-300">
-                This app uses AI providers to generate images and videos. To get started, you only need one key.
+                For scripts, beats and AI agents, connect an OpenAI-compatible LLM endpoint. For generating images and video, add your preferred media provider key (for example FAL).
               </p>
+
+              <QuickLlmSetup
+                compact
+                onConfigured={() => onApiKeysChanged?.()}
+              />
 
               <div className="onboard-keys">
                 {QUICK_KEYS.map((key) => {

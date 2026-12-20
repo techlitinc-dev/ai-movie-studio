@@ -1,6 +1,14 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { GoogleGenAI, LiveServerMessage, Modality, Blob as GenAIBlob, FunctionDeclaration } from '@google/genai';
-import { decode, encode, decodeAudioData } from '../utils/helpers';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  getCapabilityReadiness,
+  isTextLlmReady,
+  llmRouter,
+  runToolLoop,
+  type FunctionDeclaration,
+  type ToolExecutorEntry,
+} from '../llm';
+import { isTranscriptionReady, transcribeAudio } from '../services/audioTranscriptionService';
+import { generateSpeechWithTTS } from '../services/speechService';
 import { AudioIcon } from './icons';
 
 interface LiveConversationProps {
@@ -11,214 +19,275 @@ interface LiveConversationProps {
   systemInstruction?: string;
 }
 
-const LiveConversation: React.FC<LiveConversationProps> = ({ apiKeyReady, onClose, directorTools, directorToolExecutor, systemInstruction }) => {
-  const [isConnected, setIsConnected] = useState(false);
-  const [transcription, setTranscription] = useState<{ user: string; model: string; history: string[] }>({ user: '', model: '', history: [] });
+const LiveConversation: React.FC<LiveConversationProps> = ({
+  onClose,
+  directorTools = [],
+  directorToolExecutor = {},
+  systemInstruction,
+}) => {
+  const [isRecording, setIsRecording] = useState(false);
+  const [isBusy, setIsBusy] = useState(false);
+  const [textInput, setTextInput] = useState('');
+  const [history, setHistory] = useState<string[]>([]);
+  const [lastUser, setLastUser] = useState('');
+  const [lastModel, setLastModel] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [activeTool, setActiveTool] = useState<string | null>(null);
 
-  const sessionPromiseRef = useRef<Promise<any> | null>(null);
-  const audioContextRef = useRef<AudioContext | null>(null);
-  const outputAudioContextRef = useRef<AudioContext | null>(null);
-  const scriptProcessorRef = useRef<ScriptProcessorNode | null>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const sourcesRef = useRef<Set<AudioBufferSourceNode>>(new Set());
-  const nextStartTimeRef = useRef(0);
+  const chunksRef = useRef<Blob[]>([]);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
-  useEffect(() => {
-    // Cleanup on component unmount
-    return () => {
-        stopConversation();
-    };
-  }, []);
+  const llmReady = isTextLlmReady();
+  const sttReady = isTranscriptionReady();
+  const readiness = getCapabilityReadiness();
 
-  const stopConversation = () => {
-    sessionPromiseRef.current?.then(session => session.close());
-    sessionPromiseRef.current = null;
-
-    streamRef.current?.getTracks().forEach(track => track.stop());
-    streamRef.current = null;
-
-    scriptProcessorRef.current?.disconnect();
-    scriptProcessorRef.current = null;
-
-    if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
-        audioContextRef.current.close();
+  const stopPlaybackAndStreams = () => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
     }
-    audioContextRef.current = null;
-
-    if (outputAudioContextRef.current && outputAudioContextRef.current.state !== 'closed') {
-        outputAudioContextRef.current.close();
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
     }
-    outputAudioContextRef.current = null;
+    if (recorderRef.current && recorderRef.current.state !== 'inactive') {
+      try {
+        recorderRef.current.stop();
+      } catch {
+        /* ignore */
+      }
+    }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    setIsRecording(false);
+  };
 
-    sourcesRef.current.forEach(source => source.stop());
-    sourcesRef.current.clear();
+  useEffect(() => () => stopPlaybackAndStreams(), []);
 
-    if (isConnected) {
-        setIsConnected(false);
+  const speakReply = async (text: string) => {
+    if (!text.trim()) return;
+    if (readiness.speech !== 'none') {
+      try {
+        const item = await generateSpeechWithTTS(text);
+        if (item.url) {
+          const audio = new Audio(item.url);
+          audioRef.current = audio;
+          await audio.play();
+          return;
+        }
+      } catch {
+        /* fall back to browser speech synthesis */
+      }
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      const utter = new SpeechSynthesisUtterance(text);
+      window.speechSynthesis.speak(utter);
     }
   };
 
-  const startConversation = async () => {
-    if (!apiKeyReady) {
-      setError("API Key not ready.");
+  const runTurn = async (utterance: string) => {
+    const clean = utterance.trim();
+    if (!clean) return;
+    if (!isTextLlmReady()) {
+      setError('Configure an OpenAI-compatible LLM in Settings → LLM models to use voice/text commands.');
       return;
     }
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    setIsBusy(true);
     setError(null);
-    setTranscription({ user: '', model: '', history: [] });
+    setLastUser(clean);
+    setHistory((prev) => [...prev.slice(-12), `You: ${clean}`]);
+
+    const executors: Record<string, ToolExecutorEntry> = {};
+    for (const [name, fn] of Object.entries(directorToolExecutor)) {
+      if (typeof fn === 'function') {
+        executors[name] = {
+          kind: 'write',
+          run: async (args) => await fn(args),
+        };
+      }
+    }
 
     try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        streamRef.current = stream;
-
-        const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
-        audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)({ sampleRate: 16000 });
-        outputAudioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)({ sampleRate: 24000 });
-
-        const outputNode = outputAudioContextRef.current.createGain();
-        outputNode.connect(outputAudioContextRef.current.destination);
-
-        sessionPromiseRef.current = ai.live.connect({
-            model: 'gemini-2.5-flash-native-audio-preview-09-2025',
-            callbacks: {
-                onopen: () => {
-                    setIsConnected(true);
-                    const source = audioContextRef.current!.createMediaStreamSource(stream);
-                    const scriptProcessor = audioContextRef.current!.createScriptProcessor(4096, 1, 1);
-                    scriptProcessorRef.current = scriptProcessor;
-
-                    scriptProcessor.onaudioprocess = (audioProcessingEvent) => {
-                        const inputData = audioProcessingEvent.inputBuffer.getChannelData(0);
-                        const pcmBlob: GenAIBlob = {
-                            data: encode(new Uint8Array(new Int16Array(inputData.map(x => x * 32768)).buffer)),
-                            mimeType: 'audio/pcm;rate=16000',
-                        };
-                        sessionPromiseRef.current?.then((session) => {
-                            session.sendRealtimeInput({ media: pcmBlob });
-                        });
-                    };
-                    source.connect(scriptProcessor);
-                    scriptProcessor.connect(audioContextRef.current!.destination);
-                },
-                onmessage: async (message: LiveServerMessage) => {
-                    if (message.serverContent?.inputTranscription) {
-                        setTranscription(prev => ({ ...prev, user: message.serverContent.inputTranscription.text }));
-                    }
-                    if (message.serverContent?.outputTranscription) {
-                         setTranscription(prev => ({ ...prev, model: message.serverContent.outputTranscription.text }));
-                    }
-                    if (message.serverContent?.turnComplete) {
-                        setTranscription(prev => ({
-                            user: '', model: '',
-                            history: [...prev.history, `You: ${prev.user}`, `AI: ${prev.model}`]
-                        }));
-                        setActiveTool(null);
-                    }
-
-                    // Handle Tool Calls
-                    if (message.toolCall) {
-                        for (const fc of message.toolCall.functionCalls) {
-                            setActiveTool(fc.name);
-                            let result: any = { success: false, message: "Tool not found" };
-                            if (directorToolExecutor && directorToolExecutor[fc.name]) {
-                                try {
-                                    result = await directorToolExecutor[fc.name](fc.args);
-                                } catch(e) {
-                                    result = { success: false, message: (e as Error).message };
-                                }
-                            }
-                            sessionPromiseRef.current?.then(session => {
-                                session.sendToolResponse({
-                                    functionResponses: {
-                                        id: fc.id,
-                                        name: fc.name,
-                                        response: { result },
-                                    }
-                                });
-                            });
-                        }
-                    }
-
-                    const audioData = message.serverContent?.modelTurn?.parts[0]?.inlineData?.data;
-                    if (audioData && outputAudioContextRef.current) {
-                        nextStartTimeRef.current = Math.max(nextStartTimeRef.current, outputAudioContextRef.current.currentTime);
-                        const audioBuffer = await decodeAudioData(decode(audioData), outputAudioContextRef.current, 24000, 1);
-                        const source = outputAudioContextRef.current.createBufferSource();
-                        source.buffer = audioBuffer;
-                        source.connect(outputNode);
-                        source.addEventListener('ended', () => { sourcesRef.current.delete(source); });
-                        source.start(nextStartTimeRef.current);
-                        nextStartTimeRef.current += audioBuffer.duration;
-                        sourcesRef.current.add(source);
-                    }
-                },
-                onerror: (e: ErrorEvent) => {
-                    setError(`Connection Error: ${e.message}`);
-                    stopConversation();
-                },
-                onclose: () => {
-                    stopConversation();
-                },
-            },
-            config: {
-                responseModalities: [Modality.AUDIO],
-                speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Zephyr' }}},
-                inputAudioTranscription: {},
-                outputAudioTranscription: {},
-                tools: directorTools ? [{ functionDeclarations: directorTools }] : undefined,
-                systemInstruction: systemInstruction || "You are a video editor assistant. Help the user edit their timeline.",
-            },
-        });
-
+      const res = await runToolLoop({
+        runId: `live-${Date.now()}`,
+        systemPrompt: `${systemInstruction || 'You are a helpful AI film director assistant.'}\nReply in one or two short spoken sentences.`,
+        userPrompt: clean,
+        toolDeclarations: directorTools,
+        toolExecutors: executors,
+        maxIterations: 8,
+        signal: controller.signal,
+        onToolEvent: (ev) => {
+          setActiveTool(ev.phase === 'start' ? ev.call.name : null);
+        },
+        callModel: async (callOpts) =>
+          llmRouter.chat({
+            slot: 'agent',
+            messages: callOpts.messages,
+            tools: callOpts.tools,
+            toolChoice: callOpts.toolChoice,
+            maxTokens: 600,
+            priority: 'interactive',
+            signal: callOpts.signal,
+          }),
+      });
+      const reply = res.finalText.trim() || 'Done.';
+      setLastModel(reply);
+      setHistory((prev) => [...prev.slice(-12), `Assistant: ${reply}`]);
+      await speakReply(reply);
     } catch (err) {
-        setError(`Failed to start session: ${(err as Error).message}`);
+      if (!controller.signal.aborted) {
+        setError(err instanceof Error ? err.message : String(err));
+      }
+    } finally {
+      setActiveTool(null);
+      setIsBusy(false);
     }
+  };
+
+  const handleToggleRecord = async () => {
+    if (isRecording) {
+      recorderRef.current?.stop();
+      setIsRecording(false);
+      return;
+    }
+    if (!sttReady) {
+      setError('No transcription endpoint configured. Assign a Transcription model in Settings → LLM models, or type a command below.');
+      return;
+    }
+    try {
+      setError(null);
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
+      chunksRef.current = [];
+      const recorder = new MediaRecorder(stream);
+      recorderRef.current = recorder;
+
+      recorder.ondataavailable = (event) => {
+        if (event.data.size > 0) chunksRef.current.push(event.data);
+      };
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        streamRef.current = null;
+        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' });
+        if (blob.size === 0) return;
+        setIsBusy(true);
+        try {
+          const arrayBuf = await blob.arrayBuffer();
+          const bytes = new Uint8Array(arrayBuf);
+          let binary = '';
+          for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i]);
+          const base64 = btoa(binary);
+          const transcript = await transcribeAudio({ base64, mimeType: blob.type || 'audio/webm' });
+          await runTurn(transcript);
+        } catch (err) {
+          setError(err instanceof Error ? err.message : String(err));
+          setIsBusy(false);
+        }
+      };
+
+      recorder.start();
+      setIsRecording(true);
+    } catch (err) {
+      setError(`Microphone error: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
+
+  const handleTextSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const val = textInput.trim();
+    if (!val) return;
+    setTextInput('');
+    await runTurn(val);
   };
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-md flex items-center justify-center z-[60]">
-      <div className="bg-gray-800 border border-gray-700 rounded-2xl shadow-2xl w-full max-w-2xl h-[80vh] flex flex-col">
-        <header className="flex items-center justify-between p-4 border-b border-gray-700">
+    <div className="fixed inset-0 bg-black/70 backdrop-blur-md flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true">
+      <div className="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-lg p-5 space-y-4 text-gray-100 shadow-2xl">
+        <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <AudioIcon className="w-6 h-6 text-purple-400" />
-            <h2 className="text-xl font-bold">Live Director Mode</h2>
+            <AudioIcon className="w-5 h-5 text-indigo-400" />
+            <h3 className="text-lg font-semibold">Voice &amp; Command Assistant</h3>
           </div>
-          <button onClick={onClose} className="text-gray-400 hover:text-white">&times;</button>
-        </header>
-
-        <div className="flex-grow p-4 overflow-y-auto flex flex-col relative">
-          <div className="flex-grow space-y-2">
-            {transcription.history.map((line, i) => (
-                <p key={i} className={`text-sm ${line.startsWith('You:') ? 'text-indigo-300' : 'text-gray-200'}`}>{line}</p>
-            ))}
-            {transcription.user && <p className="text-sm text-indigo-300">You: {transcription.user}...</p>}
-            {transcription.model && <p className="text-sm text-gray-200">AI: {transcription.model}...</p>}
-          </div>
-
-          {activeTool && (
-              <div className="absolute bottom-4 left-0 right-0 flex justify-center">
-                  <div className="bg-indigo-600 text-white px-4 py-2 rounded-full shadow-lg animate-bounce flex items-center gap-2">
-                      <span className="w-2 h-2 bg-white rounded-full animate-pulse"></span>
-                      Running Action: {activeTool}
-                  </div>
-              </div>
-          )}
-
-          {error && <p className="text-red-400 text-center mt-4">{error}</p>}
+          <button
+            type="button"
+            className="text-sm text-gray-400 hover:text-white px-2 py-1"
+            onClick={() => {
+              stopPlaybackAndStreams();
+              onClose();
+            }}
+          >
+            Close
+          </button>
         </div>
 
-        <div className="p-4 border-t border-gray-700 text-center">
-            <button
-              onClick={isConnected ? stopConversation : startConversation}
-              className={`px-6 py-3 font-bold rounded-lg text-white transition-colors flex items-center justify-center gap-2 w-full ${isConnected ? 'bg-red-600 hover:bg-red-500' : 'bg-green-600 hover:bg-green-500'}`}
-            >
-                <div className={`w-3 h-3 rounded-full ${isConnected ? 'bg-white animate-pulse' : 'bg-green-200'}`}></div>
-                {isConnected ? 'Stop Director Mode' : 'Start Director Mode'}
-            </button>
-            <p className="text-xs text-gray-400 mt-2">
-                Try saying: "Split this clip", "Mute music", or "Zoom in".
+        {!llmReady && (
+          <div className="p-2.5 rounded border border-amber-500/40 bg-amber-500/10 text-xs text-amber-200">
+            Configure an OpenAI-compatible LLM in Settings → LLM models to enable voice and text commands.
+          </div>
+        )}
+
+        <div className="min-h-[160px] max-h-[260px] overflow-y-auto rounded-lg bg-gray-950/70 border border-gray-800 p-3 space-y-1.5 text-sm">
+          {history.length === 0 ? (
+            <p className="text-gray-500 text-xs">
+              {sttReady
+                ? 'Press Hold/Record to speak a command, or type below.'
+                : 'Type a command below (assign a Transcription endpoint in Settings → LLM models for microphone input).'}
             </p>
+          ) : (
+            history.map((line, i) => (
+              <div key={i} className={line.startsWith('You:') ? 'text-indigo-200' : 'text-gray-200'}>
+                {line}
+              </div>
+            ))
+          )}
+          {activeTool && <div className="text-xs text-amber-300">Running tool: {activeTool}…</div>}
+        </div>
+
+        {lastUser && lastModel && <div className="sr-only">{lastUser} {lastModel}</div>}
+        {error && <div className="text-xs text-red-400">{error}</div>}
+
+        <form onSubmit={handleTextSubmit} className="flex gap-2">
+          <input
+            type="text"
+            className="flex-1 rounded-lg bg-gray-950 border border-gray-700 px-3 py-2 text-sm text-gray-100"
+            value={textInput}
+            onChange={(e) => setTextInput(e.target.value)}
+            placeholder="Type a director or timeline command…"
+            disabled={isBusy}
+          />
+          <button
+            type="submit"
+            className="px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-sm font-medium disabled:opacity-50"
+            disabled={isBusy || !textInput.trim() || !llmReady}
+          >
+            Send
+          </button>
+        </form>
+
+        <div className="flex items-center justify-between pt-1">
+          <span className="text-[11px] text-gray-400">
+            STT: {sttReady ? 'Ready' : 'Not configured'} · TTS: {readiness.speech === 'none' ? 'Browser speech' : readiness.speech}
+          </span>
+          <button
+            type="button"
+            onClick={handleToggleRecord}
+            disabled={isBusy && !isRecording}
+            className={`px-4 py-2 rounded-lg text-sm font-medium ${
+              isRecording ? 'bg-red-600 hover:bg-red-500' : 'bg-gray-800 hover:bg-gray-700 border border-gray-600'
+            }`}
+          >
+            {isRecording ? 'Stop & Send' : sttReady ? 'Speak Command' : 'Mic (Needs STT)'}
+          </button>
         </div>
       </div>
     </div>

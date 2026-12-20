@@ -3,14 +3,11 @@
  * AI-powered video analysis for automatic segment detection and quality verification.
  */
 
-import { GoogleGenAI, Type, GenerateContentResponse } from "@google/genai";
-import { withModelFallback } from './geminiModelFallback';
-import { isLocalLlmReady, withLocalLlm } from './localLlmService';
+import { isSlotReady, isTextLlmReady, llmRouter, Type, type ContentPart } from '../llm';
 import { recordUsage } from '../utils/usageTracker';
-import { prepareVideoFileDataForGemini } from './geminiService';
 
-const AUTO_CUT_MODEL_PRO = 'gemini-3.1-pro-preview';
-const AUTO_CUT_EMBEDDING_MODEL = 'gemini-embedding-001';
+const AUTO_CUT_MODEL_PRO = 'openai-compatible';
+const AUTO_CUT_EMBEDDING_MODEL = 'openai-compatible-embedding';
 const MAX_SCRIPT_CONTEXT_CHARS = 24000;
 const MAX_SCRIPT_BEATS = 24;
 const MAX_SCRIPT_BEAT_CHARS = 900;
@@ -134,15 +131,10 @@ export const DEFAULT_AUTO_CUT_CONFIG: AutoCutConfig = {
 // ============================================================================
 
 const getAiClient = () => {
-    const envKey = process.env.API_KEY;
-    const storageKey = localStorage.getItem('gemini_api_key');
-    const apiKey = envKey || storageKey;
-
-    if (!apiKey && !isLocalLlmReady()) {
-        throw new Error("API Key is missing. Please enter your Google Gemini API Key in the settings, or choose a local model in Local AI.");
+    if (!isTextLlmReady()) {
+        throw new Error("No OpenAI-compatible LLM endpoint configured. Open Settings → LLM models to add one.");
     }
-    // Without a key, text requests go to the local model and the rest explain what is missing.
-    return withLocalLlm(withModelFallback(new GoogleGenAI({ apiKey: apiKey || 'local-llm' })), Boolean(apiKey));
+    return true;
 };
 
 const withRetry = async <T>(
@@ -385,34 +377,24 @@ const getScriptEmbeddingCacheKey = (modelId: string, scriptText: string) => {
 const embedTexts = async (
     texts: string[],
     modelId: string,
-    taskType: 'RETRIEVAL_QUERY' | 'RETRIEVAL_DOCUMENT' = 'RETRIEVAL_DOCUMENT',
+    _taskType: 'RETRIEVAL_QUERY' | 'RETRIEVAL_DOCUMENT' = 'RETRIEVAL_DOCUMENT',
 ): Promise<number[][]> => {
-    const ai = getAiClient();
     const filtered = texts.map((entry) => normalizeText(entry)).filter(Boolean);
-
     if (filtered.length === 0) return [];
-
-    const response = await withRetry(() => ai.models.embedContent({
-        model: modelId,
-        contents: filtered,
-        config: {
-            taskType,
-            outputDimensionality: 768,
-        },
-    }));
-
-    const embeddings = response.embeddings?.map((entry) => entry.values || []) || [];
+    if (!isSlotReady('embedding')) {
+        return filtered.map(() => []);
+    }
+    const embeddings = await llmRouter.embed(filtered);
     if (embeddings.length !== filtered.length) {
         throw new Error(`Embedding response size mismatch for model ${modelId}.`);
     }
-
     recordUsage({
-        provider: 'gemini',
+        provider: 'openai-compatible',
         model: modelId,
         kind: 'analysis',
         units: filtered.length,
         unitLabel: 'request',
-        note: `Auto Cut ${taskType.toLowerCase()} embedding batch`,
+        note: `Auto Cut embedding batch`,
     });
 
     return embeddings;
@@ -594,35 +576,43 @@ Return a PURE JSON object (no markdown, no extra text) with this structure:
         return { fileData: { fileUri: videoFileUri, mimeType: safeMimeType } };
     };
 
-    const result: GenerateContentResponse = await withRetry(() => ai.models.generateContent({
-        model: config.modelId,
-        contents: {
-            parts: [
-                { text: prompt },
-                buildVideoPart()
-            ]
-        },
-        config: {
-            responseMimeType: "application/json",
-            responseSchema: {
-                type: Type.OBJECT,
-                properties: {
-                    segments: {
-                        type: Type.ARRAY,
-                        items: {
-                            type: Type.OBJECT,
-                            properties: {
-                                id: { type: Type.STRING },
-                                startTime: { type: Type.STRING },
-                                endTime: { type: Type.STRING },
-                                score: { type: Type.NUMBER },
-                                reason: { type: Type.STRING },
-                                summary: { type: Type.STRING },
-                                dialogue: { type: Type.STRING },
-                                keywords: {
-                                    type: Type.ARRAY,
-                                    items: { type: Type.STRING },
-                                },
+    const isDataImage = videoFileUri.startsWith('data:image/') || (mimeType || '').startsWith('image/');
+    const userContent: string | ContentPart[] = isDataImage
+        ? [
+              { type: 'text', text: prompt },
+              {
+                  type: 'image_url',
+                  image_url: {
+                      url: videoFileUri.startsWith('data:') ? videoFileUri : `data:${mimeType};base64,${videoFileUri}`,
+                      detail: 'low',
+                  },
+              },
+          ]
+        : `${prompt}\n\nNote: analyze based on available script/context metadata (source: ${mimeType}).`;
+
+    const structuredRes = await llmRouter.generateStructured<any>({
+        slot: isDataImage ? 'vision' : 'planner',
+        taskLabel: 'auto-cut-segments',
+        schemaName: 'AutoCutSegments',
+        schema: {
+            type: Type.OBJECT,
+            properties: {
+                segments: {
+                    type: Type.ARRAY,
+                    items: {
+                        type: Type.OBJECT,
+                        properties: {
+                            id: { type: Type.STRING },
+                            startTime: { type: Type.STRING },
+                            endTime: { type: Type.STRING },
+                            score: { type: Type.NUMBER },
+                            reason: { type: Type.STRING },
+                            summary: { type: Type.STRING },
+                            dialogue: { type: Type.STRING },
+                            keywords: {
+                                type: Type.ARRAY,
+                                items: { type: Type.STRING },
+                            },
                                 technicalQuality: {
                                     type: Type.OBJECT,
                                     properties: {
@@ -636,14 +626,18 @@ Return a PURE JSON object (no markdown, no extra text) with this structure:
                             },
                         },
                     },
-                    totalDuration: { type: Type.NUMBER },
-                    analysisNotes: { type: Type.STRING },
-                },
+                totalDuration: { type: Type.NUMBER },
+                analysisNotes: { type: Type.STRING },
             },
+            required: ['segments'],
         },
-    }));
+        systemPrompt: 'Analyze the source media/context and return high-value edit segments as JSON.',
+        userPrompt: userContent,
+        temperature: 0.25,
+        maxTokens: 4000,
+    });
 
-    const parsed = parseJsonFromText<{
+    const parsed = structuredRes.data as {
         segments: Array<{
             id: string;
             startTime: string;
@@ -655,11 +649,11 @@ Return a PURE JSON object (no markdown, no extra text) with this structure:
             keywords?: string[];
             technicalQuality: { focus: number; exposure: number; stability: number };
             contentRelevance: number;
-            emotionalImpact: number;
+        emotionalImpact: number;
         }>;
         totalDuration: number;
         analysisNotes: string;
-    }>(result.text, 'AutoCutSegmentAnalysis');
+    };
 
     // Convert timecodes to seconds
     let segments: VideoSegment[] = parsed.segments.map(seg => ({
@@ -714,8 +708,9 @@ export const analyzeVideoSourceForSegments = async (
     context?: AutoCutContext,
     onProgress?: (message: string) => void
 ): Promise<SegmentAnalysisResult> => {
-    onProgress?.('Uploading video to Gemini for analysis...');
-    const { fileUri, mimeType } = await prepareVideoFileDataForGemini(video);
+    onProgress?.('Analyzing video metadata with OpenAI-compatible LLM...');
+    const fileUri = typeof video === 'string' ? video : video.name;
+    const mimeType = typeof video === 'string' ? 'video/mp4' : video.type || 'video/mp4';
     return analyzeVideoForSegments(fileUri, mimeType, config, context, onProgress);
 };
 
@@ -751,32 +746,27 @@ Return PURE JSON:
     "reasoning": "Explanation of the effect created by this cut."
 }`;
 
-    const result: GenerateContentResponse = await withRetry(() => ai.models.generateContent({
-        model: modelId,
-        contents: {
-            parts: [
-                { text: prompt },
-                { text: "Frame A (outgoing clip):" },
-                { inlineData: { data: clipALastFrame.base64, mimeType: clipALastFrame.mimeType } },
-                { text: "Frame B (incoming clip):" },
-                { inlineData: { data: clipBFirstFrame.base64, mimeType: clipBFirstFrame.mimeType } },
-            ]
-        },
-        config: {
-            responseMimeType: "application/json",
-        },
-    }));
-
-    recordUsage({
-        provider: 'gemini',
-        model: modelId,
-        kind: 'analysis',
-        units: 1,
-        unitLabel: 'request',
-        note: 'Kuleshov effect verification',
+    const res = await llmRouter.chat({
+        slot: 'vision',
+        messages: [
+            {
+                role: 'user',
+                content: [
+                    { type: 'text', text: prompt },
+                    { type: 'text', text: 'Frame A (outgoing clip):' },
+                    { type: 'image_url', image_url: { url: `data:${clipALastFrame.mimeType};base64,${clipALastFrame.base64}`, detail: 'low' } },
+                    { type: 'text', text: 'Frame B (incoming clip):' },
+                    { type: 'image_url', image_url: { url: `data:${clipBFirstFrame.mimeType};base64,${clipBFirstFrame.base64}`, detail: 'low' } },
+                ],
+            },
+        ],
+        requireVision: true,
+        responseFormat: { type: 'json_object' },
+        temperature: 0.2,
+        maxTokens: 1000,
     });
 
-    return parseJsonFromText<KuleshovCheckResult>(result.text, 'KuleshovVerification');
+    return parseJsonFromText<KuleshovCheckResult>(res.content, 'KuleshovVerification');
 };
 
 export const verifyContinuity = async (
@@ -810,32 +800,27 @@ Return JSON:
     "isPassing": false
 }`;
 
-    const result: GenerateContentResponse = await withRetry(() => ai.models.generateContent({
-        model: modelId,
-        contents: {
-            parts: [
-                { text: prompt },
-                { text: "Frame A (outgoing):" },
-                { inlineData: { data: clipALastFrame.base64, mimeType: clipALastFrame.mimeType } },
-                { text: "Frame B (incoming):" },
-                { inlineData: { data: clipBFirstFrame.base64, mimeType: clipBFirstFrame.mimeType } },
-            ]
-        },
-        config: {
-            responseMimeType: "application/json",
-        },
-    }));
-
-    recordUsage({
-        provider: 'gemini',
-        model: modelId,
-        kind: 'analysis',
-        units: 1,
-        unitLabel: 'request',
-        note: 'Continuity verification',
+    const res = await llmRouter.chat({
+        slot: 'vision',
+        messages: [
+            {
+                role: 'user',
+                content: [
+                    { type: 'text', text: prompt },
+                    { type: 'text', text: 'Frame A (outgoing):' },
+                    { type: 'image_url', image_url: { url: `data:${clipALastFrame.mimeType};base64,${clipALastFrame.base64}`, detail: 'low' } },
+                    { type: 'text', text: 'Frame B (incoming):' },
+                    { type: 'image_url', image_url: { url: `data:${clipBFirstFrame.mimeType};base64,${clipBFirstFrame.base64}`, detail: 'low' } },
+                ],
+            },
+        ],
+        requireVision: true,
+        responseFormat: { type: 'json_object' },
+        temperature: 0.2,
+        maxTokens: 1200,
     });
 
-    return parseJsonFromText<ContinuityCheckResult>(result.text, 'ContinuityVerification');
+    return parseJsonFromText<ContinuityCheckResult>(res.content, 'ContinuityVerification');
 };
 
 export const calculateCompositeScore = (
@@ -1010,7 +995,8 @@ export const runAutoCutSourcePipeline = async (
     context?: AutoCutContext,
     onProgress?: (message: string) => void
 ): Promise<AutoCutPipelineResult> => {
-    onProgress?.('Uploading video to Gemini for analysis...');
-    const { fileUri, mimeType } = await prepareVideoFileDataForGemini(video);
+    onProgress?.('Running Auto Cut pipeline with OpenAI-compatible LLM...');
+    const fileUri = typeof video === 'string' ? video : video.name;
+    const mimeType = typeof video === 'string' ? 'video/mp4' : video.type || 'video/mp4';
     return runAutoCutPipeline(fileUri, mimeType, config, extractFrame, context, onProgress);
 };

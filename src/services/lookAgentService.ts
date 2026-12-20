@@ -1,5 +1,6 @@
 import type { CreativeDNAProfile, MediaItem } from '../types';
-import { analyzeImage, editImage, relightImageWithGemini3Pro } from './geminiService';
+import { analyzeImage } from './visionTextService';
+import { editImage, relightImageWithGemini3Pro } from './mediaImageRouter';
 import {
   editImageWithFlux,
   editImageWithQwen,

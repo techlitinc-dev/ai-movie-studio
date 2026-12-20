@@ -87,12 +87,13 @@ const PricingScreen: React.FC<PricingScreenProps> = ({
                 rateByProvider.set(`${rate.provider}:${rate.kind}`, rate);
             }
         });
-        const bucket = new Map<string, { provider: UsageProvider; kind: UsageKind; units: number; unitLabel: string; rate?: CostRate; model?: string }>();
+        const bucket = new Map<string, { provider: UsageProvider; kind: UsageKind; units: number; unitLabel: string; rate?: CostRate; model?: string; directCostUsd: number; hasDirectCost: boolean }>();
         entries.forEach((entry) => {
             const modelKey = entry.model ? `${entry.provider}:${entry.model}:${entry.kind}` : null;
             const rate = (modelKey && rateByModel.get(modelKey)) || rateByProvider.get(`${entry.provider}:${entry.kind}`);
             const key = entry.model ? `model:${entry.model}:${entry.kind}` : `${entry.provider}:${entry.kind}`;
             const existing = bucket.get(key);
+            const hasDirect = typeof entry.costUsd === 'number' && Number.isFinite(entry.costUsd);
             if (!existing) {
                 bucket.set(key, {
                     provider: entry.provider,
@@ -101,19 +102,26 @@ const PricingScreen: React.FC<PricingScreenProps> = ({
                     unitLabel: entry.unitLabel,
                     rate,
                     model: entry.model,
+                    directCostUsd: hasDirect ? entry.costUsd! : 0,
+                    hasDirectCost: hasDirect,
                 });
             } else {
                 existing.units += entry.units;
+                if (hasDirect) {
+                    existing.directCostUsd += entry.costUsd!;
+                    existing.hasDirectCost = true;
+                }
             }
         });
         const lines = Array.from(bucket.values()).map((line) => {
             const unitCost = line.rate?.unitCost || 0;
-            const cost = line.units * unitCost;
+            const cost = line.hasDirectCost ? line.directCostUsd : line.units * unitCost;
+            const providerDisplay = line.provider === 'gemini' ? 'Gemini (historical)' : line.provider === 'openai-compatible' ? 'OpenAI-compatible' : line.provider;
             return {
                 ...line,
-                unitCost,
+                unitCost: line.hasDirectCost && line.units > 0 ? cost / line.units : unitCost,
                 cost,
-                label: line.rate?.label || line.model || `${line.provider} ${line.kind}`,
+                label: line.rate?.label || line.model || `${providerDisplay} ${line.kind}`,
             };
         });
         const usageTotal = lines.reduce((sum, line) => sum + line.cost, 0);

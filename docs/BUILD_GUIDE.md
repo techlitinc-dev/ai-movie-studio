@@ -8,7 +8,7 @@ Before building the application, ensure your development environment meets the f
 *   **Operating System:**
     *   **macOS:** Required only if you want to build and notarize `.dmg` or `.app` files yourself.
     *   **Windows:** Required only if you want to build `.exe` files locally.
-*   **Google Gemini API Key:** The application uses a "Bring Your Own Key" (BYOK) model. While not required for the *build* process, a key (paid tier recommended for Veo integration) is required to run and test the app features.
+*   **OpenAI-compatible LLM endpoint (optional for build):** The application uses a "Bring Your Own Endpoint/Key" model for all LLM features (local Ollama/LM Studio/vLLM or any cloud OpenAI-compatible API). No `@google/genai` SDK or Gemini key is used.
 *   **Apple Developer Account:** Required only for maintainers who publish official signed and notarized macOS releases. End users download the notarized `.dmg` from GitHub Releases.
 
 **Environment Configuration:**
@@ -36,7 +36,7 @@ Open your terminal in the project root folder and install the dependencies defin
 npm install
 ```
 
-This installs core dependencies like `react`, `electron`, `vite`, and `@google/genai`, as well as dev dependencies like `electron-builder` and `tailwindcss`.
+This installs core dependencies like `react`, `electron`, and `vite`, as well as dev dependencies like `electron-builder` and `tailwindcss`.
 
 ---
 

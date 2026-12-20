@@ -28,12 +28,12 @@ type AnalysisServices = {
 };
 
 export const analysisServices = createServiceLoader<AnalysisServices>(async () => {
-  const [gemini, sampling] = await Promise.all([import('../../services/geminiService.ts'), import('../../utils/videoFrameSampling.ts')]);
+  const [review, sampling] = await Promise.all([import('../../services/reviewTextService.ts'), import('../../utils/videoFrameSampling.ts')]);
   return {
-    analyzeFramesWithNeurocinematics: gemini.analyzeFramesWithNeurocinematics,
-    analyzeVideoWithNeurocinematics: gemini.analyzeVideoWithNeurocinematics as AnalysisServices['analyzeVideoWithNeurocinematics'],
-    analyzeAudioPsychoacoustics: gemini.analyzeAudioPsychoacoustics,
-    analyzeTargetAudience: gemini.analyzeTargetAudience,
+    analyzeFramesWithNeurocinematics: review.analyzeFramesWithNeurocinematics,
+    analyzeVideoWithNeurocinematics: review.analyzeVideoWithNeurocinematics as AnalysisServices['analyzeVideoWithNeurocinematics'],
+    analyzeAudioPsychoacoustics: review.analyzeAudioPsychoacoustics,
+    analyzeTargetAudience: review.analyzeTargetAudience,
     sampleQuickScanFrames: sampling.sampleQuickScanFrames,
     getVideoDuration: sampling.getVideoDuration,
   };

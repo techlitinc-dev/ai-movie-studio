@@ -14,6 +14,8 @@ contextBridge.exposeInMainWorld('electron', {
     deleteProjectFile: (payload) => ipcRenderer.invoke('project:deleteProjectFile', payload),
     statProjectPath: (payload) => ipcRenderer.invoke('project:statPath', payload),
     readFile: (payload) => ipcRenderer.invoke('project:readFile', payload),
+    saveFileDialog: (payload) => ipcRenderer.invoke('project:saveFileDialog', payload),
+    writeFileAnywhere: (payload) => ipcRenderer.invoke('project:writeFileAnywhere', payload),
     prepareVideoForEditing: (payload) => ipcRenderer.invoke('project:prepareVideoForEditing', payload),
     openFolder: (payload) => ipcRenderer.invoke('project:openFolder', payload),
     listSystemFonts: () => ipcRenderer.invoke('project:listSystemFonts'),
@@ -103,12 +105,19 @@ contextBridge.exposeInMainWorld('electron', {
   },
   localAi: {
     request: (payload) => ipcRenderer.invoke('localAi:request', payload),
+    cancelRequest: (payload) => ipcRenderer.invoke('localAi:cancelRequest', payload),
     stream: (payload) => ipcRenderer.invoke('localAi:stream', payload),
     cancelStream: (payload) => ipcRenderer.invoke('localAi:cancelStream', payload),
+    streamSse: (payload) => ipcRenderer.invoke('localAi:streamSse', payload),
     onStreamEvent: (callback) => {
       const handler = (_event, value) => callback(value);
       ipcRenderer.on('localAi:streamEvent', handler);
       return () => ipcRenderer.removeListener('localAi:streamEvent', handler);
+    },
+    onSseChunk: (callback) => {
+      const handler = (_event, value) => callback(value);
+      ipcRenderer.on('localAi:sseChunk', handler);
+      return () => ipcRenderer.removeListener('localAi:sseChunk', handler);
     },
   },
   localModels: {

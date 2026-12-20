@@ -106,6 +106,47 @@ body[data-theme="light"] {
     linear-gradient(140deg, #f5f2eb 0%, #f8f4ef 45%, #f5f2eb 100%);
 }
 
+:root,
+body[data-theme="dark"],
+body[data-theme="studio"],
+body[data-theme="cinematic"] {
+  color-scheme: dark;
+}
+
+body[data-theme="light"] {
+  color-scheme: light;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--app-muted-rgb, 179 187 199) / 0.4) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: rgb(var(--app-muted-rgb, 179 187 199) / 0.35);
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--app-muted-rgb, 179 187 199) / 0.55);
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
 
 
 
@@ -235,8 +276,38 @@ body[data-theme="light"] .app-toolbar {
 
 .app-toolbar__center {
   display: flex;
+  align-items: center;
   justify-content: center;
+  gap: 0.45rem;
   min-width: 0;
+}
+
+.app-toolbar__phase-slot {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.app-toolbar__phase-slot:empty {
+  display: none;
+}
+
+.app-toolbar__phase-slot .project-hub__phase-dropdown-trigger {
+  min-width: 0;
+  max-width: min(14rem, 30vw);
+  min-height: 1.95rem;
+  padding: 0 0.55rem;
+  border-color: transparent;
+  border-radius: 0.5rem;
+  background: rgb(var(--app-muted-rgb) / 0.08);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.app-toolbar__phase-slot .project-hub__phase-dropdown-trigger:hover,
+.app-toolbar__phase-slot .project-hub__phase-dropdown-trigger[aria-expanded="true"] {
+  background: rgb(var(--app-muted-rgb) / 0.14);
+  border-color: var(--shell-hairline);
 }
 
 .app-toolbar__brand {
@@ -1697,6 +1768,10 @@ body[data-theme="light"] .app-toggle {
   max-width: calc(100vw - 2rem);
 }
 
+.app-frame:has(.post-pagebar) .ai-tool-dock {
+  bottom: calc(2.6rem + 0.75rem);
+}
+
 .ai-tool-dock__panel {
   display: flex;
   flex-direction: column;
@@ -1955,10 +2030,9 @@ body[data-theme="light"] .app-toggle {
 }
 
 .generation-action-bar {
-  border-top: 1px solid rgb(var(--app-muted-rgb) / 0.1);
-  background:
-    linear-gradient(180deg, rgb(var(--app-bg-rgb) / 0.72), rgb(var(--app-bg-rgb) / 0.94)),
-    rgb(var(--app-bg-rgb) / 0.92);
+  border-top: 1px solid rgb(var(--app-muted-rgb) / 0.14);
+  background: rgb(var(--app-panel-rgb) / 0.98);
+  box-shadow: 0 -10px 24px rgb(0 0 0 / 0.22);
   backdrop-filter: blur(18px);
 }
 
@@ -3683,25 +3757,35 @@ body[data-theme="light"] .tl-ruler-row {
 
 .tl-tick {
   position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  pointer-events: none;
+}
+
+.tl-tick::after {
+  content: "";
+  position: absolute;
+  left: 0;
   bottom: 0;
   width: 1px;
   height: 5px;
   background: rgb(var(--app-muted-rgb) / 0.35);
-  pointer-events: none;
 }
 
-.tl-tick--major {
-  height: 10px;
+.tl-tick--major::after {
+  height: 9px;
   background: rgb(var(--app-muted-rgb) / 0.6);
 }
 
 .tl-tick__label {
   position: absolute;
-  left: 4px;
-  top: -16px;
+  left: 6px;
+  top: 4px;
   color: var(--app-muted);
   font-family: "IBM Plex Mono", ui-monospace, monospace;
   font-size: 0.62rem;
+  line-height: 1.2;
   white-space: nowrap;
 }
 
@@ -3717,11 +3801,11 @@ body[data-theme="light"] .tl-ruler-row {
 .tl-ruler__playhead::before {
   content: "";
   position: absolute;
-  left: -6px;
-  top: 4px;
-  width: 12px;
-  height: 12px;
-  border-radius: 3px 3px 7px 7px;
+  left: -4px;
+  top: 3px;
+  width: 8px;
+  height: 11px;
+  border-radius: 2px 2px 5px 5px;
   background: var(--app-accent);
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
 }
@@ -5447,7 +5531,7 @@ html { font-size: 15px; }
 body[data-theme="light"] .studio-workspace select, body[data-theme="light"] .project-hub select { color-scheme: light; }
 .studio-workspace :focus-visible, .project-hub :focus-visible { outline: 2px solid rgb(var(--app-accent-rgb) / 0.7); outline-offset: 1px; }
 .studio-workspace ::-webkit-scrollbar, .project-hub ::-webkit-scrollbar { width: 10px; height: 10px; }
-.studio-workspace ::-webkit-scrollbar-thumb, .project-hub ::-webkit-scrollbar-thumb-thumb { border: 3px solid transparent; border-radius: 999px; background: rgb(var(--app-muted-rgb) / 0.35); background-clip: padding-box; }
+.studio-workspace ::-webkit-scrollbar-thumb, .project-hub ::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 999px; background: rgb(var(--app-muted-rgb) / 0.35); background-clip: padding-box; }
 .studio-workspace ::-webkit-scrollbar-track, .project-hub ::-webkit-scrollbar-track { background: transparent; }
 
 /* Project hub: step dropdown and content -------------------------------- */
@@ -5464,7 +5548,7 @@ body[data-theme="light"] .studio-workspace select, body[data-theme="light"] .pro
 .project-hub__phase-dropdown-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .project-hub__phase-dropdown-chevron { width: 0.95rem; height: 0.95rem; margin-left: auto; flex: 0 0 auto; color: var(--app-muted); transition: transform 140ms ease; }
 .project-hub__phase-dropdown-chevron.is-open { transform: rotate(180deg); }
-.project-hub__phase-menu { position: absolute; top: calc(100% + 0.4rem); left: 0; z-index: 60; width: min(23rem, calc(100vw - 3rem)); max-height: min(64vh, 36rem); overflow-y: auto; padding: 0; }
+.project-hub__phase-menu { position: absolute; top: calc(100% + 0.4rem); left: 0; z-index: 60; width: min(23rem, calc(100vw - 3rem)); max-height: min(64vh, 36rem); overflow-y: auto; overscroll-behavior: contain; padding: 0; }
 .project-hub__phase-menu-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.55rem 0.7rem; border-bottom: 1px solid var(--shell-hairline); }
 .project-hub__phase-menu-progress { flex: 0 0 auto; color: var(--app-muted); font-size: 0.72rem; }
 .project-hub__phase-menu-list { display: grid; gap: 0.12rem; margin: 0; padding: 0.3rem; list-style: none; }
@@ -5533,10 +5617,12 @@ body[data-theme="light"] .studio-workspace select, body[data-theme="light"] .pro
 .scene-strip__chip--done small { color: var(--app-success); }
 .scene-strip__chip--next { border-color: rgb(87 184 148 / 0.45); background: rgb(87 184 148 / 0.08); }
 .scene-strip__note { align-self: center; padding-left: 0.35rem; color: var(--app-muted); font-size: var(--fs-2xs); white-space: nowrap; }
-.project-hub__phase-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
-.project-hub__phase-head h3 { margin: 0.1rem 0 0; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.015em; }
-.project-hub__phase-head p { margin: 0.2rem 0 0; color: var(--app-muted); font-size: 0.86rem; }
-.project-hub__phase-nav { display: flex; gap: 0.25rem; }
+.project-hub__phase-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; margin-bottom: 0.25rem; min-width: 0; }
+.project-hub__phase-head > div:first-child { display: flex; align-items: baseline; gap: 0.65rem; min-width: 0; overflow: hidden; white-space: nowrap; }
+.project-hub__phase-head .project-hub-kicker { flex: 0 0 auto; white-space: nowrap; }
+.project-hub__phase-head h3 { flex: 0 0 auto; margin: 0; font-size: 1.15rem; font-weight: 700; letter-spacing: -0.015em; line-height: 1.2; white-space: nowrap; }
+.project-hub__phase-head p { min-width: 0; margin: 0; color: var(--app-muted); font-size: 0.82rem; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.project-hub__phase-nav { display: flex; flex: 0 0 auto; gap: 0.25rem; white-space: nowrap; }
 
 /* Quick start blocks (Composite etc.) -------------------------------------- */
 .quickstart { display: grid; gap: 0.5rem; }
@@ -7728,3 +7814,60 @@ button:focus:not(:focus-visible) { outline: none; }
 body[data-theme="light"] .app-button.app-primary, body[data-theme="light"] .app-button.app-primary:hover,
 .studio-workspace .app-button.app-primary, .project-hub .app-button.app-primary, .page-shell .app-button.app-primary { color: #fff; }
 .app-button.app-primary svg { color: inherit; }
+
+/* React Flow: theme controls, minimap and attribution with the active app palette.
+   Scoped under .react-flow so these win over reactflow/dist/style.css regardless of import order. */
+.react-flow .react-flow__controls {
+  overflow: hidden;
+  border: 1px solid var(--app-border);
+  border-radius: var(--radius-sm);
+  background: var(--app-panel);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
+}
+
+.react-flow .react-flow__controls-button {
+  background: var(--app-panel);
+  color: var(--app-text);
+  border-bottom: 1px solid var(--app-border);
+}
+
+.react-flow .react-flow__controls-button:last-child {
+  border-bottom: none;
+}
+
+.react-flow .react-flow__controls-button:hover {
+  background: rgb(var(--app-muted-rgb) / 0.14);
+}
+
+.react-flow .react-flow__controls-button svg {
+  fill: currentColor;
+}
+
+.react-flow .react-flow__minimap {
+  overflow: hidden;
+  border: 1px solid var(--app-border);
+  border-radius: var(--radius-sm);
+  background: var(--app-panel);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
+}
+
+.react-flow .react-flow__minimap-mask {
+  fill: rgb(var(--app-bg-rgb) / 0.68);
+}
+
+.react-flow .react-flow__minimap-node {
+  fill: rgb(var(--app-muted-rgb) / 0.6);
+}
+
+.react-flow .react-flow__minimap-node.selected {
+  fill: var(--app-accent);
+}
+
+.react-flow .react-flow__attribution {
+  background: transparent;
+  color: var(--app-muted);
+}
+
+.react-flow .react-flow__attribution a {
+  color: var(--app-muted);
+}

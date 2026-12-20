@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import SpeedRampEditor from './SpeedRampEditor';
 import { clipLocalSourceTime, type SpeedRamp } from '../playback/speedRamp';
 import { ClipEffectLayer, ClipFilters, LutId, TimelineClip, MediaItem, EffectType, TransitionType, KenBurnsConfig, Keyframe } from '../types';
-import { FunctionDeclaration } from '@google/genai';
+import { FunctionDeclaration } from '../llm/schema';
 import AIAssistant from './AIAssistant';
 import { TRANSITIONS } from '../constants';
 import { PropertiesIcon, EffectsIcon, ColorIcon, TransitionsIcon, MagicWandIcon, TextIcon, TransformIcon, KeyingIcon, MotionIcon, KeyframeIcon, XIcon, AddIcon, ApertureIcon } from './icons';

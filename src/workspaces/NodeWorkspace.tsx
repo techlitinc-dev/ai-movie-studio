@@ -34,7 +34,8 @@ import {
 import { LayersIcon } from '../components/icons';
 import 'reactflow/dist/style.css';
 import { ClipFilters, LutId, MediaItem, NodeGraphState, NodeGraphViewport, RecentProject, ReferenceItem, ShotPrompt } from '../types';
-import { generateImageWithGemini3Pro, generateImageWithImagen, generateImageWithNano, generateImageWithReferences, generateVideoWithVeo } from '../services/geminiService';
+import { generateImageWithGemini3Pro, generateImageWithImagen, generateImageWithNano, generateImageWithReferences } from '../services/mediaImageRouter';
+import { generateVideoWithVeo } from '../services/mediaVideoRouter';
 import {
   generateImageWithControlNet,
   generateImageWithControlNetNormal,
@@ -3527,7 +3528,8 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                   value={paletteSearch}
                   onChange={(event) => setPaletteSearch(event.target.value)}
                   placeholder="Search nodes"
-                  className="app-input py-2 pl-9 text-xs"
+                  className="app-input py-2 text-xs"
+                  style={{ paddingLeft: '2.25rem' }}
                 />
               </div>
               <div className="mt-3 flex flex-wrap gap-2">

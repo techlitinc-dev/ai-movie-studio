@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { MediaItem, TimelineClip } from '../types';
-import { generateMusicPromptForTimeline } from '../services/geminiService';
+import { generateMusicPromptForTimeline } from '../services/colorAudioTextService';
 import { generateSpeechWithElevenLabs } from '../services/elevenLabsService';
 import { generateMusicWithLyria2 } from '../services/replicateService';
 import { MusicNoteIcon, SparklesIcon } from './icons';

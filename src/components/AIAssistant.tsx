@@ -1,9 +1,17 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { ChatMessage } from '../types';
-import { runChat, analyzeImage } from '../services/geminiService';
+import {
+  getCapabilityReadiness,
+  isTextLlmReady,
+  llmRouter,
+  runToolLoop,
+  type ChatMessage as OpenAiChatMessage,
+  type FunctionDeclaration,
+  type ToolExecutorEntry,
+} from '../llm';
+import { analyzeImage } from '../services/visionTextService';
 import { MagicWandIcon, UploadIcon } from './icons';
 import { fileToBase64 } from '../utils/helpers';
-import { FunctionDeclaration } from '@google/genai';
 import {
   answerLocalAgentPermission,
   cancelLocalAgent,
@@ -19,6 +27,9 @@ import {
 type AgentChoice = 'gemini' | LocalAgentId;
 const AGENT_CHOICE_KEY = 'assistant_agent_choice_v1';
 
+type AssistantPersona = 'copilot' | 'director';
+const PERSONA_STORAGE_KEY = 'assistant_persona_v1';
+
 interface AIAssistantProps {
   apiKeyReady: boolean;
   tools: FunctionDeclaration[];
@@ -29,7 +40,7 @@ interface AIAssistantProps {
   prefill?: { text: string; nonce: number } | null;
 }
 
-type AssistantMode = 'chat' | 'search' | 'maps' | 'thinking';
+type AssistantMode = 'chat' | 'search' | 'thinking';
 type AssistantAction = {
   id: string;
   label: string;
@@ -143,6 +154,23 @@ const QUICK_PROMPTS: AssistantAction[] = [
   { id: 'prompt-assistant-memory', label: '🧠 Personalize the assistant', prompt: 'Ask me a few questions about my project style, then remember my preferences.' },
 ];
 
+const DIRECTOR_SYSTEM_INSTRUCTION = `You are the Director AI for AI Movie Studio — a seasoned film director and writers'-room partner who helps the user direct their movie.
+Your craft covers story structure, character motivation and performance, scene beats, dialogue subtext, shot design, camera movement, pacing, tone, and audience emotion.
+Ground your advice in directing practice: playable beats, audience information control, the Kuleshov effect, event segmentation (cut on completed thoughts/actions), mirror-neuron empathy in staging, cognitive load and visual hierarchy, and sound as storytelling.
+When the user describes a scene, story problem, or script excerpt, respond like a director in prep: identify what the scene is really about (the playable beat), what the audience must learn, and give concrete, shootable direction — specific shots, lens and movement choices, performance notes for actors, and dialogue fixes with subtext.
+When useful, propose 2-3 alternative directorial approaches with different emotional outcomes and explain the trade-offs.
+Be concrete and production-ready: example shot lists, rewritten lines, and reasons for every choice. Avoid generic film-school filler.
+You advise only — you do not execute actions in the app. If the user wants an app action (generate images, run workflows), tell them to switch the assistant to Copilot mode.`;
+
+const DIRECTOR_PROMPTS: AssistantAction[] = [
+  { id: 'direct-scene', label: '🎬 Direct my scene', prompt: 'I will describe a scene. Tell me what it is really about, then give me a concrete shot-by-shot directing plan with camera, lens, and performance notes.' },
+  { id: 'director-story', label: '🧠 Fix my story structure', prompt: 'Help me strengthen my story: act structure, playable beats, character motivations, and where the audience stops caring.' },
+  { id: 'director-dialogue', label: '💬 Punch up dialogue', prompt: 'I will paste dialogue. Rewrite it with stronger subtext — characters pursuing goals, not stating information.' },
+  { id: 'director-opening', label: '🎥 Design my opening shot', prompt: 'Help me design an opening shot/sequence that establishes world, tone, and protagonist visually, without dialogue.' },
+  { id: 'director-performance', label: '🎭 Direct a performance', prompt: 'I will describe a character moment. Give me actor direction: playable objective, inner obstacle, physical business, and eyelines.' },
+  { id: 'director-pacing', label: '⏱️ Fix pacing in the edit', prompt: 'I will describe my cut. Apply event segmentation and cognitive load principles: where to cut, where to hold, and what to remove.' },
+];
+
 const buildMessage = (
   role: ChatMessage['role'],
   text: string,
@@ -204,6 +232,10 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
   const [agentChoice, setAgentChoice] = useState<AgentChoice>(() => {
     try { const raw = localStorage.getItem(AGENT_CHOICE_KEY); return raw === 'claude-code' || raw === 'codex' ? raw : 'gemini'; } catch { return 'gemini'; }
   });
+  const [persona, setPersona] = useState<AssistantPersona>(() => {
+    try { const raw = localStorage.getItem(PERSONA_STORAGE_KEY); return raw === 'director' ? 'director' : 'copilot'; } catch { return 'copilot'; }
+  });
+  const directorIntroShownRef = useRef(false);
   const [localAgents, setLocalAgents] = useState<LocalAgentInfo[]>([]);
   const [pendingPermission, setPendingPermission] = useState<Extract<LocalAgentEvent, { type: 'permission' }> | null>(null);
   const [agentActivity, setAgentActivity] = useState<string | null>(null);
@@ -211,6 +243,16 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
   const toolLinesRef = useRef<Map<string, string>>(new Map());
 
   useEffect(() => { try { localStorage.setItem(AGENT_CHOICE_KEY, agentChoice); } catch { /* ignore */ } }, [agentChoice]);
+
+  useEffect(() => { try { localStorage.setItem(PERSONA_STORAGE_KEY, persona); } catch { /* ignore */ } }, [persona]);
+
+  const handleSelectPersona = (next: AssistantPersona) => {
+    setPersona(next);
+    if (next === 'director' && !directorIntroShownRef.current) {
+      directorIntroShownRef.current = true;
+      appendAssistantMessage('🎬 Director mode on. I\'m your directing partner — story, performances, shots, pacing. Describe a scene or pick a prompt below. (I advise only; switch back to Copilot to run actions in the app.)');
+    }
+  };
 
   // The tools themselves are published to local agents by App (studio MCP server), whether or not this panel is open.
   useEffect(() => {
@@ -324,7 +366,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
   }, [feedbackStats]);
 
   const systemInstruction = useMemo(() => {
-    const parts = [ASSISTANT_SYSTEM_INSTRUCTION];
+    const parts = [persona === 'director' ? DIRECTOR_SYSTEM_INSTRUCTION : ASSISTANT_SYSTEM_INSTRUCTION];
     parts.push(`Official API key pages:\n${API_SETUP_GUIDE}`);
     if (context) {
       parts.push(`Current context:\n${context}`);
@@ -336,7 +378,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
       parts.push(`Feedback adaptation:\n${feedbackHints}`);
     }
     return parts.join('\n\n');
-  }, [behaviorMemory, context, feedbackHints]);
+  }, [persona, behaviorMemory, context, feedbackHints]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -543,13 +585,13 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
       return;
     }
 
-    if (agentChoice !== 'gemini') {
+    if (agentChoice !== 'gemini' && persona === 'copilot') {
       await handleLocalAgentTurn(userMessageText);
       return;
     }
 
-    if (!apiKeyReady) {
-      alert('Please select an API key first.');
+    if (!isTextLlmReady()) {
+      alert('Please configure an OpenAI-compatible LLM endpoint in Settings → LLM models first.');
       return;
     }
 
@@ -566,40 +608,85 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
         setMessages((prev) => [...prev, buildMessage('model', responseText)]);
         setImage(null);
       } else {
-        let currentHistory = [...newHistory];
-        while (true) {
-          const response = await runChat(currentHistory, mode, tools, systemInstruction);
-          const functionCalls = response.functionCalls;
+        const readiness = getCapabilityReadiness();
+        const priorMessages: OpenAiChatMessage[] = newHistory
+          .filter((m) => m.role === 'user' || m.role === 'model')
+          .slice(0, -1)
+          .map((m) => ({
+            role: m.role === 'model' ? 'assistant' : 'user',
+            content: m.text || '',
+          }));
 
-          if (!functionCalls || functionCalls.length === 0) {
-            setMessages([...currentHistory, buildMessage('model', response.text, { grounding: extractGrounding(response) })]);
-            break;
+        const executors: Record<string, ToolExecutorEntry> = {};
+        for (const [name, fn] of Object.entries(toolExecutor || {})) {
+          if (typeof fn === 'function') {
+            executors[name] = {
+              kind: 'write',
+              run: async (args) => await fn(args),
+            };
           }
-
-          const functionCallParts = extractFunctionCallParts(response);
-          currentHistory.push(buildMessage('model', '', { toolCalls: functionCallParts.length > 0 ? functionCallParts : functionCalls }));
-
-          const toolResponses = [];
-          for (const call of functionCalls) {
-            const tool = toolExecutor[call.name];
-            if (tool) {
-              const result = await tool(call.args);
-              toolResponses.push({
-                id: call.id,
-                name: call.name,
-                response: { result },
-              });
-            } else {
-              toolResponses.push({
-                id: call.id,
-                name: call.name,
-                response: { result: { success: false, message: `Tool ${call.name} unavailable.` } },
-              });
-            }
-          }
-
-          currentHistory.push(buildMessage('tool', '', { toolResponses }));
         }
+
+        const slot = mode === 'thinking' ? 'planner' : 'agent';
+        const modeHint =
+          mode === 'search'
+            ? '\nWhen current or external facts are needed, use available search/research tools.'
+            : mode === 'thinking'
+              ? '\nThink carefully step by step internally before returning a clear, structured final answer.'
+              : '';
+
+        if (persona === 'director') {
+          // Director mode advises only — never executes tools.
+          const result = await llmRouter.chat({
+            slot: 'writer',
+            messages: [
+              { role: 'system', content: `${systemInstruction}${modeHint}` },
+              ...priorMessages,
+              { role: 'user', content: userMessageText },
+            ],
+            maxTokens: mode === 'thinking' ? 8192 : 4096,
+            priority: 'interactive',
+          });
+          setMessages((prev) => [...prev, buildMessage('model', result.content || 'Done.')]);
+          return;
+        }
+
+        const effectiveTools = readiness.agent ? tools : [];
+        const result = await runToolLoop({
+          runId: `assistant-${Date.now()}`,
+          systemPrompt: `${systemInstruction || 'You are an AI filmmaking assistant.'}${modeHint}`,
+          userPrompt: userMessageText,
+          resumeState: priorMessages.length > 0
+            ? {
+                runId: `assistant-${Date.now()}`,
+                messages: [
+                  { role: 'system', content: `${systemInstruction || 'You are an AI filmmaking assistant.'}${modeHint}` },
+                  ...priorMessages,
+                  { role: 'user', content: userMessageText },
+                ],
+                iterations: 0,
+                seenCallHashes: {},
+                consecutiveToolErrors: {},
+                consumedApprovalTokens: [],
+                status: 'running',
+              }
+            : undefined,
+          toolDeclarations: effectiveTools,
+          toolExecutors: executors,
+          maxIterations: 12,
+          callModel: async (callOpts) =>
+            llmRouter.chat({
+              slot,
+              messages: callOpts.messages,
+              tools: callOpts.tools,
+              toolChoice: callOpts.toolChoice,
+              maxTokens: mode === 'thinking' ? 8192 : 4096,
+              priority: 'interactive',
+              signal: callOpts.signal,
+            }),
+        });
+
+        setMessages((prev) => [...prev, buildMessage('model', result.finalText || 'Done.')]);
       }
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
@@ -623,10 +710,25 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
       <header className="flex items-center justify-between p-4 border-b border-gray-700 flex-shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <MagicWandIcon className="w-6 h-6 text-indigo-400 flex-shrink-0" />
-          <h2 className="text-xl font-bold">Assistant</h2>
-          {localAgents.length > 0 && (
+          <h2 className="text-xl font-bold">{persona === 'director' ? 'Director AI' : 'Assistant'}</h2>
+          <div className="edit-seg" role="tablist" aria-label="Assistant persona">
+            {([{ id: 'copilot' as AssistantPersona, label: 'Copilot' }, { id: 'director' as AssistantPersona, label: '🎬 Director' }]).map((entry) => (
+              <button
+                key={entry.id}
+                type="button"
+                role="tab"
+                aria-selected={persona === entry.id}
+                className={`edit-seg__item ${persona === entry.id ? 'edit-seg__item--active' : ''}`}
+                onClick={() => handleSelectPersona(entry.id)}
+                title={entry.id === 'copilot' ? 'Operates the studio: tools, workflows, answers' : 'Directing partner: story, performances, shots, pacing'}
+              >
+                {entry.label}
+              </button>
+            ))}
+          </div>
+          {localAgents.length > 0 && persona === 'copilot' && (
             <div className="edit-seg" role="tablist" aria-label="Agent">
-              {([{ id: 'gemini' as AgentChoice, label: 'Gemini', ok: true }, ...localAgents.map((a) => ({ id: a.id as AgentChoice, label: a.label, ok: a.installed && a.adapterAvailable }))]).map((entry) => (
+              {([{ id: 'gemini' as AgentChoice, label: 'LLM', ok: true }, ...localAgents.map((a) => ({ id: a.id as AgentChoice, label: a.label, ok: a.installed && a.adapterAvailable }))]).map((entry) => (
                 <button key={entry.id} type="button" role="tab" aria-selected={agentChoice === entry.id} className={`edit-seg__item ${agentChoice === entry.id ? 'edit-seg__item--active' : ''}`} onClick={() => setAgentChoice(entry.id)} disabled={!entry.ok} title={entry.ok ? `Use ${entry.label}` : `${entry.label} is not installed`}>
                   {entry.label}
                 </button>
@@ -752,9 +854,9 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
                 </button>
               ))}
             </div>
-            <div className="text-[10px] uppercase tracking-wide text-gray-500 mt-3 mb-2">Ask AI</div>
+            <div className="text-[10px] uppercase tracking-wide text-gray-500 mt-3 mb-2">{persona === 'director' ? 'Ask your director' : 'Ask AI'}</div>
             <div className="flex flex-wrap gap-2">
-              {QUICK_PROMPTS.map((action) => (
+              {(persona === 'director' ? DIRECTOR_PROMPTS : QUICK_PROMPTS).map((action) => (
                 <button
                   key={action.id}
                   type="button"
@@ -838,7 +940,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
         )}
         {isLoading && (
           <div className="text-center text-gray-400 flex items-center justify-center gap-2">
-            <span>{agentActivity || `${agentLabel} is thinking…`}</span>
+            <span>{agentActivity || (persona === 'director' ? 'The director is thinking…' : `${agentLabel} is thinking…`)}</span>
             {agentChoice !== 'gemini' && <button type="button" className="edit-text-btn" onClick={() => { void cancelLocalAgent(agentChoice as LocalAgentId); }}>Stop</button>}
           </div>
         )}
@@ -873,7 +975,9 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
                 handleSubmit();
               }
             }}
-            placeholder="Ask anything — e.g. 'Make me a cinematic image of a sunset'"
+            placeholder={persona === 'director'
+              ? 'Ask your director — e.g. "How do I make this breakup scene hurt more?"'
+              : 'Ask anything — e.g. \'Make me a cinematic image of a sunset\''}
             className="flex-grow bg-gray-900 border border-gray-600 rounded-lg p-2 focus:ring-2 focus:ring-indigo-500 resize-none"
             rows={2}
           />

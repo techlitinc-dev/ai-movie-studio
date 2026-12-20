@@ -28,6 +28,11 @@ export const recordUsage = (
     units: entry.units,
     unitLabel: entry.unitLabel,
     note: entry.note,
+    ...(entry.costUsd !== undefined ? { costUsd: entry.costUsd } : {}),
+    ...(entry.inputTokens !== undefined ? { inputTokens: entry.inputTokens } : {}),
+    ...(entry.outputTokens !== undefined ? { outputTokens: entry.outputTokens } : {}),
+    ...(entry.costCurrency !== undefined ? { costCurrency: entry.costCurrency } : {}),
+    ...(entry.correlationId !== undefined ? { correlationId: entry.correlationId } : {}),
   };
   listeners.forEach((listener) => listener(normalized));
   return normalized;

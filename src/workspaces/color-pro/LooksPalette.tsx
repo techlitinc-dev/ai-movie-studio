@@ -10,7 +10,7 @@ import type { FxParamValues } from '../../fx/types';
 import { FILM_LUTS, LOOK_PRESETS, normalizeFilters } from '../../utils/colorGrading';
 import { parseCubeLut } from '../../utils/lut';
 import { getInstalledPluginLuts, subscribePlugins } from '../../services/pluginService';
-import { gradeImageFromPrompt, matchReferenceGrade, suggestColorGrade } from '../../services/geminiService';
+import { gradeImageFromPrompt, matchReferenceGrade, suggestColorGrade } from '../../services/colorAudioTextService';
 import { fileToBase64 } from '../../utils/helpers';
 import { SliderRow } from './controls';
 

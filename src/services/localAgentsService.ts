@@ -1,4 +1,4 @@
-import type { FunctionDeclaration } from '@google/genai';
+import type { FunctionDeclaration } from '../llm/schema';
 
 /**
  * Local coding agents (Claude Code, Codex) driven over ACP from the Electron

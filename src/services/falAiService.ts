@@ -2214,20 +2214,35 @@ export const generateVideoWithFalMinimaxH3Reference = async (
         aspectRatio?: FalMinimaxH3AspectRatio;
         resolution?: FalMinimaxH3Resolution;
         promptExpansion?: 'disabled' | 'fast' | 'balanced' | 'quality';
-    }
+        expectedDialogue?: string[];
+        speakerKeys?: string[];
+        vocalEventKinds?: Array<'on-camera' | 'os' | 'vo'>;
+        skipPreFlight?: boolean;
+    },
+    deps?: { runFalQueue?: typeof runFalQueue }
 ): Promise<MediaItem> => {
     const images = (opts.images || []).slice(0, 9);
     if (images.length === 0) throw new Error('MiniMax H3 reference-to-video needs at least one reference image.');
-    const duration = Math.max(1, Math.round(opts.duration || 5));
+    if (!opts.skipPreFlight && opts.expectedDialogue !== undefined) {
+        const { preFlightH3OrThrow } = await import('../prompt-profiles/h3Common');
+        preFlightH3OrThrow(prompt, {
+            format: 'ref2va',
+            expectedDialogue: opts.expectedDialogue,
+            speakerKeys: opts.speakerKeys,
+            vocalEventKinds: opts.vocalEventKinds,
+        });
+    }
+    const duration = Math.max(4, Math.min(15, Math.round(opts.duration || 5)));
     const input: Record<string, any> = {
         prompt,
         duration,
         resolution: opts.resolution || '768P',
         aspect_ratio: opts.aspectRatio || 'adaptive',
-        prompt_expansion_mode: opts.promptExpansion || 'balanced',
+        prompt_expansion_mode: opts.promptExpansion || (opts.expectedDialogue?.length ? 'disabled' : 'balanced'),
         reference_image_urls: images.map((image) => toDataUri(image)),
     };
-    const output = await runFalQueue(MODELS.MINIMAX_H3_REFERENCE, input, { pollIntervalMs: 5000, maxChecks: 360 });
+    const queueFn = deps?.runFalQueue ?? runFalQueue;
+    const output = await queueFn(MODELS.MINIMAX_H3_REFERENCE, input, { pollIntervalMs: 5000, maxChecks: 360 });
     return finalizeFalSeedance25Video(output, MODELS.MINIMAX_H3_REFERENCE, prompt, String(duration), 'MiniMax H3 reference-to-video', 'fal-minimax-h3-ref');
 };
 

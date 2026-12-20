@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AppLogoIcon, UndoIcon, RedoIcon, InfoIcon, SettingsIcon, FolderIcon, ChevronRightIcon, ChevronDownIcon } from './icons';
+import { AppLogoIcon, UndoIcon, RedoIcon, InfoIcon, SettingsIcon, FolderIcon, ChevronRightIcon, ChevronDownIcon, WandSparklesIcon } from './icons';
 import { Theme, User, UserProfile, Workspace } from '../types';
 import { UIMode, UI_MODE_META } from '../config/uiModes';
 import type { ResolvedWorkspaceNav } from '../config/workspaceNav';
@@ -26,6 +26,7 @@ interface HeaderProps {
     onLogout?: () => void;
     onOpenAbout?: () => void;
     onOpenSettings?: () => void;
+    onOpenAssistant?: () => void;
     onOpenPricing?: () => void;
     onOpenDesignSystem?: () => void;
     canOpenDesignSystem?: boolean;
@@ -54,6 +55,8 @@ interface HeaderProps {
     };
     projectMenuOpen?: boolean;
     onProjectMenuOpenChange?: (open: boolean) => void;
+    /** Optional mount slot next to the project selector for active workspace controls (e.g. Project Hub step menu). */
+    projectPhaseSlotRef?: React.Ref<HTMLDivElement>;
 }
 
 const useOutsideClose = <T extends HTMLElement = HTMLDivElement>(open: boolean, onClose: () => void) => {
@@ -96,6 +99,7 @@ const Header: React.FC<HeaderProps> = ({
     onLogout,
     onOpenAbout,
     onOpenSettings,
+    onOpenAssistant,
     onOpenPricing,
     onOpenDesignSystem,
     canOpenDesignSystem = true,
@@ -116,6 +120,7 @@ const Header: React.FC<HeaderProps> = ({
     activity,
     projectMenuOpen,
     onProjectMenuOpenChange,
+    projectPhaseSlotRef,
 }) => {
     const [showProfileMenu, setShowProfileMenu] = useState(false);
     const [showWorkspaceMenu, setShowWorkspaceMenu] = useState(false);
@@ -276,6 +281,14 @@ const Header: React.FC<HeaderProps> = ({
                                             type="button"
                                             role="menuitem"
                                             className="app-menu-item"
+                                            onClick={() => { setShowWorkspaceMenu(false); onOpenAssistant?.(); }}
+                                        >
+                                            <WandSparklesIcon className="w-4 h-4" /> <span>AI Assistant…</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            role="menuitem"
+                                            className="app-menu-item"
                                             onClick={() => { setShowWorkspaceMenu(false); onOpenSettings?.(); }}
                                         >
                                             <SettingsIcon className="w-4 h-4" /> <span>Settings &amp; API Keys…</span>
@@ -353,6 +366,7 @@ const Header: React.FC<HeaderProps> = ({
                             </div>
                         )}
                     </div>
+                    <div ref={projectPhaseSlotRef} className="app-toolbar__phase-slot" />
                 </div>
 
                 <div className="app-toolbar__trailing">
@@ -503,6 +517,9 @@ const Header: React.FC<HeaderProps> = ({
                                     )}
 
                                     <div className="app-menu__section app-menu__section--list">
+                                        <button onClick={() => { onOpenAssistant?.(); setShowProfileMenu(false); }} className="app-menu-item">
+                                            <WandSparklesIcon className="w-4 h-4" /> <span>AI Assistant…</span>
+                                        </button>
                                         <button onClick={() => { onOpenSettings?.(); setShowProfileMenu(false); }} className="app-menu-item">
                                             <SettingsIcon className="w-4 h-4" /> <span>Settings & API Keys…</span>
                                             <kbd className="app-menu-item__kbd">⌘,</kbd>
