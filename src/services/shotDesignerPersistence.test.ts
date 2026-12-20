@@ -41,3 +41,16 @@ test('in-between frames and video receive independent paths', async () => {
   assert.deepEqual(hydrated.inBetweens[0].frameUrls, ['file:///new/media/shot-designer/ib-0.png']);
   assert.equal(hydrated.inBetweens[0].videoUrl, 'file:///new/media/shot-designer/ib-video.mp4');
 });
+
+test('serialize and hydrate tolerate partial shotDesigner missing beats or inBetweens', async () => {
+  const partial = { dialogue: designer.dialogue } as unknown as ShotDesignerState;
+  const serialized = await serializeShotDesignerForProject(partial, async () => undefined);
+  assert.deepEqual(serialized.beats, []);
+  assert.deepEqual(serialized.inBetweens, []);
+  assert.equal(serialized.dialogue.length, 1);
+
+  const hydrated = hydrateShotDesignerFromProject({ dialogue: partial.dialogue } as never, (path) => path);
+  assert.deepEqual(hydrated.beats, []);
+  assert.deepEqual(hydrated.inBetweens, []);
+  assert.equal(hydrated.dialogue.length, 1);
+});

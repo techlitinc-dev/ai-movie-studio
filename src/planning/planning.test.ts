@@ -459,3 +459,82 @@ test('persistence strips blob URLs, hydrates by mediaId, and helpers behave dete
   assert.ok(lintSoundAndShots(applyPlanTransaction(plan, (d) => { d.shots = [{ id: 's', shotPromptId: 'p', sceneId: 's1', orderInScene: 0, targetDurationSec: 4, dialogueRole: 'speaker-coverage', spokenLines: [], soundSlice: { roomTonePrompt: '', foleyNotes: '', hardSfxNotes: '', voicePerspective: 'natural-room', musicFunction: 'none' }, builtAgainst: {}, contract: { shotId: 'S1', sceneId: 's1', beatIds: [], scene_purpose: '', audienceInformation: '', pointOfView: '', start_state: '', primary_action: '', performance: '', framing: '', camera: '', lens_and_format_note: '', environment: '', lighting: '', sound: '', dialogueSummary: '', duration_and_timing: '', reference_assets: [], continuity_locks: [], acceptance_tests: [], cameraMotion: { kind: 'push-in', amplitude: 'small', speed: 'slow', whyMove: '' } } }]; }, { actor: 'human-ui', nowIso: '2026-01-01' })).some((i) => i.code === 'unmotivatedCameraMove'));
   assert.ok(computeContentHash({ a: 1 }).length > 0);
 });
+
+test('projection maps compiled image prompt to still prompt and compiled video prompt to motionPrompt', () => {
+  const s1 = makeScene({ id: 's1', sequenceId: 'seq1', slugline: 'INT. HALL - DAY', dialogueLines: [], blocks: [] });
+  const sh1: ShotPlanEntry = {
+    id: 'sh1',
+    shotPromptId: 'sp1',
+    sceneId: 's1',
+    orderInScene: 0,
+    targetDurationSec: 5,
+    contract: {
+      shotId: 'S01_SH01', sceneId: 's1', beatIds: [], scene_purpose: '', audienceInformation: '', pointOfView: '', start_state: '',
+      primary_action: 'She waits.', performance: '', framing: 'MS', camera: 'Locked', lens_and_format_note: '', environment: '', lighting: '',
+      sound: '', dialogueSummary: '', duration_and_timing: '5s', reference_assets: [], continuity_locks: [], acceptance_tests: [],
+      cameraMotion: { kind: 'locked-off', amplitude: 'minimal', speed: 'very-slow', whyMove: '' },
+    },
+    dialogueRole: 'none',
+    spokenLines: [],
+    soundSlice: { roomTonePrompt: 'hum', foleyNotes: '', hardSfxNotes: '', voicePerspective: 'natural-room', musicFunction: 'none' },
+    builtAgainst: {},
+    lastCompiledPrompt: 'VIDEO MOTION PROMPT',
+    lastCompiledPromptHash: 'hash-video',
+    lastCompiledImagePrompt: 'FROZEN KEY FRAME PROMPT',
+  };
+  const plan = applyPlanTransaction(makeBasePlan(), (draft) => { draft.scenes = [s1]; draft.shots = [sh1]; }, { actor: 'human-ui', nowIso: '2026-01-01' });
+  const projected = projectMoviePlanToLegacy(plan, {
+    storyBible: { title: 'T' } as any,
+    references: [],
+    shotPrompts: [],
+  });
+  assert.equal(projected.shotPromptsNext[0].prompt, 'FROZEN KEY FRAME PROMPT');
+  assert.equal(projected.shotPromptsNext[0].motionPrompt, 'VIDEO MOTION PROMPT');
+});
+
+test('projectMoviePlanToLegacy writes complete deterministic shotDesigner with synced dialogue', () => {
+  const s1 = makeScene({
+    id: 's1',
+    sequenceId: 'seq1',
+    slugline: 'INT. HALL - DAY',
+    dialogueLines: [makeLine({ id: 'l1', sceneId: 's1', speakerLabel: 'MARA', surfaceText: 'Hello.' })],
+    blocks: [{ id: 'b1', kind: 'dialogue', lineId: 'l1', version: 1 }],
+  });
+  const baseShot: ShotPlanEntry = {
+    id: 'sh1',
+    shotPromptId: 'sp1',
+    sceneId: 's1',
+    orderInScene: 0,
+    targetDurationSec: 5,
+    contract: {
+      shotId: 'S01_SH01', sceneId: 's1', beatIds: [], scene_purpose: '', audienceInformation: '', pointOfView: '', start_state: '',
+      primary_action: 'Mara speaks.', performance: '', framing: 'MS', camera: 'Locked', lens_and_format_note: '', environment: '', lighting: '',
+      sound: '', dialogueSummary: '', duration_and_timing: '5s', reference_assets: [], continuity_locks: [], acceptance_tests: [],
+      cameraMotion: { kind: 'locked-off', amplitude: 'minimal', speed: 'very-slow', whyMove: '' },
+    },
+    dialogueRole: 'speaker-coverage',
+    spokenLines: [{ dialogueLineId: 'l1', speakerLabel: 'MARA', surfaceText: 'Hello.', part: 'full', presentationInShot: 'speaker-on-camera', lipSyncRequired: true, speakerMouthVisible: true, startSecInShot: 0.5, endSecInShot: 2, primaryPlaybackForLine: true, channel: 'spoken-on-camera' }],
+    soundSlice: { roomTonePrompt: 'hum', foleyNotes: '', hardSfxNotes: '', voicePerspective: 'natural-room', musicFunction: 'none' },
+    builtAgainst: {},
+  };
+  const plan = applyPlanTransaction(makeBasePlan(), (draft) => { draft.scenes = [s1]; draft.shots = [baseShot]; }, { actor: 'human-ui', nowIso: '2026-01-01' });
+  const first = projectMoviePlanToLegacy(plan, { storyBible: { title: 'T' } as any, references: [], shotPrompts: [] });
+  const sd = first.shotPromptsNext[0].shotDesigner;
+  assert.ok(sd && Array.isArray(sd.beats) && sd.beats.length === 3, 'projected shotDesigner has full default beats');
+  assert.ok(Array.isArray(sd.inBetweens) && sd.inBetweens.length === 2);
+  assert.equal(sd.dialogue.length, 1);
+  assert.equal(sd.dialogue[0].text, 'Hello.');
+  assert.ok(sd.inBetweens.every((ib) => sd.beats.some((b) => b.id === ib.fromBeatId)));
+
+  const second = projectMoviePlanToLegacy(plan, { storyBible: { title: 'T' } as any, references: [], shotPrompts: first.shotPromptsNext });
+  assert.deepEqual(second.shotPromptsNext[0].shotDesigner, sd, 're-projecting over already-projected shots is idempotent');
+
+  const legacyPartial = projectMoviePlanToLegacy(plan, {
+    storyBible: { title: 'T' } as any,
+    references: [],
+    shotPrompts: [{ ...first.shotPromptsNext[0], shotDesigner: { dialogue: sd.dialogue } as any }],
+  });
+  const repaired = legacyPartial.shotPromptsNext[0].shotDesigner;
+  assert.ok(repaired && Array.isArray(repaired.beats) && repaired.beats.length === 3, 'legacy dialogue-only shotDesigner is repaired with full beats');
+  assert.equal(repaired.dialogue.length, 1);
+});

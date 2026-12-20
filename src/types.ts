@@ -1484,6 +1484,14 @@ export type CharacterDesignSpec = {
   facialHair?: string;
   distinctiveMarks?: string[];
   defaultExpression?: string;
+  expressionIntensity?: number;
+  expressionNotes?: string;
+  gazeDirection?: string;
+  browPosition?: string;
+  mouthState?: string;
+  expressions?: string[];
+  customExpressions?: string[];
+  activeExpressionId?: string;
   pose?: string;
   artStyle?: string;
   lens?: string;
@@ -1592,6 +1600,7 @@ export type ReferenceItem = {
   auditionVariants?: ConceptAuditionVariant[];
   isGeneratingAuditions?: boolean;
   isGeneratingTimeWeather?: boolean;
+  isGeneratingExpressions?: boolean;
   turnaroundUrls?: { front?: string; side?: string; back?: string };
   expressionSet?: Array<{ id: string; label: string; url: string }>;
   materialSwatches?: Array<{ id: string; label: string; url: string }>;
@@ -2454,7 +2463,7 @@ export type Invoice = {
 
 export interface ElectronProjectApi {
   selectFolder: () => Promise<string | null>;
-  selectFile: () => Promise<string | null>;
+  selectFile: (payload?: { filters?: Array<{ name: string; extensions: string[] }> }) => Promise<string | null>;
   probeFolder: (payload: { folderPath: string }) => Promise<{ exists: boolean }>;
   initFolder: (payload: { folderPath: string }) => Promise<{ ok: boolean }>;
   saveProject: (payload: { folderPath: string; project: any; assets?: any[] }) => Promise<{ ok: boolean }>;
@@ -2465,6 +2474,7 @@ export interface ElectronProjectApi {
   writeProjectFile?: (payload: { folderPath: string; relativePath: string; data: string; encoding?: 'utf8' | 'base64' }) => Promise<{ ok: boolean }>;
   deleteProjectFile?: (payload: { folderPath: string; relativePath: string }) => Promise<{ ok: boolean }>;
   readFile?: (payload: { filePath: string }) => Promise<Uint8Array>;
+  readFolderEntries?: (payload: { folderPath: string }) => Promise<{ ok: boolean; entries?: Array<{ path: string; data: Uint8Array }>; error?: string }>;
   prepareVideoForEditing?: (payload: { filePath: string; fileName?: string }) => Promise<{
     ok: boolean;
     sourcePath: string;

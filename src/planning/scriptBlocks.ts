@@ -127,6 +127,11 @@ export const assembleScreenplayFromPlan = (plan: Pick<MoviePlan, 'scenes'>): Ass
         pushText(line.surfaceText);
         const endOffset = cursor;
         lineMap.push({ lineId: line.id, sceneId: scene.id, startOffset, endOffset });
+      } else {
+        const transitionText = String((block as { text?: string }).text || '').trim();
+        if (!transitionText) continue;
+        pushText('\n\n');
+        pushText(transitionText.toUpperCase());
       }
     }
 

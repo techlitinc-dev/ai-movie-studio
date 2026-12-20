@@ -688,6 +688,7 @@ export type ShotPlanEntry = {
   isCoreProofShot?: boolean;
   lastCompiledPrompt?: string;
   lastCompiledPromptHash?: string;
+  lastCompiledImagePrompt?: string;
 };
 
 export type AssetRegistryEntry = {

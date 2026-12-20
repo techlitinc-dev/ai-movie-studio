@@ -8,7 +8,7 @@ import type { CompiledMediaPrompt, PromptContext, PromptLintIssue, PromptProfile
 const lintSeedance = (prompt: string, ctx?: Partial<PromptContext>): PromptLintIssue[] => {
   return lintShotVideoPrompt(prompt, {
     hasDialogue: (ctx?.spokenLines?.length ?? 0) > 0,
-    characters: ctx?.references?.filter((r) => r.role === 'identity').length,
+    characters: ctx?.references?.filter((r) => r.role === 'identity')?.length,
     durationSeconds: ctx?.durationSec,
   }).map((issue) => ({
     ruleId: `SEEDANCE_${issue.rule.toUpperCase()}`,

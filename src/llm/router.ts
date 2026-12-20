@@ -16,6 +16,7 @@ import {
   LlmCancelledError,
   LlmHttpError,
   LlmNotConfiguredError,
+  LlmOutputTruncatedError,
   LlmStructuredError,
   type ChatMessage,
   type ContentPart,
@@ -179,6 +180,23 @@ const isRetryableError = (err: unknown): boolean => {
   return /network|fetch failed|econnreset|etimedout|socket hang up|could not reach/.test(msg);
 };
 
+const DEFAULT_MAX_OUTPUT_TOKENS = 8_192;
+const MAX_EMPTY_TRUNCATED_RETRY_TOKENS = 32_768;
+
+const bumpedOutputBudget = (current: number): number | null => {
+  if (current >= MAX_EMPTY_TRUNCATED_RETRY_TOKENS) return null;
+  return Math.min(Math.max(current * 2, 16_384), MAX_EMPTY_TRUNCATED_RETRY_TOKENS);
+};
+
+const isMaxTokensCapRejection = (err: unknown): boolean =>
+  err instanceof ContextOverflowError ||
+  (err instanceof LlmHttpError &&
+    (err.status === 400 || err.status === 422) &&
+    /max_tokens|max_completion_tokens|output token/i.test(`${err.param ?? ''} ${err.message}`));
+
+const defaultReasoningEffortForSlot = (slot: LlmSlot): 'low' | undefined =>
+  slot === 'agent' ? undefined : 'low';
+
 export const createLlmRouter = (routerOpts: RouterOptions = {}) => {
   const semaphores = new Map<string, ProfileSemaphore>();
   const activeRunControllers = new Map<string, Set<AbortController>>();
@@ -322,13 +340,15 @@ export const createLlmRouter = (routerOpts: RouterOptions = {}) => {
     });
     const maxRetries = opts.maxRetries ?? (opts.slot === 'planner' ? 3 : 2);
     const { signal, cleanup } = trackController(opts.runId, opts.signal);
+    const reasoningEffort = defaultReasoningEffortForSlot(opts.slot);
 
     let lastError: unknown;
     try {
       for (const candidate of candidates) {
         const startedAt = Date.now();
-        try {
-          const { value, attempts } = await runWithRetriesAndSemaphore(
+        const baseMaxTokens = opts.maxTokens ?? slotBinding?.binding.maxOutputTokens;
+        const callWithMaxTokens = (maxTokens: number | undefined) =>
+          runWithRetriesAndSemaphore(
             candidate,
             opts.priority ?? 'batch',
             maxRetries,
@@ -340,7 +360,8 @@ export const createLlmRouter = (routerOpts: RouterOptions = {}) => {
                 messages: opts.messages,
                 temperature: slotBinding?.binding.temperatureOverride ?? opts.temperature,
                 topP: opts.topP,
-                maxTokens: opts.maxTokens ?? slotBinding?.binding.maxOutputTokens,
+                maxTokens,
+                reasoningEffort,
                 responseFormat: opts.responseFormat,
                 tools: opts.tools,
                 toolChoice: opts.toolChoice,
@@ -353,6 +374,28 @@ export const createLlmRouter = (routerOpts: RouterOptions = {}) => {
                 throwOnEmptyTruncated: opts.throwOnEmptyTruncated,
               }),
           );
+
+        try {
+          let result: { value: LlmResponse; attempts: number };
+          try {
+            result = await callWithMaxTokens(baseMaxTokens);
+          } catch (firstErr) {
+            const bumpedMaxTokens =
+              opts.throwOnEmptyTruncated && firstErr instanceof LlmOutputTruncatedError
+                ? bumpedOutputBudget(firstErr.maxTokens ?? baseMaxTokens ?? DEFAULT_MAX_OUTPUT_TOKENS)
+                : null;
+            if (bumpedMaxTokens !== null) {
+              try {
+                const retryRes = await callWithMaxTokens(bumpedMaxTokens);
+                result = { value: retryRes.value, attempts: retryRes.attempts + 1 };
+              } catch (retryErr) {
+                throw isMaxTokensCapRejection(retryErr) ? firstErr : retryErr;
+              }
+            } else {
+              throw firstErr;
+            }
+          }
+          const { value, attempts } = result;
 
           recordLlmCall({
             profile: candidate.profile,
@@ -378,10 +421,14 @@ export const createLlmRouter = (routerOpts: RouterOptions = {}) => {
         } catch (err) {
           lastError = err;
           if (err instanceof LlmCancelledError) throw err;
-          // On 401/404/retryable exhaustion, move to next fallback model if one exists.
+          // On 401/404/retryable exhaustion/empty truncation, move to next fallback model if one exists.
           const isModelNotFound = err instanceof LlmHttpError && err.status === 404;
           const canFallback =
-            err instanceof LlmAuthError || isModelNotFound || isRetryableError(err) || err instanceof ContextOverflowError;
+            err instanceof LlmAuthError ||
+            isModelNotFound ||
+            isRetryableError(err) ||
+            err instanceof ContextOverflowError ||
+            err instanceof LlmOutputTruncatedError;
           if (!canFallback) throw err;
         }
       }
@@ -401,6 +448,8 @@ export const createLlmRouter = (routerOpts: RouterOptions = {}) => {
     const { candidates, settings, slotBinding } = resolveCandidates(opts.slot);
     const maxRetries = opts.slot === 'planner' ? 3 : 2;
     const { signal, cleanup } = trackController(opts.runId, opts.signal);
+    const reasoningEffort = defaultReasoningEffortForSlot(opts.slot);
+    const baseMaxTokens = opts.maxTokens ?? slotBinding?.binding.maxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS;
 
     let activeUserPrompt = opts.userPrompt;
     let repackedOnce = false;
@@ -409,6 +458,8 @@ export const createLlmRouter = (routerOpts: RouterOptions = {}) => {
     try {
       for (const candidate of candidates) {
         const startedAt = Date.now();
+        let effectiveMaxTokens = baseMaxTokens;
+        let budgetBumped = false;
         try {
           const result = await executeStructuredOnModel<T>({
             profile: candidate.profile,
@@ -421,7 +472,7 @@ export const createLlmRouter = (routerOpts: RouterOptions = {}) => {
             validate: opts.validate,
             structuredMode: opts.structuredMode ?? settings.structuredMode,
             temperature: slotBinding?.binding.temperatureOverride ?? opts.temperature,
-            maxTokens: opts.maxTokens ?? slotBinding?.binding.maxOutputTokens ?? 8192,
+            maxTokens: baseMaxTokens,
             timeoutMs: opts.timeoutMs ?? candidate.profile.timeoutMs,
             signal,
             maxRepairs: opts.maxRepairs ?? 2,
@@ -443,19 +494,41 @@ export const createLlmRouter = (routerOpts: RouterOptions = {}) => {
                       tools: callOpts.tools,
                       toolChoice: callOpts.toolChoice,
                       temperature: callOpts.temperature,
-                      maxTokens: callOpts.maxTokens,
+                      maxTokens: effectiveMaxTokens,
+                      reasoningEffort,
                       timeoutMs: callOpts.timeoutMs,
                       signal: callOpts.signal ?? signal,
                       fetchFn: routerOpts.fetchFn,
                       storage: routerOpts.storage,
+                      throwOnEmptyTruncated: true,
                     }),
                 );
+                if (value.finishReason === 'length' && !budgetBumped) {
+                  const next = bumpedOutputBudget(effectiveMaxTokens);
+                  if (next !== null) {
+                    effectiveMaxTokens = next;
+                    budgetBumped = true;
+                  }
+                }
                 return value;
               };
 
               try {
                 return await runAttempt(callOpts.messages);
               } catch (err) {
+                if (err instanceof LlmOutputTruncatedError && !budgetBumped) {
+                  const next = bumpedOutputBudget(effectiveMaxTokens);
+                  if (next !== null) {
+                    effectiveMaxTokens = next;
+                    budgetBumped = true;
+                    try {
+                      return await runAttempt(callOpts.messages);
+                    } catch (retryErr) {
+                      if (isMaxTokensCapRejection(retryErr)) throw err;
+                      throw retryErr;
+                    }
+                  }
+                }
                 if (err instanceof ContextOverflowError && !repackedOnce && opts.onContextOverflowRepack) {
                   const repacked = opts.onContextOverflowRepack();
                   if (repacked !== null) {
@@ -511,7 +584,8 @@ export const createLlmRouter = (routerOpts: RouterOptions = {}) => {
             err instanceof LlmAuthError ||
             isModelNotFound ||
             isRetryableError(err) ||
-            err instanceof ContextOverflowError;
+            err instanceof ContextOverflowError ||
+            err instanceof LlmOutputTruncatedError;
           if (!canFallback) throw err;
         }
       }

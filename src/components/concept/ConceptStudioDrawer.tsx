@@ -4,6 +4,7 @@ import AuditionVariantGrid from './AuditionVariantGrid';
 import CompiledPromptBar from './CompiledPromptBar';
 import ConceptDesignControls, { type ConceptSpecUpdate } from './ConceptDesignControls';
 import EnvironmentTimeWeatherMatrix from './EnvironmentTimeWeatherMatrix';
+import ExpressionStudioPanel from './ExpressionStudioPanel';
 import ReadinessBadges from './ReadinessBadges';
 import { compileConceptPrompt } from './promptCompilers';
 
@@ -26,6 +27,8 @@ type ConceptStudioDrawerProps = {
   onImportFromLibrary?: () => void;
   onGenerateTimeWeather?: (presetId?: string) => void;
   onSetTimeWeatherMaster?: (presetId: string) => void;
+  onGenerateExpression?: (targetId?: string) => void;
+  onSetExpressionMaster?: (expressionId: string) => void;
   embedded?: boolean;
 };
 
@@ -41,6 +44,8 @@ const ConceptStudioDrawer: React.FC<ConceptStudioDrawerProps> = ({
   onImportFromLibrary,
   onGenerateTimeWeather,
   onSetTimeWeatherMaster,
+  onGenerateExpression,
+  onSetExpressionMaster,
   embedded = false,
 }) => {
   const titleId = useId();
@@ -112,6 +117,12 @@ const ConceptStudioDrawer: React.FC<ConceptStudioDrawerProps> = ({
       <div className={embedded ? '' : 'min-h-0 flex-1 overflow-y-auto p-5'}>
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(360px,0.92fr)]">
           <div className="min-w-0 space-y-4">
+            {embedded && !isEnvironment && (
+              <div className="rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-3.5 py-3">
+                <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-cyan-300">Character designer</div>
+                <div className="mt-0.5 text-xs text-gray-300">Design the face, styling and facial acting, then generate a locked expression pack.</div>
+              </div>
+            )}
             <div className="flex flex-col items-stretch gap-3 border-b border-gray-800 pb-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
               <label className="w-full min-w-0 flex-1 text-[10px] font-medium uppercase tracking-wider text-gray-500 sm:w-auto sm:min-w-56">
                 Asset name
@@ -167,6 +178,16 @@ const ConceptStudioDrawer: React.FC<ConceptStudioDrawerProps> = ({
               onView={onViewFull}
               aspectRatio={aspectRatio}
             />
+            {!isEnvironment && onGenerateExpression && onSetExpressionMaster && (
+              <ExpressionStudioPanel
+                reference={reference}
+                onSpecChange={updateSpec}
+                onExpressionSetChange={(expressionSet) => onUpdate({ expressionSet })}
+                onGenerate={onGenerateExpression}
+                onSetMaster={onSetExpressionMaster}
+                onView={onViewFull}
+              />
+            )}
             {isEnvironment && onGenerateTimeWeather && onSetTimeWeatherMaster && (
               <EnvironmentTimeWeatherMatrix reference={reference} onGenerate={onGenerateTimeWeather} onSetMaster={onSetTimeWeatherMaster} onView={onViewFull} />
             )}

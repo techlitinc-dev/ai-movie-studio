@@ -12,6 +12,8 @@ import {
   embed,
   extractJsonCandidate,
   getCalibrationFactor,
+  getModelCapabilities,
+  LlmOutputTruncatedError,
   normalizeBaseUrl,
   normalizeToolHistory,
   parseSseToolCallDeltas,
@@ -608,4 +610,322 @@ test('probeModelCapabilitiesWithClient detects full/json_object/no-tools profile
   assert.equal(capabilities.supportsJsonObject, true);
   assert.equal(capabilities.supportsTools, false);
   assert.equal(capabilities.contextLength, 65536);
+});
+
+test('throwOnEmptyTruncated reports reasoning/max_tokens for non-stream and stream calls', async () => {
+  const nonStreamServer = await startMockOpenAiServer((_ctx, res) => {
+    sendJson(res, 200, {
+      model: 'kimi-for-coding',
+      choices: [
+        {
+          finish_reason: 'length',
+          message: { role: 'assistant', content: '', reasoning_content: 'Thinking deeply...'.repeat(20) },
+        },
+      ],
+    });
+  });
+  try {
+    await assert.rejects(
+      () =>
+        chatCompletion(nonStreamServer.toProfile('ns'), {
+          model: 'kimi-for-coding',
+          messages: [{ role: 'user', content: 'Write a script' }],
+          maxTokens: 4800,
+          throwOnEmptyTruncated: true,
+        }),
+      (err: unknown) => {
+        assert.ok(err instanceof LlmOutputTruncatedError);
+        assert.match(err.message, /Model "kimi-for-coding" hit max_tokens before emitting output\./);
+        assert.match(err.message, /max_tokens=4800/);
+        assert.match(err.message, /reasoning/);
+        assert.equal(err.maxTokens, 4800);
+        assert.ok((err.reasoningLength ?? 0) > 100);
+        return true;
+      },
+    );
+  } finally {
+    await nonStreamServer.close();
+  }
+
+  const streamServer = await startMockOpenAiServer((_ctx, res) => {
+    res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+    res.write('data: {"model":"kimi-for-coding","choices":[{"delta":{"reasoning":"pondering"}}]}\n\n');
+    res.write('data: {"model":"kimi-for-coding","choices":[{"delta":{},"finish_reason":"length"}]}\n\n');
+    res.write('data: [DONE]\n\n');
+    res.end();
+  });
+  try {
+    await assert.rejects(
+      () =>
+        chatCompletion(streamServer.toProfile('ss'), {
+          model: 'kimi-for-coding',
+          messages: [{ role: 'user', content: 'Write a script' }],
+          maxTokens: 4800,
+          stream: true,
+          throwOnEmptyTruncated: true,
+        }),
+      (err: unknown) => {
+        assert.ok(err instanceof LlmOutputTruncatedError);
+        assert.match(err.message, /max_tokens=4800/);
+        assert.match(err.message, /9 chars of reasoning/);
+        return true;
+      },
+    );
+  } finally {
+    await streamServer.close();
+  }
+});
+
+test('router.chat retries once with bumped maxTokens on empty truncation and handles 400 cap rejection', async () => {
+  const storage = createMemoryStorage();
+  const seenMaxTokens: number[] = [];
+  const server = await startMockOpenAiServer((ctx, res) => {
+    const mt = Number(ctx.json.max_tokens);
+    seenMaxTokens.push(mt);
+    if (seenMaxTokens.length === 1) {
+      sendJson(res, 200, {
+        model: 'kimi-for-coding',
+        choices: [{ finish_reason: 'length', message: { role: 'assistant', content: '', reasoning_content: 'planning' } }],
+      });
+      return;
+    }
+    sendJson(res, 200, {
+      model: 'kimi-for-coding',
+      choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: 'INT. ROOM - DAY\nHello.' } }],
+    });
+  });
+
+  try {
+    saveLlmSettings(
+      {
+        version: 1,
+        profiles: [server.toProfile('kimi', 'Kimi')],
+        slots: { ...emptySlots(), writer: { profileId: 'kimi', model: 'kimi-for-coding' } },
+        structuredMode: 'auto',
+        embeddingFallback: 'lexical',
+        updatedAt: new Date().toISOString(),
+      },
+      storage,
+    );
+    const router = createLlmRouter({ storage, sleep: async () => {} });
+    const res = await router.chat({
+      slot: 'writer',
+      messages: [{ role: 'user', content: 'Write a scene' }],
+      maxTokens: 4800,
+      throwOnEmptyTruncated: true,
+    });
+    assert.equal(res.content, 'INT. ROOM - DAY\nHello.');
+    assert.deepEqual(seenMaxTokens, [4800, 16384]);
+    assert.equal(res.servedBy.attempts, 2);
+  } finally {
+    await server.close();
+  }
+
+  const capStorage = createMemoryStorage();
+  const capServer = await startMockOpenAiServer((ctx, res) => {
+    const requestedMax = Number(ctx.json.max_tokens ?? ctx.json.max_completion_tokens);
+    if (requestedMax > 8192) {
+      sendJson(res, 400, { error: { message: 'max_tokens exceeds model limit of 8192', param: 'max_tokens' } });
+      return;
+    }
+    sendJson(res, 200, {
+      model: 'capped-model',
+      choices: [{ finish_reason: 'length', message: { role: 'assistant', content: '', reasoning_content: 'too long' } }],
+    });
+  });
+
+  try {
+    saveLlmSettings(
+      {
+        version: 1,
+        profiles: [capServer.toProfile('cap', 'Capped')],
+        slots: { ...emptySlots(), writer: { profileId: 'cap', model: 'capped-model' } },
+        structuredMode: 'auto',
+        embeddingFallback: 'lexical',
+        updatedAt: new Date().toISOString(),
+      },
+      capStorage,
+    );
+    const router = createLlmRouter({ storage: capStorage, sleep: async () => {} });
+    await assert.rejects(
+      () =>
+        router.chat({
+          slot: 'writer',
+          messages: [{ role: 'user', content: 'Write a scene' }],
+          maxTokens: 4800,
+          throwOnEmptyTruncated: true,
+        }),
+      (err: unknown) => {
+        assert.ok(err instanceof LlmOutputTruncatedError);
+        assert.match(err.message, /max_tokens=4800/);
+        return true;
+      },
+    );
+    assert.equal(capServer.requests.length, 2);
+    assert.equal('max_completion_tokens' in capServer.requests[1].json, false);
+  } finally {
+    await capServer.close();
+  }
+});
+
+test('router.generateStructured bumps maxTokens once when reasoning consumes the output budget', async () => {
+  const storage = createMemoryStorage();
+  const server = await startMockOpenAiServer((ctx, res) => {
+    const mt = Number(ctx.json.max_tokens);
+    if (mt < 16384) {
+      sendJson(res, 200, {
+        model: 'kimi-for-coding',
+        choices: [{ finish_reason: 'length', message: { role: 'assistant', content: '', reasoning_content: 'planning story' } }],
+      });
+      return;
+    }
+    sendJson(res, 200, {
+      model: 'kimi-for-coding',
+      choices: [
+        {
+          finish_reason: 'stop',
+          message: {
+            role: 'assistant',
+            content: JSON.stringify({ title: 'The Last Reel', logline: 'A projectionist saves one final film.' }),
+          },
+        },
+      ],
+    });
+  });
+
+  try {
+    saveLlmSettings(
+      {
+        version: 1,
+        profiles: [server.toProfile('kimi', 'Kimi')],
+        slots: { ...emptySlots(), planner: { profileId: 'kimi', model: 'kimi-for-coding' } },
+        structuredMode: 'json_object',
+        embeddingFallback: 'lexical',
+        updatedAt: new Date().toISOString(),
+      },
+      storage,
+    );
+    const router = createLlmRouter({ storage, sleep: async () => {} });
+    const res = await router.generateStructured<{ title: string; logline: string }>({
+      slot: 'planner',
+      taskLabel: 's2-story',
+      schemaName: 'StoryCard',
+      schema: {
+        type: 'object',
+        properties: { title: { type: 'string' }, logline: { type: 'string' } },
+        required: ['title', 'logline'],
+      },
+      systemPrompt: 'Design a story card.',
+      userPrompt: 'A projectionist and a lost film.',
+    });
+    assert.equal(res.data.title, 'The Last Reel');
+    assert.deepEqual(
+      server.requests.map((r) => r.json.max_tokens),
+      [8192, 16384],
+    );
+    assert.equal(server.requests[0].json.reasoning_effort, 'low');
+  } finally {
+    await server.close();
+  }
+});
+
+test('router.chat retries empty truncation when no explicit maxTokens is configured', async () => {
+  const storage = createMemoryStorage();
+  const server = await startMockOpenAiServer((ctx, res) => {
+    if (ctx.json.max_tokens === undefined) {
+      sendJson(res, 200, {
+        model: 'kimi-for-coding',
+        choices: [{ finish_reason: 'length', message: { role: 'assistant', content: '', reasoning_content: 'thinking' } }],
+      });
+      return;
+    }
+    sendJson(res, 200, {
+      model: 'kimi-for-coding',
+      choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: 'INT. LAB - NIGHT\n' } }],
+    });
+  });
+
+  try {
+    saveLlmSettings(
+      {
+        version: 1,
+        profiles: [server.toProfile('kimi', 'Kimi')],
+        slots: { ...emptySlots(), writer: { profileId: 'kimi', model: 'kimi-for-coding' } },
+        structuredMode: 'auto',
+        embeddingFallback: 'lexical',
+        updatedAt: new Date().toISOString(),
+      },
+      storage,
+    );
+    const router = createLlmRouter({ storage, sleep: async () => {} });
+    const res = await router.chat({
+      slot: 'writer',
+      messages: [{ role: 'user', content: 'Write a scene' }],
+      throwOnEmptyTruncated: true,
+    });
+    assert.match(res.content, /INT\. LAB/);
+    assert.deepEqual(
+      server.requests.map((r) => r.json.max_tokens),
+      [undefined, 16384],
+    );
+  } finally {
+    await server.close();
+  }
+});
+
+test('reasoning_effort respects extraBody override and drops cleanly when rejected by endpoint', async () => {
+  const storage = createMemoryStorage();
+  const overrideServer = await startMockOpenAiServer((_ctx, res) => {
+    sendJson(res, 200, {
+      model: 'kimi-for-coding',
+      choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: 'OK' } }],
+    });
+  });
+  try {
+    await chatCompletion(
+      overrideServer.toProfile('ov', 'Override', { extraBody: { reasoning_effort: 'high' } }),
+      { model: 'kimi-for-coding', messages: [{ role: 'user', content: 'hi' }], reasoningEffort: 'low', storage },
+    );
+    assert.equal(overrideServer.requests[0].json.reasoning_effort, 'high');
+  } finally {
+    await overrideServer.close();
+  }
+
+  let calls = 0;
+  const rejectServer = await startMockOpenAiServer((ctx, res) => {
+    calls += 1;
+    if ('reasoning_effort' in ctx.json) {
+      sendJson(res, 400, { error: { message: 'Unknown parameter: reasoning_effort', param: 'reasoning_effort' } });
+      return;
+    }
+    sendJson(res, 200, {
+      model: 'kimi-for-coding',
+      choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: 'OK' } }],
+    });
+  });
+  try {
+    const profile = rejectServer.toProfile('rej', 'Reject');
+    const res = await chatCompletion(profile, {
+      model: 'kimi-for-coding',
+      messages: [{ role: 'user', content: 'hi' }],
+      reasoningEffort: 'low',
+      storage,
+    });
+    assert.equal(res.content, 'OK');
+    assert.equal(calls, 2);
+    assert.equal(rejectServer.requests[0].json.reasoning_effort, 'low');
+    assert.equal('reasoning_effort' in rejectServer.requests[1].json, false);
+    assert.equal(getModelCapabilities(profile, 'kimi-for-coding', storage).reasoningEffortSupported, false);
+
+    await chatCompletion(profile, {
+      model: 'kimi-for-coding',
+      messages: [{ role: 'user', content: 'hi again' }],
+      reasoningEffort: 'low',
+      storage,
+    });
+    assert.equal(calls, 3);
+    assert.equal('reasoning_effort' in rejectServer.requests[2].json, false);
+  } finally {
+    await rejectServer.close();
+  }
 });

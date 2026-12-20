@@ -3,6 +3,7 @@ import { Film, Image, Sparkles, Wand2 } from 'lucide-react';
 import type { ShotPrompt, StoryBible } from '../../types';
 import type { ShotDesignerHierarchy } from '../../services/shotDesignerHierarchy';
 import { getShotDesignerStats } from '../../services/shotDesignerCanvas';
+import { hasShotDesignerBeats } from '../../services/shotDesigner';
 import { resolveLookProfile } from '../../services/lookDevelopment';
 import './beatGallery.css';
 
@@ -81,11 +82,11 @@ const BeatGallery: React.FC<BeatGalleryProps> = ({
   const groups = hierarchy.acts.map((actEntry) => {
     const scenes = actEntry.scenes.filter((scene) => showParkedScenes || !scene.parked).map((scene) => ({
       scene,
-      shots: scene.shots.filter((shot) => Boolean(shot.shotDesigner?.beats.length)),
+      shots: scene.shots.filter((shot) => hasShotDesignerBeats(shot.shotDesigner)),
     })).filter((entry) => entry.shots.length > 0);
     return { actEntry, scenes };
   }).filter((entry) => entry.scenes.length > 0);
-  const unlinkedDesignedShots = hierarchy.unlinkedShots.filter((shot) => Boolean(shot.shotDesigner?.beats.length));
+  const unlinkedDesignedShots = hierarchy.unlinkedShots.filter((shot) => hasShotDesignerBeats(shot.shotDesigner));
 
   return (
     <div className="beat-gallery" data-automation-id="shot-designer.gallery">

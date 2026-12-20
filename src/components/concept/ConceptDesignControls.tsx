@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import type { CharacterDesignSpec, EnvironmentDesignSpec, ReferenceItem } from '../../types';
 import ColorPaletteEditor from './ColorPaletteEditor';
+import { CHARACTER_EXPRESSION_PRESETS, EXPRESSION_INTENSITY_LABELS } from './promptCompilers';
 
 export type ConceptSpecUpdate = Partial<CharacterDesignSpec & EnvironmentDesignSpec>;
 
@@ -66,6 +67,8 @@ const Chips: React.FC<{ items: string[]; value?: string[]; onChange: (values: st
 const CharacterControls: React.FC<ControlsProps> = ({ reference, onReferenceChange, onSpecChange }) => {
   const spec = reference.characterSpec || {};
   const [lockDraft, setLockDraft] = useState('');
+  const expressionListId = useId();
+  const intensityLevel = spec.expressionIntensity != null && Number.isFinite(spec.expressionIntensity) ? Math.round(spec.expressionIntensity) : undefined;
   const locks = reference.consistencyLocks || [];
   const addLock = () => {
     const value = lockDraft.trim();
@@ -103,10 +106,49 @@ const CharacterControls: React.FC<ControlsProps> = ({ reference, onReferenceChan
           <Chips items={['freckles', 'scar', 'birthmark', 'glasses', 'tattoo', 'piercing']} value={spec.distinctiveMarks} onChange={(distinctiveMarks) => onSpecChange({ distinctiveMarks })} />
         </div>
       </Section>
-      <Section title="Performance & reference framing">
+      <Section title="Expression & performance" description="Set the master portrait's facial acting, micro-expression tension and gaze.">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <SelectField label="Default expression" value={spec.defaultExpression} onChange={(defaultExpression) => onSpecChange({ defaultExpression })} options={options(['neutral', 'subtle smile', 'determined', 'vulnerable', 'intense', 'surprised'])} />
+          <Field label="Default expression">
+            <input
+              list={expressionListId}
+              value={spec.defaultExpression || ''}
+              onChange={(event) => onSpecChange({ defaultExpression: event.target.value })}
+              placeholder="Pick a preset or type any expression…"
+              className={inputClass}
+            />
+            <datalist id={expressionListId}>
+              {CHARACTER_EXPRESSION_PRESETS.map((preset) => <option key={preset.id} value={preset.label}>{preset.prompt}</option>)}
+              {['Subtle smile', 'Playful smirk', 'Bittersweet', 'Stoic', 'Intense', 'Nervous', 'Ecstatic', 'Grim'].map((value) => <option key={value} value={value} />)}
+            </datalist>
+          </Field>
+          <div className="block text-[10px] font-medium uppercase tracking-wider text-gray-500">
+            <div className="flex items-center justify-between">
+              <span>Expression intensity</span>
+              <span className="normal-case tracking-normal text-cyan-300">{intensityLevel ? `${EXPRESSION_INTENSITY_LABELS[intensityLevel]} (${intensityLevel}/5)` : 'Auto'}</span>
+            </div>
+            <div className="mt-1.5 grid grid-cols-5 gap-1.5" role="group" aria-label="Expression intensity">
+              {[1, 2, 3, 4, 5].map((level) => {
+                const selected = intensityLevel === level;
+                return (
+                  <button
+                    key={level}
+                    type="button"
+                    aria-pressed={selected}
+                    title={EXPRESSION_INTENSITY_LABELS[level]}
+                    onClick={() => onSpecChange({ expressionIntensity: selected ? undefined : level })}
+                    className={`min-h-10 rounded-md border text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 ${selected ? 'border-cyan-400 bg-cyan-500/20 text-cyan-100 shadow-[0_0_12px_rgba(44,201,255,0.25)]' : 'border-gray-800 bg-gray-950 text-gray-400 hover:border-gray-600 hover:text-gray-200'}`}
+                  >{level}</button>
+                );
+              })}
+            </div>
+          </div>
+          <SelectField label="Gaze / eye focus" value={spec.gazeDirection} onChange={(gazeDirection) => onSpecChange({ gazeDirection })} options={options(['direct into lens', 'off-camera left', 'off-camera right', 'downcast', 'looking upward', 'distant unfocused gaze', 'narrowed locked focus', 'avoiding eye contact'])} />
+          <SelectField label="Brow position & tension" value={spec.browPosition} onChange={(browPosition) => onSpecChange({ browPosition })} options={options(['relaxed', 'slightly raised', 'furrowed / drawn together', 'one brow raised', 'inner brows lifted', 'arched high'])} />
+          <SelectField label="Mouth state" value={spec.mouthState} onChange={(mouthState) => onSpecChange({ mouthState })} options={options(['closed relaxed', 'slightly parted', 'pressed tight', 'corner curled', 'open speech', 'lips pursed'])} />
           <SelectField label="Pose" value={spec.pose} onChange={(pose) => onSpecChange({ pose })} options={options(['neutral standing', 'A-pose', 'three-quarter stance', 'seated', 'walking', 'action pose'])} />
+          <Field label="Expression nuance / subtext" className="sm:col-span-2">
+            <textarea value={spec.expressionNotes || ''} onChange={(event) => onSpecChange({ expressionNotes: event.target.value })} rows={2} placeholder="e.g. forcing a polite smile while hiding hurt; jaw tightens before speaking" className={inputClass} />
+          </Field>
           <SelectField label="Art style" value={spec.artStyle} onChange={(artStyle) => onSpecChange({ artStyle })} options={options(['photoreal cinematic', 'live-action costume test', 'stylized 3D', 'anime', 'painterly concept art'])} />
           <SelectField label="Lens" value={spec.lens} onChange={(lens) => onSpecChange({ lens })} options={options(['35mm', '50mm', '85mm'])} />
           <SelectField label="Framing" value={spec.framing} onChange={(framing) => onSpecChange({ framing })} options={options(['close-up', 'bust portrait', 'three-quarter body', 'full body'])} />

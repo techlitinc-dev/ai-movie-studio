@@ -74,6 +74,7 @@ export const S1ContractEngine: StageEngine<S1Input, S1Output> = {
     draft.creativeContract.genrePromise = output.genrePromise;
     draft.creativeContract.audience = output.audience;
     draft.creativeContract.entryEmotion = output.entryEmotion;
+    if (typeof output.emotionalMixture === 'string') draft.creativeContract.emotionalMixture = output.emotionalMixture;
     draft.creativeContract.dramaticQuestion = output.dramaticQuestion;
     draft.creativeContract.contentBoundaries = output.contentBoundaries;
 

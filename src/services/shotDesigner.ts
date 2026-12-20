@@ -32,6 +32,7 @@ export const createDefaultShotDesigner = (shot: ShotPrompt): ShotDesignerState =
       title: 'Beat 1 · Opening',
       prompt: basePrompt,
       durationSeconds: DEFAULT_BEAT_DURATION,
+      status: 'idle',
       ...(shot.startFrameUrl || shot.imageUrl ? { imageUrl: shot.startFrameUrl || shot.imageUrl } : {}),
     },
     {
@@ -39,12 +40,14 @@ export const createDefaultShotDesigner = (shot: ShotPrompt): ShotDesignerState =
       title: 'Beat 2 · Turn',
       prompt: 'Midpoint shift: the subject reacts, weight shifts, and the camera adjusts to the new eyeline.',
       durationSeconds: DEFAULT_BEAT_DURATION,
+      status: 'idle',
     },
     {
       id: createShotDesignerId('beat'),
       title: 'Beat 3 · Resolve',
       prompt: 'Final beat: the action settles into the closing composition, eyes locked on the target.',
       durationSeconds: DEFAULT_BEAT_DURATION,
+      status: 'idle',
       ...(shot.endFrameUrl ? { imageUrl: shot.endFrameUrl } : {}),
     },
   ];
@@ -91,28 +94,6 @@ export const normalizeShotDesigner = (raw: unknown, shot: ShotPrompt): ShotDesig
         ? 'idle'
         : VALID_BEAT_STATUSES.has(b.status || '') ? b.status : b.imageUrl ? 'ready' : 'idle',
     }));
-  if (beats.length === 0) return fallback;
-
-  const beatIds = new Set(beats.map((b) => b.id));
-  const rawInBetweens = Array.isArray(input.inBetweens) ? input.inBetweens : [];
-  const inBetweens: ShotDesignerInBetween[] = beats.slice(0, -1).map((beat, index) => {
-    const existing = rawInBetweens.find((ib) => ib && ib.fromBeatId === beat.id);
-    const legacy = rawInBetweens[index];
-    const source = existing || (legacy && !beatIds.has(legacy.fromBeatId) ? legacy : undefined);
-    const mode = source && VALID_MODES.has(source.mode) ? source.mode : 'cut';
-    return {
-      fromBeatId: beat.id,
-      mode,
-      ...(Number.isFinite(source?.frameCount) ? { frameCount: clamp(Math.round(source!.frameCount!), 1, 4) } : {}),
-      ...(typeof source?.prompt === 'string' && source.prompt.trim() ? { prompt: source.prompt } : {}),
-      ...(Array.isArray(source?.frameUrls) && source.frameUrls.length ? { frameUrls: source.frameUrls.filter((u) => typeof u === 'string') } : {}),
-      ...(typeof source?.videoUrl === 'string' && source.videoUrl ? { videoUrl: source.videoUrl } : {}),
-      ...(typeof source?.videoMediaId === 'string' ? { videoMediaId: source.videoMediaId } : {}),
-      ...(typeof source?.error === 'string' && source.error ? { error: source.error } : {}),
-      status: source?.status === 'generating' ? 'idle' : source?.videoUrl ? 'ready' : source?.status || 'idle',
-    };
-  });
-
   const dialogue: ShotDesignerDialogue[] = Array.isArray(input.dialogue)
     ? input.dialogue
         .filter((d): d is ShotDesignerDialogue => Boolean(d && typeof d === 'object' && typeof d.id === 'string'))
@@ -138,17 +119,55 @@ export const normalizeShotDesigner = (raw: unknown, shot: ShotPrompt): ShotDesig
       }
     : undefined;
 
+  const aspectRatio = typeof input.aspectRatio === 'string' && input.aspectRatio ? input.aspectRatio : fallback.aspectRatio;
+  const imageModelId = typeof input.imageModelId === 'string' && input.imageModelId ? input.imageModelId : fallback.imageModelId;
+  const videoModelId = typeof input.videoModelId === 'string' && input.videoModelId ? input.videoModelId : fallback.videoModelId;
+
+  if (beats.length === 0) {
+    return {
+      ...fallback,
+      ...(music ? { music } : {}),
+      dialogue,
+      aspectRatio,
+      imageModelId,
+      videoModelId,
+    };
+  }
+
+  const beatIds = new Set(beats.map((b) => b.id));
+  const rawInBetweens = Array.isArray(input.inBetweens) ? input.inBetweens : [];
+  const inBetweens: ShotDesignerInBetween[] = beats.slice(0, -1).map((beat, index) => {
+    const existing = rawInBetweens.find((ib) => ib && ib.fromBeatId === beat.id);
+    const legacy = rawInBetweens[index];
+    const source = existing || (legacy && !beatIds.has(legacy.fromBeatId) ? legacy : undefined);
+    const mode = source && VALID_MODES.has(source.mode) ? source.mode : 'cut';
+    return {
+      fromBeatId: beat.id,
+      mode,
+      ...(Number.isFinite(source?.frameCount) ? { frameCount: clamp(Math.round(source!.frameCount!), 1, 4) } : {}),
+      ...(typeof source?.prompt === 'string' && source.prompt.trim() ? { prompt: source.prompt } : {}),
+      ...(Array.isArray(source?.frameUrls) && source.frameUrls.length ? { frameUrls: source.frameUrls.filter((u) => typeof u === 'string') } : {}),
+      ...(typeof source?.videoUrl === 'string' && source.videoUrl ? { videoUrl: source.videoUrl } : {}),
+      ...(typeof source?.videoMediaId === 'string' ? { videoMediaId: source.videoMediaId } : {}),
+      ...(typeof source?.error === 'string' && source.error ? { error: source.error } : {}),
+      status: source?.status === 'generating' ? 'idle' : source?.videoUrl ? 'ready' : source?.status || 'idle',
+    };
+  });
+
   return {
     beats,
     inBetweens,
     ...(music ? { music } : {}),
     dialogue,
-    aspectRatio: typeof input.aspectRatio === 'string' && input.aspectRatio ? input.aspectRatio : fallback.aspectRatio,
-    imageModelId: typeof input.imageModelId === 'string' && input.imageModelId ? input.imageModelId : fallback.imageModelId,
-    videoModelId: typeof input.videoModelId === 'string' && input.videoModelId ? input.videoModelId : fallback.videoModelId,
+    aspectRatio,
+    imageModelId,
+    videoModelId,
     ...(typeof input.updatedAt === 'string' ? { updatedAt: input.updatedAt } : {}),
   };
 };
+
+export const hasShotDesignerBeats = (designer?: ShotDesignerState | null): designer is ShotDesignerState =>
+  Boolean(designer && Array.isArray(designer.beats) && designer.beats.length > 0);
 
 export type ShotDesignerBeatSegment = {
   beat: ShotDesignerBeat;
@@ -163,7 +182,7 @@ export type ShotDesignerBeatSegment = {
 export const getInBetweenFor = (designer: ShotDesignerState, fromBeatId: string): ShotDesignerInBetween => ({
   fromBeatId,
   mode: 'cut',
-  ...(designer.inBetweens.find((ib) => ib.fromBeatId === fromBeatId) || {}),
+  ...((Array.isArray(designer.inBetweens) ? designer.inBetweens : []).find((ib) => ib.fromBeatId === fromBeatId) || {}),
 });
 
 export const getShotDesignerTimeline = (designer: ShotDesignerState): {
@@ -171,12 +190,13 @@ export const getShotDesignerTimeline = (designer: ShotDesignerState): {
   totalDuration: number;
 } => {
   let cursor = 0;
-  const segments = designer.beats.map((beat, index) => {
+  const beats = designer && Array.isArray(designer.beats) ? designer.beats : [];
+  const segments = beats.map((beat, index) => {
     const duration = clampBeatDuration(beat.durationSeconds);
     const start = Math.round(cursor * 100) / 100;
     cursor += duration;
     const end = Math.round(cursor * 100) / 100;
-    const nextBeat = designer.beats[index + 1] || null;
+    const nextBeat = beats[index + 1] || null;
     return {
       beat,
       index,

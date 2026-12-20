@@ -41,7 +41,12 @@ export const generateScriptWithMode = async (
 ): Promise<string> => {
   const lengthRule = getScriptLengthInstruction(length);
   const slot = mode === 'fast' ? 'fast' : 'writer';
-  const maxTokens = length === 'feature' ? 12_000 : length === 'short' ? 8_000 : 4_800;
+  const maxTokens =
+    length === 'feature'
+      ? 24_000
+      : length === 'short' || length === 'web-episode'
+        ? 16_000
+        : 12_000;
 
   const result = await generateTextWithLlm(
     `${prompt}\n\nFormat requirement:\n${lengthRule}\n\nWrite standard screenplay formatting with INT./EXT. sluglines, concise playable action lines, uppercase character cues, and realistic spoken dialogue.`,

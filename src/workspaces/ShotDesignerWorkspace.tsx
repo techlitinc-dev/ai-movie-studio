@@ -15,12 +15,12 @@ import {
   addBeatAfter,
   buildGuidedShotPrompt,
   clampBeatDuration,
-  createDefaultShotDesigner,
   createShotDesignerId,
   findShotReferences,
   getShotDesignerTimeline,
   moveBeat,
   normalizeShotDesigner,
+  hasShotDesignerBeats,
   removeBeat,
   removeDialogue,
   reorderBeat,
@@ -211,9 +211,12 @@ const ShotDesignerWorkspace: React.FC<ShotDesignerWorkspaceProps> = ({
   }, [shotPrompts, shotNumber, withCanonicalScene]);
 
   useEffect(() => {
-    if (activeView === 'board' || !selectedShot || selectedShot.shotDesigner) return;
-    const seeded = createDefaultShotDesigner(selectedShot);
-    setShotPrompts((prev) => prev.map((s) => (s.shot === selectedShot.shot && !s.shotDesigner ? { ...s, shotDesigner: seeded } : s)));
+    if (activeView === 'board' || !selectedShot || hasShotDesignerBeats(selectedShot.shotDesigner)) return;
+    setShotPrompts((prev) => prev.map((s) => (
+      s.shot === selectedShot.shot && !hasShotDesignerBeats(s.shotDesigner)
+        ? { ...s, shotDesigner: normalizeShotDesigner(s.shotDesigner, s) }
+        : s
+    )));
   }, [activeView, selectedShot, setShotPrompts]);
 
   const designer = useMemo(

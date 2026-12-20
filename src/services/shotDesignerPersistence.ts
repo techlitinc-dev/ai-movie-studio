@@ -48,7 +48,10 @@ export const serializeShotDesignerForProject = async (
   persist: PersistShotDesignerAsset,
 ): Promise<ProjectShotDesignerState> => {
   const beats: ProjectShotDesignerBeat[] = [];
-  for (const [index, source] of designer.beats.entries()) {
+  const sourceBeats = Array.isArray(designer.beats) ? designer.beats : [];
+  const sourceInBetweens = Array.isArray(designer.inBetweens) ? designer.inBetweens : [];
+  const sourceDialogue = Array.isArray(designer.dialogue) ? designer.dialogue : [];
+  for (const [index, source] of sourceBeats.entries()) {
     const beat = resetStatus(source);
     const { imageUrl, ...rest } = beat;
     const imagePath = imageUrl
@@ -57,7 +60,7 @@ export const serializeShotDesignerForProject = async (
     beats.push({ ...rest, ...(imagePath ? { imagePath } : imageUrl ? { imageUrl } : {}) });
   }
   const inBetweens: ProjectShotDesignerInBetween[] = [];
-  for (const source of designer.inBetweens) {
+  for (const source of sourceInBetweens) {
     const inBetween = resetStatus(source);
     const { frameUrls, videoUrl, ...rest } = inBetween;
     const framePaths: string[] = [];
@@ -87,7 +90,7 @@ export const serializeShotDesignerForProject = async (
       })()
     : undefined;
   const dialogue: ProjectShotDesignerDialogue[] = [];
-  for (const [index, line] of designer.dialogue.entries()) {
+  for (const [index, line] of sourceDialogue.entries()) {
     const { audioUrl, ...rest } = line;
     const audioPath = audioUrl
       ? await persist({ url: audioUrl, mediaId: line.audioMediaId, kind: 'audio', fallbackPath: `media/shot-designer/dialogue-${index}.mp3` })
@@ -108,13 +111,13 @@ export const hydrateShotDesignerFromProject = (
   resolvePath: (path: string) => string,
 ): ShotDesignerState => ({
   ...designer,
-  beats: designer.beats.map((beat) => ({
+  beats: (Array.isArray(designer.beats) ? designer.beats : []).map((beat) => ({
     ...beat,
     ...(beat.imagePath
       ? { imageUrl: resolvePath(beat.imagePath) }
       : beat.imageUrl ? { imageUrl: resolvePath(beat.imageUrl) } : {}),
   })),
-  inBetweens: designer.inBetweens.map((inBetween) => ({
+  inBetweens: (Array.isArray(designer.inBetweens) ? designer.inBetweens : []).map((inBetween) => ({
     ...inBetween,
     ...(inBetween.framePaths?.length
       ? { frameUrls: inBetween.framePaths.map(resolvePath) }
@@ -133,7 +136,7 @@ export const hydrateShotDesignerFromProject = (
         },
       }
     : { music: undefined }),
-  dialogue: designer.dialogue.map((line) => ({
+  dialogue: (Array.isArray(designer.dialogue) ? designer.dialogue : []).map((line) => ({
     ...line,
     ...(line.audioPath
       ? { audioUrl: resolvePath(line.audioPath) }

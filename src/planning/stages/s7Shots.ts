@@ -110,6 +110,7 @@ export const S7ShotsEngine: StageEngine<S7Input, S7Output> = {
         },
         dialogueRole: sh.dialogueRole as ShotPlanEntry['dialogueRole'],
         spokenLines: [],
+        linkedLineIds: Array.isArray(sh.linkedLineIds) ? [...sh.linkedLineIds] : [],
         soundSlice: {
           roomTonePrompt: scene?.soundPlan?.roomTonePrompt || 'Quiet natural room tone',
           foleyNotes: '',
@@ -129,7 +130,9 @@ export const S7ShotsEngine: StageEngine<S7Input, S7Output> = {
       if (!scene) continue;
       const sceneShots = draft.shots.filter((sh) => sh.sceneId === scId);
       if (sceneShots.length === 0 || scene.dialogueLines.length === 0) continue;
-      scheduleDialogueIntoShots(scene.dialogueLines, sceneShots, { audioMode: 'native-h3' });
+      const scheduled = scheduleDialogueIntoShots(scene.dialogueLines, sceneShots, { audioMode: 'native-h3' });
+      const scheduledById = new Map(scheduled.shots.map((sh) => [sh.id, sh]));
+      draft.shots = draft.shots.map((sh) => scheduledById.get(sh.id) ?? sh);
     }
 
     const nodeId = `shot-plan-batch:${input.sequenceId}`;

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { resolveSlotTarget } from '../../llm';
 import { exportAgentPack } from '../../agentPack/exportAgentPack';
-import { importAgentPack } from '../../agentPack/importAgentPack';
+import { importAgentPack, importAgentPackFromFolder } from '../../agentPack/importAgentPack';
 import { getEffectiveGateStatus } from '../../planning/gates';
 import { applyPlanTransaction, initMoviePlan, lockGate, reopenGate } from '../../planning/store';
 import type { GateId, MoviePlan } from '../../planning/types';
@@ -15,7 +15,10 @@ export type ScriptHubTab = 'draft' | 'polish' | 'breakdown';
 export interface ScriptHubPanelProps {
   storyBible: StoryBible;
   references: ReferenceItem[];
-  onChangeMoviePlan: (next: MoviePlan | undefined) => void;
+  onChangeMoviePlan: (
+    next: MoviePlan | undefined,
+    importExtras?: { referencesNext?: ReferenceItem[]; storyBiblePatch?: Partial<StoryBible> },
+  ) => void;
   onSyncStoryBiblePatch?: (patch: Partial<StoryBible>) => void;
   onNotify?: (message: string) => void;
 }
@@ -60,17 +63,22 @@ export const ScriptHubPanel: React.FC<ScriptHubPanelProps> = ({
     }
   };
 
-  const handleImportPack = async () => {
+  const runPackImport = async (kind: 'zip' | 'folder') => {
     if (packBusy) return;
     setPackBusy(true);
     setPackMessage('');
     try {
-      const res = await importAgentPack({ storyBible, references, existingPlan: plan });
+      const res = kind === 'zip'
+        ? await importAgentPack({ storyBible, references, existingPlan: plan })
+        : await importAgentPackFromFolder({ storyBible, references, existingPlan: plan });
       if (res.ok && res.plan) {
-        onChangeMoviePlan(res.plan);
+        onChangeMoviePlan(res.plan, { referencesNext: res.referencesNext, storyBiblePatch: res.storyBiblePatch });
         const stats = res.stats;
+        const referenceSummary = stats?.characters !== undefined
+          ? `, ${stats.characters} character(s), ${stats.environments ?? 0} environment(s)${stats.props ? `, ${stats.props} prop(s)` : ''}`
+          : '';
         setPackMessage(
-          `Imported agent package: ${stats ? `${stats.sequences} sequence(s), ${stats.beats} beat(s), ${stats.scenes} scene(s), ${stats.shots} shot(s), ${stats.lines} dialogue line(s)` : 'plan updated'}${res.stagesApplied.length ? ` [${res.stagesApplied.join(', ')}]` : ''}`,
+          `Imported agent package: ${stats ? `${stats.sequences} sequence(s), ${stats.beats} beat(s), ${stats.scenes} scene(s), ${stats.shots} shot(s), ${stats.lines} dialogue line(s)${referenceSummary}` : 'plan updated'}${res.stagesApplied.length ? ` [${res.stagesApplied.join(', ')}]` : ''}${res.warnings.length ? ` — note: ${res.warnings.join(' | ')}` : ''}`,
         );
       } else if (!res.canceled) {
         setPackMessage(`Import failed: ${res.error ?? 'unknown error'}`);
@@ -154,12 +162,21 @@ export const ScriptHubPanel: React.FC<ScriptHubPanelProps> = ({
             </button>
             <button
               type="button"
-              onClick={handleImportPack}
+              onClick={() => runPackImport('zip')}
               disabled={packBusy}
               className="app-button app-secondary text-xs"
               title="Import the zip written by the external agent — autofills contract, story, beats, scenes, shots and prompts"
             >
               {packBusy ? 'Working…' : '⤒ Import Agent Package'}
+            </button>
+            <button
+              type="button"
+              onClick={() => runPackImport('folder')}
+              disabled={packBusy}
+              className="app-button app-secondary text-xs"
+              title="Import the unzipped folder written by the external agent — same as the zip import, but reads the stage files straight from a directory"
+            >
+              {packBusy ? 'Working…' : '⤒ Import Agent Folder'}
             </button>
           </div>
         </div>
@@ -213,12 +230,21 @@ export const ScriptHubPanel: React.FC<ScriptHubPanelProps> = ({
           </button>
           <button
             type="button"
-            onClick={handleImportPack}
+            onClick={() => runPackImport('zip')}
             disabled={packBusy}
             className="app-button app-secondary min-h-0 px-2 py-0.5 text-[11px]"
             title="Import the zip written by the external agent — autofills contract, story, beats, scenes, shots and prompts"
           >
             {packBusy ? 'Working…' : '⤒ Import Agent Package'}
+          </button>
+          <button
+            type="button"
+            onClick={() => runPackImport('folder')}
+            disabled={packBusy}
+            className="app-button app-secondary min-h-0 px-2 py-0.5 text-[11px]"
+            title="Import the unzipped folder written by the external agent — same as the zip import, but reads the stage files straight from a directory"
+          >
+            {packBusy ? 'Working…' : '⤒ Import Agent Folder'}
           </button>
           <button
             type="button"

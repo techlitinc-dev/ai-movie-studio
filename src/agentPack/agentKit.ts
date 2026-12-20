@@ -63,13 +63,64 @@ export const buildPlanSchemaDoc = (): string => {
         },
       },
     },
+    referencesFile: {
+      file: 'stages/references.json',
+      required: false,
+      summary:
+        'Optional explicit reference design sheet. Characters are always imported from s3-characters.json and environments are also derived from s5-scenes locations; use this file to add rich visual master prompts for environments and props (or override character prompts). Never include image or video files.',
+      schema: {
+        type: 'object',
+        properties: {
+          characters: {
+            type: 'array',
+            items: {
+              type: 'object',
+              required: ['name'],
+              properties: {
+                name: { type: 'string' },
+                description: { type: 'string' },
+                prompt: { type: 'string', description: 'Master still-image prompt used for character reference generation.' },
+              },
+            },
+          },
+          environments: {
+            type: 'array',
+            items: {
+              type: 'object',
+              required: ['name'],
+              properties: {
+                name: { type: 'string' },
+                description: { type: 'string' },
+                prompt: { type: 'string', description: 'Full environment plate generation prompt (no people needed).' },
+                intExt: { type: 'string' },
+                lightSources: { type: 'array', items: { type: 'string' } },
+              },
+            },
+          },
+          props: {
+            type: 'array',
+            items: {
+              type: 'object',
+              required: ['name'],
+              properties: {
+                name: { type: 'string' },
+                description: { type: 'string' },
+                prompt: { type: 'string', description: 'Hero prop still-image generation prompt.' },
+                propStatePrompt: { type: 'string', description: 'State/wear/breakage continuity notes for this prop.' },
+              },
+            },
+          },
+        },
+      },
+    },
   };
   return JSON.stringify(doc, null, 2);
 };
 
 export const buildReadme = (input: AgentKitInput): string => {
   const skillsList = AGENT_SKILLS.map((s) => `- \`skills/${s.folder}/SKILL.md\` — ${s.description}`).join('\n');
-  const stageList = STAGE_FILES.map((s) => `- \`${s.file}\`${s.required ? '' : ' (optional)'} — ${s.summary}`).join('\n');
+  const stageList = STAGE_FILES.map((s) => `- \`${s.file}\`${s.required ? '' : ' (optional)'} — ${s.summary}`).join('\n')
+    + '\n- `stages/references.json` (optional) — visual master descriptions/prompts for environments, locations, and hero props (characters come from `s3-characters.json`, locations from `s5-scenes.json` too).';
   const planNote = input.hasPlan
     ? '`plan.json` holds the current Story Spine state of the project. Continue and improve it — do not restart from scratch unless the brief says so.'
     : '`plan.json` is a skeleton. Build it up through the stage files.';
@@ -122,8 +173,9 @@ ${stageList}
 
 Put your stage files in \`stages/\` (and prompts in \`stages/s7-prompts.json\`), re-zip the
 folder, and the director imports it in AI Movie Studio → Script Hub → "Import Agent Package".
-Everything written above autofills: contract, story, acting bibles, beats, screenplay,
-shot contracts, and per-shot generation prompts.
+Everything written above autofills: contract, story, characters and acting bibles,
+environments, props, beats, screenplay, shot contracts, and per-shot generation
+prompts. Text and prompts only — the studio generates every image and video itself.
 `;
 };
 
@@ -143,10 +195,15 @@ ${STAGE_FILES.filter((s) => s.required).map((s) => `   - ${s.file} — ${s.summa
 4. Write stages/s7-prompts.json — for EVERY shot in s7: imagePrompt (frozen key frame with
    identity/wardrobe/lighting locks) and videoPrompt (temporal beats + audio; MiniMax H3
    prompting style). Key each entry by sceneId + orderInScene (1-based).
-5. Re-check: every id referenced across files exists; every beat is playable; every camera
+5. Write stages/references.json (recommended, optional) — environments (every distinct room,
+   set or exterior location with visual description + master imagePrompt) and props (hero
+   props with description + prompt + propStatePrompt). Characters in s3-characters.json and
+   scene locations in s5-scenes.json import automatically; this file gives richer prompts.
+   Never include generated image or video files — the studio generates all media itself.
+6. Re-check: every id referenced across files exists; every beat is playable; every camera
    move has a whyMove; every emotional note is observable behavior, not an adjective;
    every scene's dialogue lines carry subtext + delivery.
-6. Write stages/NOTES.md with every directorial decision you made that the brief did not
+7. Write stages/NOTES.md with every directorial decision you made that the brief did not
    dictate.
 
 RETURN: the same folder re-zipped (or the folder itself), with stages/ filled.

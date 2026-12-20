@@ -25,12 +25,13 @@ declare global {
             };
             project: {
                 selectFolder: () => Promise<string | null>;
-                selectFile: () => Promise<string | null>;
+                selectFile: (payload?: { filters?: Array<{ name: string; extensions: string[] }> }) => Promise<string | null>;
                 probeFolder: (payload: { folderPath: string }) => Promise<{ exists: boolean }>;
                 initFolder: (payload: { folderPath: string }) => Promise<{ ok: boolean }>;
                 saveProject: (payload: { folderPath: string; project: any; assets?: any[] }) => Promise<{ ok: boolean }>;
                 loadProject: (payload: { folderPath: string }) => Promise<{ project: any }>;
                 readFile: (payload: { filePath: string }) => Promise<Uint8Array>;
+                readFolderEntries?: (payload: { folderPath: string }) => Promise<{ ok: boolean; entries?: Array<{ path: string; data: Uint8Array }>; error?: string }>;
                 prepareVideoForEditing?: (payload: { filePath: string; fileName?: string }) => Promise<{
                     ok: boolean;
                     sourcePath: string;

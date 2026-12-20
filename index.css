@@ -7916,3 +7916,34 @@ body .studio-workspace .concept-studio select:focus {
   border-color: #2cc9ff !important;
   box-shadow: 0 0 0 3px rgb(44 201 255 / 0.18) !important;
 }
+
+.character-designer-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: 0.5rem;
+  border: 1px solid #8ce4ff;
+  background: linear-gradient(135deg, #5ad8ff 0%, #2cc9ff 45%, #0ea5e9 100%);
+  color: #052330;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  box-shadow: 0 0 0 1px rgb(44 201 255 / 0.35), 0 4px 18px rgb(44 201 255 / 0.38);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+.character-designer-cta:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow: 0 0 0 2px rgb(140 228 255 / 0.6), 0 6px 24px rgb(44 201 255 / 0.55);
+}
+
+.character-designer-cta:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(140 228 255 / 0.85), 0 6px 24px rgb(44 201 255 / 0.5);
+}
+
+.character-designer-cta:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}

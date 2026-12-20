@@ -29,7 +29,7 @@ import {
 import type { ShotDesignerAct, ShotDesignerHierarchy, ShotDesignerScene } from '../../services/shotDesignerHierarchy';
 import { filterShotDesignerHierarchy } from '../../services/shotDesignerHierarchy';
 import { resolveLookProfile } from '../../services/lookDevelopment';
-import { getShotDesignerTimeline } from '../../services/shotDesigner';
+import { getShotDesignerTimeline, hasShotDesignerBeats } from '../../services/shotDesigner';
 import BeatGallery from './BeatGallery';
 import './beatCanvas.css';
 
@@ -119,9 +119,9 @@ function StoryNode({ data, selected }: NodeProps<StoryNodeData>) {
             {shot.imageUrl || shot.startFrameUrl ? <img src={shot.startFrameUrl || shot.imageUrl} alt="" loading="lazy" /> : <span className="beat-canvas-no-image">No storyboard</span>}
             <div><strong>{shot.description || shot.prompt || `Shot ${shot.shot}`}</strong><span>{lookName || 'Project look'}{lookVersion ? ` · v${lookVersion}` : ''}</span></div>
           </div>
-          <span>{shot.shotDesigner ? `${getShotDesignerTimeline(shot.shotDesigner).totalDuration.toFixed(1)}s · ${shot.shotDesigner.beats.length} beats` : 'Not designed'}{shot.videoUrl ? ' · Video ready' : ''}</span>
+          <span>{hasShotDesignerBeats(shot.shotDesigner) ? `${getShotDesignerTimeline(shot.shotDesigner).totalDuration.toFixed(1)}s · ${shot.shotDesigner.beats.length} beats` : 'Not designed'}{shot.videoUrl ? ' · Video ready' : ''}</span>
           <div className="beat-canvas-node__actions nodrag">
-            {!shot.shotDesigner ? <button onClick={() => actions.onInitialize(shot.shot)}><Plus size={11} /> Create 3 Beats</button> : <button onClick={() => actions.onAddBeat(shot.shot)}><Plus size={11} /> Beat</button>}
+            {!hasShotDesignerBeats(shot.shotDesigner) ? <button onClick={() => actions.onInitialize(shot.shot)}><Plus size={11} /> Create 3 Beats</button> : <button onClick={() => actions.onAddBeat(shot.shot)}><Plus size={11} /> Beat</button>}
             <button onClick={() => actions.onOpenShot(shot.shot)}><Film size={11} /> Timeline</button>
           </div>
         </>
@@ -238,14 +238,14 @@ const BeatCanvasContent: React.FC<BeatCanvasProps> = (props) => {
   useEffect(() => {
     const nextNodes: Node<StoryNodeData>[] = graph.nodes.map((canvasNode) => {
       const shot = canvasNode.shotNumber !== undefined ? shotByNumber.get(canvasNode.shotNumber) : undefined;
-      const beat = shot?.shotDesigner?.beats.find((entry) => entry.id === canvasNode.beatId);
+      const beat = shot?.shotDesigner?.beats?.find((entry) => entry.id === canvasNode.beatId);
       const act = canvasNode.kind === 'act' ? actById.get(canvasNode.entityId) : undefined;
       const scene = canvasNode.kind === 'scene' ? sceneById.get(canvasNode.entityId) : undefined;
       const stats = act
         ? getShotDesignerStats(act.scenes.flatMap((entry) => entry.shots))
         : scene ? getShotDesignerStats(scene.shots) : shot ? getShotDesignerStats([shot]) : undefined;
       const look = shot ? lookByShot.get(shot.shot) : scene?.shots[0] ? lookByShot.get(scene.shots[0].shot) : undefined;
-      const stale = beat && look ? Boolean(beat.lookId && (beat.lookId !== look.id || beat.lookVersion !== look.version)) : shot?.shotDesigner?.beats.some((entry) => entry.lookId && look && (entry.lookId !== look.id || entry.lookVersion !== look.version));
+      const stale = beat && look ? Boolean(beat.lookId && (beat.lookId !== look.id || beat.lookVersion !== look.version)) : shot?.shotDesigner?.beats?.some((entry) => entry.lookId && look && (entry.lookId !== look.id || entry.lookVersion !== look.version));
       return {
         id: canvasNode.id,
         type: 'story',
@@ -271,7 +271,7 @@ const BeatCanvasContent: React.FC<BeatCanvasProps> = (props) => {
     setNodes(nextNodes);
     const nextEdges: Edge[] = graph.edges.map((edge) => {
       const shot = edge.shotNumber !== undefined ? shotByNumber.get(edge.shotNumber) : undefined;
-      const inBetween = edge.fromBeatId ? shot?.shotDesigner?.inBetweens.find((entry) => entry.fromBeatId === edge.fromBeatId) : undefined;
+      const inBetween = edge.fromBeatId ? shot?.shotDesigner?.inBetweens?.find((entry) => entry.fromBeatId === edge.fromBeatId) : undefined;
       return {
         id: edge.id,
         source: edge.source,
@@ -320,7 +320,7 @@ const BeatCanvasContent: React.FC<BeatCanvasProps> = (props) => {
   const selectedCanvasNodes = graph.nodes.filter((node) => selectedIds.includes(node.id));
   const selected = selectedCanvasNodes.length === 1 ? selectedCanvasNodes[0] : null;
   const selectedShot = selected?.shotNumber !== undefined ? shotByNumber.get(selected.shotNumber) : null;
-  const selectedBeat = selectedShot?.shotDesigner?.beats.find((beat) => beat.id === selected?.beatId) || null;
+  const selectedBeat = selectedShot?.shotDesigner?.beats?.find((beat) => beat.id === selected?.beatId) || null;
   const selectedBeatTargets = selectedCanvasNodes.filter((node) => node.kind === 'beat');
   const visibleShots = useMemo(() => [
     ...filteredHierarchy.acts.flatMap((act) => act.scenes.flatMap((scene) => scene.shots)),
@@ -412,8 +412,8 @@ const BeatCanvasContent: React.FC<BeatCanvasProps> = (props) => {
         <aside className="beat-canvas-inspector">
           {!selected && <div className="beat-canvas-inspector__empty"><Layers size={22} /><strong>{selectedCanvasNodes.length ? `${selectedCanvasNodes.length} nodes selected` : 'Story inspector'}</strong><p>Select an act, scene, shot, or beat. Drag beat nodes onto siblings to reorder them.</p>{selectedBeatTargets.length > 1 && <button className="app-button app-primary" onClick={() => onGenerate(selectedBeatTargets.map((node) => node.shotNumber!), selectedBeatTargets.map((node) => node.beatId!), false)}>Generate Missing Selected</button>}</div>}
           {selected?.kind === 'act' && <div><div className="beat-canvas-inspector__kicker">ACT</div><h3>{actById.get(selected.entityId)?.act.name}</h3><p>Use the act node action to generate missing keyframes in story order.</p></div>}
-          {selected?.kind === 'scene' && <div><div className="beat-canvas-inspector__kicker">SCENE</div><h3>{sceneById.get(selected.entityId)?.label}</h3><p>{sceneById.get(selected.entityId)?.shots.length || 0} linked shots</p></div>}
-          {selected?.kind === 'shot' && selectedShot && <div><div className="beat-canvas-inspector__kicker">SHOT {selectedShot.shot}</div><h3>{selectedShot.description || selectedShot.prompt}</h3><p>{selectedShot.sceneSlugline}</p><button className="app-button" onClick={() => onOpenShot(selectedShot.shot)}><Film size={13} /> Open Timeline</button>{!selectedShot.shotDesigner ? <button className="app-button app-primary" onClick={() => onInitialize(selectedShot.shot)}><Plus size={13} /> Create 3 Beats</button> : <button className="app-button" onClick={() => onAddBeat(selectedShot.shot)}><Plus size={13} /> Add Beat</button>}</div>}
+          {selected?.kind === 'scene' && <div><div className="beat-canvas-inspector__kicker">SCENE</div><h3>{sceneById.get(selected.entityId)?.label}</h3><p>{sceneById.get(selected.entityId)?.shots?.length || 0} linked shots</p></div>}
+          {selected?.kind === 'shot' && selectedShot && <div><div className="beat-canvas-inspector__kicker">SHOT {selectedShot.shot}</div><h3>{selectedShot.description || selectedShot.prompt}</h3><p>{selectedShot.sceneSlugline}</p><button className="app-button" onClick={() => onOpenShot(selectedShot.shot)}><Film size={13} /> Open Timeline</button>{!hasShotDesignerBeats(selectedShot.shotDesigner) ? <button className="app-button app-primary" onClick={() => onInitialize(selectedShot.shot)}><Plus size={13} /> Create 3 Beats</button> : <button className="app-button" onClick={() => onAddBeat(selectedShot.shot)}><Plus size={13} /> Add Beat</button>}</div>}
           {selected?.kind === 'beat' && selectedShot && selectedBeat && (
             <div className="beat-canvas-beat-inspector">
               <div className="beat-canvas-inspector__kicker">SHOT {selectedShot.shot} · BEAT</div>

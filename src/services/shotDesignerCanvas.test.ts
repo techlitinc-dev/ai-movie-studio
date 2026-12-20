@@ -74,3 +74,14 @@ test('dense graph builds 500 beat nodes with stable ids and stats', () => {
   assert.equal(getShotDesignerStats(shots).totalBeats, 500);
   assert.ok(Date.now() - started < 5000);
 });
+
+test('getShotDesignerStats tolerates dialogue-only partial shotDesigner entries', () => {
+  const partialShot: ShotPrompt = {
+    ...makeShot(4, 1, false),
+    shotDesigner: { dialogue: [{ id: 'd1', character: 'Mara', text: 'Hi.', startSeconds: 0, durationSeconds: 1 }] } as unknown as ShotPrompt['shotDesigner'],
+  };
+  const stats = getShotDesignerStats([partialShot, makeShot(5, 1)]);
+  assert.equal(stats.shots, 2);
+  assert.equal(stats.totalBeats, 3);
+  assert.equal(stats.uninitializedShots, 1);
+});

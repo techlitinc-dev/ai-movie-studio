@@ -40,6 +40,31 @@ export const stripThinkTags = (text: string): string => {
   return String(text ?? '').replace(THINK_TAG_RE, '').trim();
 };
 
+const buildEmptyTruncatedError = (
+  model: string,
+  sentMaxTokens: number | undefined,
+  reasoningRaw: string,
+): LlmOutputTruncatedError => {
+  const details: string[] = [];
+  if (typeof sentMaxTokens === 'number') details.push(`max_tokens=${sentMaxTokens}`);
+  if (reasoningRaw.length > 0) {
+    details.push(`spent budget on ${reasoningRaw.length} chars of reasoning`);
+  }
+  const suffix = details.length > 0 ? ` (${details.join(', ')})` : '';
+  const hint =
+    reasoningRaw.length > 0
+      ? ' Try lowering reasoning effort in Settings → LLM Models (extraBody) or switching to a non-reasoning model.'
+      : '';
+  return new LlmOutputTruncatedError(
+    `Model "${model}" hit max_tokens before emitting output.${suffix}${hint}`,
+    reasoningRaw.slice(0, 500),
+    {
+      reasoningLength: reasoningRaw.length > 0 ? reasoningRaw.length : undefined,
+      maxTokens: sentMaxTokens,
+    },
+  );
+};
+
 const extractTextContent = (raw: unknown): string => {
   if (typeof raw === 'string') return stripThinkTags(raw);
   if (Array.isArray(raw)) {
@@ -170,7 +195,17 @@ export const classifyHttpError = (
 
 type ParamAdjustment =
   | { kind: 'swap-max-tokens'; to: 'max_completion_tokens' | 'max_tokens' }
-  | { kind: 'drop'; key: 'temperature' | 'top_p' | 'presence_penalty' | 'frequency_penalty' | 'parallel_tool_calls' | 'seed' }
+  | {
+      kind: 'drop';
+      key:
+        | 'temperature'
+        | 'top_p'
+        | 'presence_penalty'
+        | 'frequency_penalty'
+        | 'parallel_tool_calls'
+        | 'seed'
+        | 'reasoning_effort';
+    }
   | { kind: 'tools-unsupported' }
   | { kind: 'response-format-unsupported' };
 
@@ -196,13 +231,23 @@ const detectParamAdjustment = (
     ) || Boolean(err.param);
   if (!isUnsupported) return null;
 
-  if ((combined.includes('max_tokens') || err.param === 'max_tokens') && 'max_tokens' in body && combined.includes('max_completion_tokens')) {
+  const isRangeOrLimitError =
+    /exceeds|greater than|at most|must be <=|too large|maximum (?:allowed|value|output)|out of range|less than or equal/.test(
+      combined,
+    );
+  if (
+    (combined.includes('max_tokens') || err.param === 'max_tokens') &&
+    'max_tokens' in body &&
+    combined.includes('max_completion_tokens')
+  ) {
     return { kind: 'swap-max-tokens', to: 'max_completion_tokens' };
   }
   if ((combined.includes('max_tokens') || err.param === 'max_tokens') && 'max_tokens' in body) {
+    if (isRangeOrLimitError) return null;
     return { kind: 'swap-max-tokens', to: 'max_completion_tokens' };
   }
   if ((combined.includes('max_completion_tokens') || err.param === 'max_completion_tokens') && 'max_completion_tokens' in body) {
+    if (isRangeOrLimitError && !combined.includes('max_tokens')) return null;
     return { kind: 'swap-max-tokens', to: 'max_tokens' };
   }
   if ((combined.includes('temperature') || err.param === 'temperature') && 'temperature' in body) {
@@ -222,6 +267,12 @@ const detectParamAdjustment = (
   }
   if ((combined.includes('seed') || err.param === 'seed') && 'seed' in body) {
     return { kind: 'drop', key: 'seed' };
+  }
+  if (
+    (combined.includes('reasoning_effort') || combined.includes('reasoning effort') || err.param === 'reasoning_effort') &&
+    'reasoning_effort' in body
+  ) {
+    return { kind: 'drop', key: 'reasoning_effort' };
   }
   if (combined.includes('response_format') || combined.includes('json_schema')) {
     return { kind: 'response-format-unsupported' };
@@ -309,6 +360,8 @@ export const parseSseToolCallDeltas = (state: SseParseState, chunkText: string):
 
     if (typeof delta.reasoning_content === 'string') {
       state.reasoning += delta.reasoning_content;
+    } else if (typeof delta.reasoning === 'string') {
+      state.reasoning += delta.reasoning;
     }
     if (typeof delta.content === 'string') {
       state.content += delta.content;
@@ -429,6 +482,7 @@ export type ChatCompletionOptions = {
   topP?: number;
   seed?: number;
   maxTokens?: number;
+  reasoningEffort?: string;
   responseFormat?: ResponseFormat;
   tools?: ToolDefinition[];
   toolChoice?: ToolChoice;
@@ -476,6 +530,9 @@ export const chatCompletion = async (
       body.max_tokens = opts.maxTokens;
     }
   }
+  if (opts.reasoningEffort && caps.reasoningEffortSupported !== false && !('reasoning_effort' in body)) {
+    body.reasoning_effort = opts.reasoningEffort;
+  }
   if (opts.responseFormat) body.response_format = opts.responseFormat;
   if (opts.tools && opts.tools.length > 0) {
     body.tools = opts.tools;
@@ -522,6 +579,8 @@ export const chatCompletion = async (
               delete body[adj.key];
               if (adj.key === 'temperature') {
                 updateModelCapabilityPatch(profile, opts.model, { temperatureSupported: false }, opts.storage);
+              } else if (adj.key === 'reasoning_effort') {
+                updateModelCapabilityPatch(profile, opts.model, { reasoningEffortSupported: false }, opts.storage);
               }
             } else if (adj.kind === 'tools-unsupported') {
               updateModelCapabilityPatch(profile, opts.model, { supportsTools: false }, opts.storage);
@@ -549,6 +608,15 @@ export const chatCompletion = async (
         }));
 
       const content = stripThinkTags(sseState.content);
+      if (opts.throwOnEmptyTruncated && sseState.finishReason === 'length' && !content && rawCalls.length === 0) {
+        const sentMax =
+          typeof body.max_tokens === 'number'
+            ? body.max_tokens
+            : typeof body.max_completion_tokens === 'number'
+              ? body.max_completion_tokens
+              : undefined;
+        throw buildEmptyTruncatedError(opts.model, sentMax, sseState.reasoning);
+      }
       const toolCalls = finalizeToolCalls(rawCalls);
       const message: ChatMessage = {
         role: 'assistant',
@@ -594,6 +662,8 @@ export const chatCompletion = async (
             delete body[adj.key];
             if (adj.key === 'temperature') {
               updateModelCapabilityPatch(profile, opts.model, { temperatureSupported: false }, opts.storage);
+            } else if (adj.key === 'reasoning_effort') {
+              updateModelCapabilityPatch(profile, opts.model, { reasoningEffortSupported: false }, opts.storage);
             }
           } else if (adj.kind === 'tools-unsupported') {
             updateModelCapabilityPatch(profile, opts.model, { supportsTools: false }, opts.storage);
@@ -659,10 +729,13 @@ export const chatCompletion = async (
 
     const finishReason = choice?.finish_reason ? String(choice.finish_reason) : null;
     if (opts.throwOnEmptyTruncated && finishReason === 'length' && !content && rawCalls.length === 0) {
-      throw new LlmOutputTruncatedError(
-        `Model "${opts.model}" hit max_tokens before emitting output.`,
-        reasoningRaw.slice(0, 500),
-      );
+      const sentMax =
+        typeof body.max_tokens === 'number'
+          ? body.max_tokens
+          : typeof body.max_completion_tokens === 'number'
+            ? body.max_completion_tokens
+            : undefined;
+      throw buildEmptyTruncatedError(opts.model, sentMax, reasoningRaw);
     }
 
     const toolCalls = finalizeToolCalls(rawCalls);

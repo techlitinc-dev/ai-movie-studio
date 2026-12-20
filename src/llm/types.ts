@@ -162,6 +162,7 @@ export type ModelCapabilities = {
   supportsStreaming: boolean | null;
   maxTokensParam: 'max_tokens' | 'max_completion_tokens';
   temperatureSupported: boolean | null;
+  reasoningEffortSupported?: boolean | null;
   contextLength?: number | null;
   paramQuirks?: string[];
   lastProbeErrors?: Record<string, string>;
@@ -232,10 +233,18 @@ export class LlmCancelledError extends Error {
 
 export class LlmOutputTruncatedError extends Error {
   rawPreview: string;
-  constructor(message: string, rawPreview = '') {
+  reasoningLength?: number;
+  maxTokens?: number;
+  constructor(
+    message: string,
+    rawPreview = '',
+    opts?: { reasoningLength?: number; maxTokens?: number },
+  ) {
     super(message);
     this.name = 'LlmOutputTruncatedError';
     this.rawPreview = rawPreview;
+    this.reasoningLength = opts?.reasoningLength;
+    this.maxTokens = opts?.maxTokens;
   }
 }
 

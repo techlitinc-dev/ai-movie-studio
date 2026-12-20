@@ -2,7 +2,7 @@ import type {
   ShotDesignerCanvasState,
   ShotPrompt,
 } from '../types.ts';
-import { getShotDesignerTimeline } from './shotDesigner.ts';
+import { getShotDesignerTimeline, hasShotDesignerBeats } from './shotDesigner.ts';
 import type { ShotDesignerHierarchy, ShotDesignerScene } from './shotDesignerHierarchy.ts';
 
 export type ShotDesignerCanvasNode = {
@@ -69,15 +69,16 @@ export const reconcileCanvasPositions = (
 );
 
 export const getShotDesignerStats = (shots: ShotPrompt[]) => {
+  const shotList = Array.isArray(shots) ? shots : [];
   let totalBeats = 0;
   let readyBeats = 0;
   let errorBeats = 0;
   let totalDuration = 0;
   let uninitializedShots = 0;
   let videoReadyShots = 0;
-  for (const shot of shots) {
+  for (const shot of shotList) {
     if (shot.videoUrl) videoReadyShots += 1;
-    if (!shot.shotDesigner) {
+    if (!hasShotDesignerBeats(shot.shotDesigner)) {
       uninitializedShots += 1;
       continue;
     }
@@ -87,7 +88,7 @@ export const getShotDesignerStats = (shots: ShotPrompt[]) => {
     totalDuration += getShotDesignerTimeline(shot.shotDesigner).totalDuration;
   }
   return {
-    shots: shots.length,
+    shots: shotList.length,
     totalBeats,
     readyBeats,
     errorBeats,

@@ -93,7 +93,7 @@ import { CreatureWorkshopTab, ReferenceSheetTab, type CreatureStep } from '../co
 import ConceptStudioDrawer from '../components/concept/ConceptStudioDrawer';
 import ReadinessBadges from '../components/concept/ReadinessBadges';
 import EnvironmentTimeWeatherMatrix from '../components/concept/EnvironmentTimeWeatherMatrix';
-import { compileCharacterPrompt, compileEnvironmentPrompt, ENVIRONMENT_TIME_WEATHER_PRESETS } from '../components/concept/promptCompilers';
+import { buildExpressionVariantPrompt, compileCharacterPrompt, compileEnvironmentPrompt, ENVIRONMENT_TIME_WEATHER_PRESETS, resolveExpressionTargets } from '../components/concept/promptCompilers';
 import { isStructuredShotPrompt, type ShotVideoPromptRequest } from '../utils/shotVideoPrompt';
 import { buildCharacterSheetPrompt, buildClaySculptPrompt, buildClaySheetPrompt, buildCreatureCombinePrompt, buildCreatureFacePrompt, buildMaterialSwatchPrompt, isCreatureReference } from '../utils/characterSheet';
 import { pickImageModel, pickVideoModel } from '../utils/modelAutoSelect';
@@ -2111,13 +2111,26 @@ const ReferenceCard: React.FC<{
                     </div>
                 )}
 
+                {reference.type === 'character' && onOpenDesigner && (
+                    <button
+                        type="button"
+                        onClick={() => onOpenDesigner(reference.id)}
+                        className="character-designer-cta mb-2 w-full px-3 py-2.5 text-xs"
+                        title="Open Character Designer — face, styling and expression pack"
+                    >
+                        <UserCircleIcon className="w-4 h-4" />
+                        Character Designer
+                        <span aria-hidden="true">→</span>
+                    </button>
+                )}
+
                 <div className="ref-card__actions">
                     <button type="button" className="edit-text-btn edit-text-btn--primary grow" onClick={() => onRegenerateImage(reference.id)} disabled={reference.isGenerating}>
                         <MagicWandIcon className="w-3.5 h-3.5" />
                         {hasImage ? 'Generate again' : 'Generate'}
                     </button>
                     <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={handleUploadClick} title="Upload an image">Upload</button>
-                    {onOpenDesigner && <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={() => onOpenDesigner(reference.id)}>Design</button>}
+                    {onOpenDesigner && reference.type !== 'character' && <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={() => onOpenDesigner(reference.id)}>Design</button>}
                     <details className="ref-card__menu">
                         <summary className="edit-icon-btn" aria-label="More actions" title="More">⋯</summary>
                         <div className="app-menu ref-card__menu-panel" role="menu">
@@ -2127,7 +2140,7 @@ const ReferenceCard: React.FC<{
                                 {hasImage && <button type="button" className="app-menu-item" onClick={(e) => { closeMenu(e); onViewFull(reference.imageUrl!, reference.name); }}>Full view</button>}
                                 {hasImage && <a className="app-menu-item" href={reference.imageUrl!} download onClick={closeMenu}>Download</a>}
                                 {hasImage && onRelight && <button type="button" className="app-menu-item" onClick={(e) => { closeMenu(e); onRelight(reference.id); }}>Relight…</button>}
-                                {onOpenDesigner && <button type="button" className="app-menu-item" onClick={(e) => { closeMenu(e); onOpenDesigner(reference.id); }}>Open concept designer</button>}
+                                {onOpenDesigner && <button type="button" className="app-menu-item" onClick={(e) => { closeMenu(e); onOpenDesigner(reference.id); }}>{reference.type === 'character' ? 'Open character designer' : 'Open concept designer'}</button>}
                                 {onOpenSheet && <button type="button" className="app-menu-item" onClick={(e) => { closeMenu(e); onOpenSheet(reference.id); }}>Open sheet</button>}
                             </div>
                             <div className="app-menu__section app-menu__section--list">
@@ -2313,6 +2326,8 @@ const CharacterSheetModal: React.FC<{
     onGenerateBase: (characterId: string) => void;
     onGenerateAuditions: (characterId: string) => void;
     onSetMaster: (characterId: string, url: string) => void;
+    onGenerateExpression: (characterId: string, targetId?: string) => void;
+    onSetExpressionMaster: (characterId: string, expressionId: string) => void;
     onImportFromLibrary?: (characterId: string) => void;
     onRelight?: (characterId: string) => void;
     onUpdateOutfit: (characterId: string, outfitId: string, updates: Partial<CharacterOutfit>) => void;
@@ -2343,6 +2358,8 @@ const CharacterSheetModal: React.FC<{
     onGenerateBase,
     onGenerateAuditions,
     onSetMaster,
+    onGenerateExpression,
+    onSetExpressionMaster,
     onImportFromLibrary,
     onRelight,
     onUpdateOutfit,
@@ -2578,6 +2595,16 @@ const CharacterSheetModal: React.FC<{
                             <div className="text-xs text-gray-400">Detailed character reference</div>
                         </div>
                         <div className="flex items-center gap-2">
+                            {activeTab !== 'look' && (
+                                <button
+                                    type="button"
+                                    onClick={() => setActiveTab('look')}
+                                    className="character-designer-cta px-3 py-1.5 text-xs"
+                                    title="Open Character Designer with expression tools"
+                                >
+                                    <UserCircleIcon className="w-3.5 h-3.5" /> Character Designer
+                                </button>
+                            )}
                             <button
                                 onClick={() => onGenerateCharacterAngles(character.id, selectedAngles.length > 0 ? { angles: selectedAngles } : undefined)}
                                 className="px-3 py-1.5 rounded text-xs font-semibold bg-indigo-600/80 text-white hover:bg-indigo-500"
@@ -2637,10 +2664,14 @@ const CharacterSheetModal: React.FC<{
                                     <button
                                         key={tab}
                                         onClick={() => setActiveTab(tab)}
-                                        className={`px-4 py-3 text-xs font-semibold uppercase tracking-wide ${activeTab === tab ? 'text-indigo-300 border-b-2 border-indigo-400' : 'text-gray-400 hover:text-white'}`}
+                                        className={`px-4 py-3 text-xs font-semibold uppercase tracking-wide ${
+                                            activeTab === tab
+                                                ? tab === 'look' ? 'text-cyan-100 border-b-2 border-cyan-400 bg-cyan-500/10' : 'text-indigo-300 border-b-2 border-indigo-400'
+                                                : tab === 'look' ? 'text-cyan-300 bg-cyan-500/5 hover:bg-cyan-500/15 hover:text-cyan-100' : 'text-gray-400 hover:text-white'
+                                        }`}
                                     >
                                         {tab === 'bio' && 'Bio'}
-                                        {tab === 'look' && 'Look'}
+                                        {tab === 'look' && 'Character Designer'}
                                         {tab === 'sheet' && 'Sheet'}
                                         {tab === 'creature' && 'Creature'}
                                         {tab === 'wardrobe' && 'Wardrobe'}
@@ -2719,6 +2750,8 @@ const CharacterSheetModal: React.FC<{
                                             onGenerateBase={() => onGenerateBase(character.id)}
                                             onGenerateAuditions={() => onGenerateAuditions(character.id)}
                                             onSetMaster={(url) => onSetMaster(character.id, url)}
+                                            onGenerateExpression={(targetId) => onGenerateExpression(character.id, targetId)}
+                                            onSetExpressionMaster={(expressionId) => onSetExpressionMaster(character.id, expressionId)}
                                             onViewFull={onViewFull}
                                             onImportFromLibrary={onImportFromLibrary ? () => onImportFromLibrary(character.id) : undefined}
                                             onRelight={onRelight ? () => onRelight(character.id) : undefined}
@@ -9642,6 +9675,76 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         }));
     };
 
+    const generateCharacterExpression = async (referenceId: string, targetId?: string) => {
+        const reference = references.find(ref => ref.id === referenceId && ref.type === 'character');
+        if (!reference) return;
+        if (!reference.imageUrl) {
+            setError('Generate or upload a master portrait before deriving expression variants.');
+            return;
+        }
+        const allTargets = resolveExpressionTargets(reference);
+        const targetHasUrl = (target: { id: string; label: string }) => {
+            const labelKey = target.label.toLowerCase();
+            return Boolean(reference.expressionSet?.some((entry) =>
+                (entry.id === target.id || entry.label?.trim().toLowerCase() === labelKey) && Boolean(entry.url)
+            ));
+        };
+        const targets = targetId
+            ? allTargets.filter(target => target.id === targetId || target.label.toLowerCase() === targetId.toLowerCase())
+            : (() => {
+                const missing = allTargets.filter(target => !targetHasUrl(target));
+                return missing.length ? missing : allTargets;
+            })();
+        if (!targets.length || reference.isGeneratingExpressions) return;
+        const sourceUrl = reference.imageUrl;
+        setReferences(prev => prev.map(ref => ref.id === referenceId ? { ...ref, isGeneratingExpressions: true } : ref));
+        let failed = 0;
+        for (const target of targets) {
+            try {
+                const imagePrompt = [buildExpressionVariantPrompt(reference, target), stylePrompt].filter(Boolean).join('. ');
+                const image = await generateReferenceImage(imagePrompt, '1:1', sourceUrl, undefined, { keepBaseAsIdentity: true });
+                const finalized = await finalizeReferenceImage(reference, image);
+                const url = finalized.imageUrl;
+                if (!url) throw new Error(`The image model returned no expression image for ${target.label}.`);
+                setReferences(prev => prev.map(ref => {
+                    if (ref.id !== referenceId) return ref;
+                    const labelKey = target.label.toLowerCase();
+                    const remaining = (ref.expressionSet || []).filter((entry) =>
+                        entry.id !== target.id && entry.label?.trim().toLowerCase() !== labelKey
+                    );
+                    return { ...ref, expressionSet: [...remaining, { id: target.id, label: target.label, url }] };
+                }));
+            } catch (error) {
+                failed += 1;
+                console.warn(`Expression "${target.label}" failed to generate.`, error);
+            }
+        }
+        setReferences(prev => prev.map(ref => ref.id === referenceId ? { ...ref, isGeneratingExpressions: false } : ref));
+        if (failed > 0) {
+            setError(`${failed} of ${targets.length} expressions could not be generated. Successful expressions are ready to review.`);
+        }
+    };
+
+    const setCharacterExpressionMaster = (referenceId: string, expressionId: string) => {
+        setReferences(prev => prev.map(ref => {
+            if (ref.id !== referenceId || ref.type !== 'character') return ref;
+            const target = resolveExpressionTargets(ref).find(item => item.id === expressionId);
+            const labelKey = (target?.label || expressionId).toLowerCase();
+            const variant = (ref.expressionSet || []).find(item => item.id === expressionId)
+                || (ref.expressionSet || []).find(item => item.label?.trim().toLowerCase() === labelKey);
+            if (!variant?.url) return ref;
+            return {
+                ...ref,
+                ...applyReferenceVersion(ref, variant.url, undefined, referenceModelLabel),
+                characterSpec: {
+                    ...(ref.characterSpec || {}),
+                    defaultExpression: variant.label || target?.label || ref.characterSpec?.defaultExpression,
+                    activeExpressionId: variant.id,
+                },
+            };
+        }));
+    };
+
     const addWorldAssetsToLibrary = (reference: ReferenceItem, assets: ReturnType<typeof getWorldAssetUrls>, model: string) => {
         const generatedBy = getWorldModelGeneratedBy(model);
         const stamp = Date.now();
@@ -15490,12 +15593,18 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                     <ScriptHubPanel
                                         storyBible={storyBible}
                                         references={references}
-                                        onChangeMoviePlan={(nextPlan) => {
+                                        onChangeMoviePlan={(nextPlan, importExtras) => {
                                             if (!nextPlan) {
                                                 setStoryBible((prev) => ({ ...prev, moviePlan: undefined, storySpineEnabled: false }));
                                                 return;
                                             }
-                                            const proj = projectMoviePlanToLegacy(nextPlan, { storyBible, shotPrompts, references });
+                                            const proj = projectMoviePlanToLegacy(nextPlan, {
+                                                storyBible,
+                                                shotPrompts,
+                                                references: importExtras?.referencesNext ?? references,
+                                            });
+                                            setShotPrompts(proj.shotPromptsNext);
+                                            setReferences(proj.referencesNext);
                                             setStoryBible((prev) => ({
                                                 ...prev,
                                                 ...proj.storyBiblePatch,
@@ -21848,6 +21957,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     onGenerateBase={(id) => regenerateReferenceImage(id)}
                     onGenerateAuditions={generateConceptAuditions}
                     onSetMaster={setConceptMaster}
+                    onGenerateExpression={generateCharacterExpression}
+                    onSetExpressionMaster={setCharacterExpressionMaster}
                     onImportFromLibrary={(id) => openLibraryPicker({ kind: 'reference', id })}
                     onRelight={openRelightForReference}
                     onUpdateOutfit={updateCharacterOutfit}

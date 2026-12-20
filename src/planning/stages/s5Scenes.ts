@@ -71,6 +71,7 @@ export const S5ScenesEngine: StageEngine<S5Input, S5Output> = {
             language: 'en',
             subtext: blk.subtext || '',
             tactic: blk.tactic || '',
+            ...(typeof blk.parenthetical === 'string' && blk.parenthetical.trim() ? { parenthetical: blk.parenthetical.trim() } : {}),
             relationToPrevious: 'answers-directly',
             delivery: {
               volume: 'conversational',

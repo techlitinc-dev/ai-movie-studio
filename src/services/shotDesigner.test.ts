@@ -13,6 +13,7 @@ import {
   clampBeatDuration,
   createDefaultShotDesigner,
   getShotDesignerTimeline,
+  hasShotDesignerBeats,
   moveBeat,
   normalizeShotDesigner,
   removeBeat,
@@ -100,6 +101,24 @@ test('normalizeShotDesigner drops orphan in-betweens and clamps values', () => {
   assert.equal(normalized.inBetweens.length, 1);
   assert.equal(normalized.inBetweens[0].mode, 'image');
   assert.equal(normalized.inBetweens[0].frameCount, 4);
+});
+
+test('normalizeShotDesigner seeds fallback beats for dialogue-only state without losing dialogue', () => {
+  const shot = makeShot();
+  const partial = {
+    dialogue: [{ id: 'line-1', character: 'Mara', text: 'Keep the seal intact.', startSeconds: 0.5, durationSeconds: 2.5 }],
+  };
+  assert.equal(hasShotDesignerBeats(partial as never), false);
+  const normalized = normalizeShotDesigner(partial, shot);
+  assert.equal(hasShotDesignerBeats(normalized), true);
+  assert.equal(normalized.beats.length, 3);
+  assert.equal(normalized.inBetweens.length, 2);
+  assert.equal(normalized.dialogue.length, 1);
+  assert.equal(normalized.dialogue[0].text, 'Keep the seal intact.');
+  assert.equal(normalized.dialogue[0].durationSeconds, 2.5);
+
+  const timeline = getShotDesignerTimeline(partial as never);
+  assert.deepEqual(timeline, { segments: [], totalDuration: 0 });
 });
 
 test('buildBeatImagePrompt uses LIRA surgical preservation when a previous keyframe exists', () => {

@@ -315,13 +315,15 @@ ipcMain.handle('project:selectFolder', async () => {
   return result.filePaths[0];
 });
 
-ipcMain.handle('project:selectFile', async () => {
+ipcMain.handle('project:selectFile', async (_event, { filters } = {}) => {
   const result = await dialog.showOpenDialog({
     properties: ['openFile'],
-    filters: [
-      { name: 'Project Files', extensions: ['json'] },
-      { name: 'All Files', extensions: ['*'] },
-    ],
+    filters: Array.isArray(filters) && filters.length > 0
+      ? filters
+      : [
+          { name: 'Project Files', extensions: ['json'] },
+          { name: 'All Files', extensions: ['*'] },
+        ],
   });
   if (result.canceled || result.filePaths.length === 0) {
     return null;
@@ -481,6 +483,37 @@ ipcMain.handle('project:statPath', async (_event, { folderPath, relativePath }) 
 ipcMain.handle('project:readFile', async (_event, { filePath }) => {
   const data = await fs.readFile(filePath);
   return data;
+});
+
+ipcMain.handle('project:readFolderEntries', async (_event, { folderPath } = {}) => {
+  if (!folderPath) return { ok: false, error: 'No folder selected.' };
+  const entries = [];
+  const MAX_ENTRIES = 1000;
+  const MAX_FILE_BYTES = 20 * 1024 * 1024;
+  const MAX_DEPTH = 8;
+  const walk = async (dir, rel, depth) => {
+    if (depth > MAX_DEPTH || entries.length >= MAX_ENTRIES) return;
+    const dirents = await fs.readdir(dir, { withFileTypes: true });
+    for (const dirent of dirents) {
+      if (entries.length >= MAX_ENTRIES) return;
+      const abs = path.join(dir, dirent.name);
+      const relPath = rel ? `${rel}/${dirent.name}` : dirent.name;
+      if (dirent.isDirectory()) {
+        await walk(abs, relPath, depth + 1);
+      } else if (dirent.isFile()) {
+        const stat = await fs.stat(abs);
+        if (stat.size <= MAX_FILE_BYTES) {
+          entries.push({ path: relPath, data: await fs.readFile(abs) });
+        }
+      }
+    }
+  };
+  try {
+    await walk(folderPath, '', 0);
+    return { ok: true, entries };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : String(error) };
+  }
 });
 
 ipcMain.handle('project:saveFileDialog', async (_event, { defaultPath, filters } = {}) => {

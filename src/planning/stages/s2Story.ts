@@ -1,8 +1,19 @@
 import { buildStageContextPack } from '../contextPacks';
 import { S2_STORY_SCHEMA } from '../prompts/schemas';
 import { allocateTargetSeconds } from '../structureTemplates';
-import type { MoviePlan } from '../types';
+import type { MoviePlan, StoryCard } from '../types';
 import { DomainValidationError, type StageEngine } from './engineTypes';
+
+const STORY_ARC_TYPES = new Set<StoryCard['arcType']>([
+  'transformation',
+  'agency',
+  'acceptance',
+  'truth-telling',
+  'identity-release',
+  'steadfast-kindness',
+  'downward-tragic',
+  'flat',
+]);
 
 export type S2Input = { notes?: string };
 
@@ -62,6 +73,9 @@ export const S2StoryEngine: StageEngine<S2Input, S2Output> = {
       externalWant: output.storyCard.want,
       internalNeed: output.storyCard.need,
       protectiveBeliefOrHabit: output.storyCard.protectiveBelief,
+      arcType: STORY_ARC_TYPES.has(output.storyCard.arcType as StoryCard['arcType'])
+        ? (output.storyCard.arcType as StoryCard['arcType'])
+        : draft.storyCard.arcType,
       finalCostlyChoice: output.storyCard.finalCostlyChoice,
       openingImage: output.storyCard.openingImage,
       finalImage: output.storyCard.finalImage,

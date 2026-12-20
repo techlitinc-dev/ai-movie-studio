@@ -3,7 +3,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('electron', {
   project: {
     selectFolder: () => ipcRenderer.invoke('project:selectFolder'),
-    selectFile: () => ipcRenderer.invoke('project:selectFile'),
+    selectFile: (payload) => ipcRenderer.invoke('project:selectFile', payload),
     probeFolder: (payload) => ipcRenderer.invoke('project:probe', payload),
     initFolder: (payload) => ipcRenderer.invoke('project:init', payload),
     saveProject: (payload) => ipcRenderer.invoke('project:save', payload),
@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('electron', {
     deleteProjectFile: (payload) => ipcRenderer.invoke('project:deleteProjectFile', payload),
     statProjectPath: (payload) => ipcRenderer.invoke('project:statPath', payload),
     readFile: (payload) => ipcRenderer.invoke('project:readFile', payload),
+    readFolderEntries: (payload) => ipcRenderer.invoke('project:readFolderEntries', payload),
     saveFileDialog: (payload) => ipcRenderer.invoke('project:saveFileDialog', payload),
     writeFileAnywhere: (payload) => ipcRenderer.invoke('project:writeFileAnywhere', payload),
     prepareVideoForEditing: (payload) => ipcRenderer.invoke('project:prepareVideoForEditing', payload),

@@ -3,7 +3,9 @@
  * Never deletes generated imageUrl/videoUrl/voiceoverUrl or overwrites manually edited prompts.
  */
 
-import type { ReferenceItem, ShotPrompt, StoryBible } from '../types';
+import type { ReferenceItem, ShotDesignerDialogue, ShotDesignerState, ShotPrompt, StoryBible } from '../types';
+import { normalizeShotDesigner } from '../services/shotDesigner';
+import { mergeStoryBibleCharacters, projectReferencesFromPlan } from '../services/referenceProjection';
 import { hashString } from './hash';
 import { assembleScreenplayFromPlan } from './scriptBlocks';
 import { isAudioStale } from './shotsSchedule';
@@ -12,6 +14,37 @@ import type { MoviePlan, ShotPlanEntry } from './types';
 
 const hasProtectedMedia = (shot: ShotPrompt): boolean => {
   return Boolean(shot.imageUrl || shot.videoUrl || shot.voiceoverUrl);
+};
+
+const hasUsableDesignerBeats = (designer: unknown): designer is ShotDesignerState =>
+  Boolean(
+    designer &&
+      typeof designer === 'object' &&
+      Array.isArray((designer as ShotDesignerState).beats) &&
+      (designer as ShotDesignerState).beats.length > 0,
+  );
+
+const buildSyncedShotDesigner = (
+  existingDesigner: unknown,
+  shot: ShotPrompt,
+  dialogue: ShotDesignerDialogue[],
+  seedKey: string,
+): ShotDesignerState => {
+  const normalized = normalizeShotDesigner(existingDesigner, shot);
+  if (hasUsableDesignerBeats(existingDesigner)) {
+    return { ...normalized, dialogue };
+  }
+  const beats = normalized.beats.map((beat, index) => ({ ...beat, id: `${seedKey}-beat-${index + 1}` }));
+  const beatIdsByOld = new Map(normalized.beats.map((beat, index) => [beat.id, beats[index].id]));
+  return {
+    ...normalized,
+    beats,
+    inBetweens: normalized.inBetweens.map((ib) => ({
+      ...ib,
+      fromBeatId: beatIdsByOld.get(ib.fromBeatId) || `${seedKey}-beat-1`,
+    })),
+    dialogue,
+  };
 };
 
 const buildPlotBeatsMarkdown = (plan: MoviePlan): string => {
@@ -30,7 +63,8 @@ const createDefaultShotPromptFromPlan = (
   slugline: string,
   globalShotNum: number,
 ): ShotPrompt => {
-  const voLines = entry.spokenLines.filter(
+  const spokenLines = Array.isArray(entry.spokenLines) ? entry.spokenLines : [];
+  const voLines = spokenLines.filter(
     (l) => l.channel === 'voiceover-V.O.' || l.channel === 'narration',
   );
   const voiceoverText = voLines.length > 0 ? voLines.map((l) => l.surfaceText).join(' ') : undefined;
@@ -43,12 +77,12 @@ const createDefaultShotPromptFromPlan = (
     orderInScene: entry.orderInScene,
     shotLabel: `${sceneNumber}.${entry.orderInScene + 1}`,
     description: entry.contract.primary_action,
-    prompt: entry.contract.peakPoseSummary || entry.contract.primary_action,
+    prompt: entry.lastCompiledImagePrompt || entry.contract.peakPoseSummary || entry.contract.primary_action,
     characters: [],
     environment: null,
     motionPrompt: entry.lastCompiledPrompt || entry.contract.primary_action,
     planShotEntryId: entry.id,
-    spokenLines: entry.spokenLines,
+    spokenLines,
     voiceoverText,
     durationSeconds: entry.targetDurationSec,
     planOutOfDate: false,
@@ -76,6 +110,12 @@ export const projectMoviePlanToLegacy = (
   if (plan.storyCard.title?.trim()) storyBiblePatch.title = plan.storyCard.title;
   if (plan.storyCard.logline?.trim()) storyBiblePatch.logline = plan.storyCard.logline;
 
+  const refProjection = projectReferencesFromPlan({
+    plan,
+    currentReferences: currentLegacy.references,
+  });
+  storyBiblePatch.characters = mergeStoryBibleCharacters(refProjection.references, currentLegacy.storyBible.characters);
+
   const sceneById = new Map(plan.scenes.map((s, idx) => [s.id, { scene: s, number: idx + 1 }]));
   const existingShotById = new Map(
     currentLegacy.shotPrompts.map((sp) => [sp.id ?? `shot-${sp.shot}`, sp]),
@@ -87,20 +127,21 @@ export const projectMoviePlanToLegacy = (
 
   for (const scene of plan.scenes) {
     const meta = sceneById.get(scene.id)!;
-    const lineById = new Map(scene.dialogueLines.map((l) => [l.id, l]));
+    const lineById = new Map((Array.isArray(scene.dialogueLines) ? scene.dialogueLines : []).map((l) => [l.id, l]));
     const sceneShots = plan.shots
       .filter((s) => s.sceneId === scene.id)
       .sort((a, b) => a.orderInScene - b.orderInScene);
 
     for (const entry of sceneShots) {
       const existing = existingShotById.get(entry.shotPromptId);
-      const voLines = entry.spokenLines.filter(
+      const spokenLines = Array.isArray(entry.spokenLines) ? entry.spokenLines : [];
+      const voLines = spokenLines.filter(
         (l) => l.channel === 'voiceover-V.O.' || l.channel === 'narration',
       );
       const voiceoverText = voLines.length > 0 ? voLines.map((l) => l.surfaceText).join(' ') : undefined;
 
       // Sync ShotDesignerDialogue entries sharing line.id, excluding stale audio.
-      const syncedDesignerDialogue = entry.spokenLines
+      const syncedDesignerDialogue: ShotDesignerDialogue[] = spokenLines
         .filter((ref) => ref.primaryPlaybackForLine)
         .map((ref) => {
           const line = lineById.get(ref.dialogueLineId);
@@ -111,9 +152,9 @@ export const projectMoviePlanToLegacy = (
             text: line?.surfaceText ?? ref.surfaceText,
             startSeconds: ref.startSecInShot,
             durationSeconds:
-              freshAudio && line?.timing.measuredAudioDurationSec
+              freshAudio && line?.timing?.measuredAudioDurationSec
                 ? line.timing.measuredAudioDurationSec
-                : line?.timing.estimatedDurationSec ?? Math.max(0.5, ref.endSecInShot - ref.startSecInShot),
+                : line?.timing?.estimatedDurationSec ?? Math.max(0.5, ref.endSecInShot - ref.startSecInShot),
             ...(freshAudio?.audioUrl ? { audioUrl: freshAudio.audioUrl } : {}),
             ...(freshAudio?.audioMediaId ? { audioMediaId: freshAudio.audioMediaId } : {}),
           };
@@ -121,8 +162,13 @@ export const projectMoviePlanToLegacy = (
 
       if (!existing) {
         const created = createDefaultShotPromptFromPlan(entry, meta.number, scene.slugline, globalShotNum++);
+        created.environment = refProjection.environmentNameBySceneId[scene.id] || null;
+        const sceneCharacters = refProjection.charactersBySceneId[scene.id] || [];
+        if (sceneCharacters.length) created.characters = sceneCharacters;
+        const sceneProducts = refProjection.productsBySceneId[scene.id] || [];
+        if (sceneProducts.length) created.products = sceneProducts;
         if (syncedDesignerDialogue.length > 0) {
-          (created as any).shotDesigner = { dialogue: syncedDesignerDialogue };
+          created.shotDesigner = buildSyncedShotDesigner(undefined, created, syncedDesignerDialogue, String(entry.shotPromptId || entry.id));
         }
         nextActiveShots.push(created);
         matchedLegacyIds.add(entry.shotPromptId);
@@ -144,10 +190,17 @@ export const projectMoviePlanToLegacy = (
         shot: globalShotNum++,
         sceneNumber: meta.number,
         sceneSlugline: scene.slugline,
+        environment: refProjection.environmentNameBySceneId[scene.id] || existing.environment || null,
+        characters: refProjection.charactersBySceneId[scene.id]?.length
+          ? refProjection.charactersBySceneId[scene.id]
+          : (existing.characters || []),
+        ...(refProjection.productsBySceneId[scene.id]?.length
+          ? { products: refProjection.productsBySceneId[scene.id] }
+          : {}),
         orderInScene: entry.orderInScene,
         shotLabel: `${meta.number}.${entry.orderInScene + 1}`,
         planShotEntryId: entry.id,
-        spokenLines: entry.spokenLines,
+        spokenLines,
         voiceoverText,
         archivedByPlan: false,
         promptManuallyEdited: manuallyEdited,
@@ -160,17 +213,19 @@ export const projectMoviePlanToLegacy = (
         }
       } else {
         updated.description = entry.contract.primary_action;
-        updated.prompt = entry.contract.peakPoseSummary || entry.contract.primary_action;
+        updated.prompt = entry.lastCompiledImagePrompt || entry.contract.peakPoseSummary || entry.contract.primary_action;
         updated.motionPrompt = compiledMotion;
         updated.lastCompiledPromptHash = compiledHash;
         updated.planOutOfDate = false;
       }
 
-      if ((existing as any).shotDesigner || syncedDesignerDialogue.length > 0) {
-        (updated as any).shotDesigner = {
-          ...((existing as any).shotDesigner ?? {}),
-          dialogue: syncedDesignerDialogue,
-        };
+      if (existing.shotDesigner || syncedDesignerDialogue.length > 0) {
+        updated.shotDesigner = buildSyncedShotDesigner(
+          existing.shotDesigner,
+          updated,
+          syncedDesignerDialogue,
+          String(entry.shotPromptId || entry.id),
+        );
       }
 
       nextActiveShots.push(updated);
@@ -187,7 +242,7 @@ export const projectMoviePlanToLegacy = (
   }
 
   // Merge references preserving existing images, elevenLabsVoiceId, and locked actingBible paths.
-  const referencesNext = currentLegacy.references.map((ref) => ({ ...ref }));
+  const referencesNext = refProjection.references;
 
   return {
     storyBiblePatch,
