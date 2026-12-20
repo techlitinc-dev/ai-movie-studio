@@ -47,7 +47,7 @@ export const ReviewDashboard: React.FC<ReviewDashboardProps> = ({
 
   if (!plan || !report) {
     return (
-      <div className="rounded-xl border border-slate-700/80 bg-slate-900/70 p-4 text-xs text-slate-300">
+      <div className="app-panel p-4 text-xs text-[var(--app-muted)]">
         Enable Story Spine on the Script step to unlock Six-Layer Verification, Release Blockers, Rights Clearance, Production Health, and Cold Audience tracking.
       </div>
     );
@@ -104,16 +104,18 @@ export const ReviewDashboard: React.FC<ReviewDashboardProps> = ({
       .filter((n) => Number.isFinite(n)),
   );
 
+  const statCardClass = 'app-card p-3';
+
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-slate-700/80 bg-slate-900/70 p-4 text-xs text-slate-100">
-      <div className="flex flex-wrap gap-1 rounded-lg bg-slate-950/70 p-1">
+    <div className="app-panel flex flex-col gap-3 p-4 text-xs text-[var(--app-text)]">
+      <div className="flex flex-wrap gap-1 rounded-lg bg-[rgb(var(--app-muted-rgb)/0.08)] p-1">
         {TABS.map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => setTab(t.id)}
-            className={`rounded-md px-3 py-1.5 font-medium ${
-              tab === t.id ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'
+            className={`app-button min-h-0 px-3 py-1.5 text-xs ${
+              tab === t.id ? 'workspace-tab--active' : 'app-secondary'
             }`}
           >
             {t.label}
@@ -123,21 +125,21 @@ export const ReviewDashboard: React.FC<ReviewDashboardProps> = ({
 
       {tab === 'overview' && (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
-            <div className="text-slate-400">Open Blockers</div>
-            <div className="mt-1 text-lg font-semibold text-white">{report.blockers.length}</div>
+          <div className={statCardClass}>
+            <div className="text-[var(--app-muted)]">Open Blockers</div>
+            <div className="mt-1 text-lg font-semibold">{report.blockers.length}</div>
           </div>
-          <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
-            <div className="text-slate-400">LLM Cost</div>
-            <div className="mt-1 text-lg font-semibold text-white">${report.metrics.totalCostUsd.toFixed(4)}</div>
+          <div className={statCardClass}>
+            <div className="text-[var(--app-muted)]">LLM Cost</div>
+            <div className="mt-1 text-lg font-semibold">${report.metrics.totalCostUsd.toFixed(4)}</div>
           </div>
-          <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
-            <div className="text-slate-400">Animatic Survival</div>
-            <div className="mt-1 text-lg font-semibold text-white">{Math.round(report.metrics.animaticSurvivalRate * 100)}%</div>
+          <div className={statCardClass}>
+            <div className="text-[var(--app-muted)]">Animatic Survival</div>
+            <div className="mt-1 text-lg font-semibold">{Math.round(report.metrics.animaticSurvivalRate * 100)}%</div>
           </div>
-          <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
-            <div className="text-slate-400">Real Audience Sessions</div>
-            <div className="mt-1 text-lg font-semibold text-white">{(plan.audienceTests ?? []).length}</div>
+          <div className={statCardClass}>
+            <div className="text-[var(--app-muted)]">Real Audience Sessions</div>
+            <div className="mt-1 text-lg font-semibold">{(plan.audienceTests ?? []).length}</div>
           </div>
         </div>
       )}
@@ -145,16 +147,16 @@ export const ReviewDashboard: React.FC<ReviewDashboardProps> = ({
       {tab === 'takes' && (
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between">
-            <span className="font-semibold text-white">Difficult Pilot Selection (S9)</span>
+            <span className="font-semibold">Difficult Pilot Selection (S9)</span>
             <button
               type="button"
               onClick={handleSelectPilots}
-              className="rounded bg-indigo-600 px-3 py-1 text-white"
+              className="app-button app-primary min-h-0 px-3 py-1 text-xs"
             >
               Select 3 Pilot Shots
             </button>
           </div>
-          <div className="text-slate-400">
+          <div className="text-[var(--app-muted)]">
             Selected pilots:{' '}
             {plan.pilots?.candidates
               .map((c) => c.shotPlanEntryId)
@@ -166,20 +168,20 @@ export const ReviewDashboard: React.FC<ReviewDashboardProps> = ({
       {tab === 'six-layers' && (
         <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
           {report.sixLayer.map((row) => (
-            <div key={row.key} className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
-              <div className="flex items-center justify-between font-semibold text-white">
+            <div key={row.key} className={statCardClass}>
+              <div className="flex items-center justify-between font-semibold">
                 <span>{row.label}</span>
-                <span className={`rounded px-2 py-0.5 text-[10px] uppercase ${
+                <span className={`status-chip text-[10px] uppercase ${
                   row.status === 'pass'
-                    ? 'bg-emerald-900/60 text-emerald-300'
+                    ? 'status-chip--success'
                     : row.status === 'fail'
-                      ? 'bg-rose-900/60 text-rose-300'
-                      : 'bg-slate-800 text-slate-300'
+                      ? 'status-chip--danger'
+                      : ''
                 }`}>
                   {row.status}
                 </span>
               </div>
-              <div className="mt-1 text-slate-400">{row.summary}</div>
+              <div className="mt-1 text-[var(--app-muted)]">{row.summary}</div>
             </div>
           ))}
         </div>
@@ -188,14 +190,14 @@ export const ReviewDashboard: React.FC<ReviewDashboardProps> = ({
       {tab === 'blockers' && (
         <div className="flex flex-col gap-2">
           {report.blockers.length === 0 ? (
-            <div className="rounded-lg border border-emerald-700/60 bg-emerald-950/40 p-3 text-emerald-200">
+            <div className="status-chip status-chip--success w-full justify-start p-3">
               No open release blockers.
             </div>
           ) : (
             report.blockers.map((b, i) => (
-              <div key={`${b.code}-${i}`} className="rounded-lg border border-rose-700/60 bg-rose-950/30 p-3">
-                <div className="font-semibold text-rose-200">{b.code}</div>
-                <div className="text-slate-300">{b.message}</div>
+              <div key={`${b.code}-${i}`} className="app-card border-l-2 border-l-[var(--app-danger)] p-3">
+                <div className="font-semibold text-[var(--app-danger)]">{b.code}</div>
+                <div className="text-[var(--app-muted)]">{b.message}</div>
               </div>
             ))
           )}
@@ -205,13 +207,13 @@ export const ReviewDashboard: React.FC<ReviewDashboardProps> = ({
       {tab === 'rights' && (
         <div className="flex flex-col gap-2">
           {plan.rightsLedger.length === 0 ? (
-            <div className="text-slate-400">No rights ledger entries yet.</div>
+            <div className="text-[var(--app-muted)]">No rights ledger entries yet.</div>
           ) : (
             plan.rightsLedger.map((entry) => (
-              <div key={entry.id} className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/60 p-2.5">
+              <div key={entry.id} className="app-card flex items-center justify-between p-2.5">
                 <div>
-                  <div className="font-medium text-white">{(entry as { label?: string }).label || entry.id}</div>
-                  <div className="text-[11px] text-slate-400">{entry.sourceType}</div>
+                  <div className="font-medium">{(entry as { label?: string }).label || entry.id}</div>
+                  <div className="text-[11px] text-[var(--app-muted)]">{entry.sourceType}</div>
                 </div>
                 <label className="flex items-center gap-2 text-[11px]">
                   <input
@@ -229,26 +231,26 @@ export const ReviewDashboard: React.FC<ReviewDashboardProps> = ({
 
       {tab === 'health' && (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-          <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
-            <div className="text-slate-400">Cost / Approved Shot</div>
-            <div className="mt-1 font-semibold text-white">${report.metrics.costPerApprovedShotUsd}</div>
+          <div className={statCardClass}>
+            <div className="text-[var(--app-muted)]">Cost / Approved Shot</div>
+            <div className="mt-1 font-semibold">${report.metrics.costPerApprovedShotUsd}</div>
           </div>
-          <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
-            <div className="text-slate-400">Takes / Approved Shot</div>
-            <div className="mt-1 font-semibold text-white">{report.metrics.takesPerApprovedShot}</div>
+          <div className={statCardClass}>
+            <div className="text-[var(--app-muted)]">Takes / Approved Shot</div>
+            <div className="mt-1 font-semibold">{report.metrics.takesPerApprovedShot}</div>
           </div>
-          <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
-            <div className="text-slate-400">Attempts Logged</div>
-            <div className="mt-1 font-semibold text-white">{report.metrics.attemptCount}</div>
+          <div className={statCardClass}>
+            <div className="text-[var(--app-muted)]">Attempts Logged</div>
+            <div className="mt-1 font-semibold">{report.metrics.attemptCount}</div>
           </div>
         </div>
       )}
 
       {tab === 'audience' && (
         <div className="flex flex-col gap-3">
-          <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
-            <div className="font-semibold text-white">Real Cold-Audience Evidence Only</div>
-            <p className="mt-1 text-[11px] text-slate-400">
+          <div className={statCardClass}>
+            <div className="font-semibold">Real Cold-Audience Evidence Only</div>
+            <p className="mt-1 text-[11px] text-[var(--app-muted)]">
               AI predictions are never stored here. Median clarity: {audienceStats.median} ({audienceStats.count} sessions).
             </p>
             <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -256,7 +258,7 @@ export const ReviewDashboard: React.FC<ReviewDashboardProps> = ({
                 value={viewerLabel}
                 onChange={(e) => setViewerLabel(e.target.value)}
                 placeholder="Viewer name/ID"
-                className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-slate-100"
+                className="app-input"
               />
               <input
                 type="number"
@@ -264,12 +266,12 @@ export const ReviewDashboard: React.FC<ReviewDashboardProps> = ({
                 max={5}
                 value={clarity}
                 onChange={(e) => setClarity(Number(e.target.value))}
-                className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-slate-100"
+                className="app-input"
               />
               <button
                 type="button"
                 onClick={handleAddAudienceSession}
-                className="rounded bg-emerald-600 px-3 py-1 text-white"
+                className="app-button app-primary"
               >
                 Add Human Session
               </button>
@@ -279,7 +281,7 @@ export const ReviewDashboard: React.FC<ReviewDashboardProps> = ({
               onChange={(e) => setResidueNote(e.target.value)}
               rows={2}
               placeholder={COLD_AUDIENCE_QUESTIONS[3]}
-              className="mt-2 w-full rounded border border-slate-700 bg-slate-900 p-2 text-slate-100"
+              className="app-textarea mt-2 w-full"
             />
           </div>
         </div>

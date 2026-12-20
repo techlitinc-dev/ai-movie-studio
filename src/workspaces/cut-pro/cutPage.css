@@ -24,7 +24,7 @@
   background: var(--cutp-gap);
   color: var(--cutp-text);
   font-size: 11.5px;
-  color-scheme: light dark;
+  color-scheme: inherit;
   user-select: none;
 }
 

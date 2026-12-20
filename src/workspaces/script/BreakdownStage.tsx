@@ -66,11 +66,11 @@ export const BreakdownStage: React.FC<BreakdownStageProps> = ({
   };
 
   return (
-    <div className="flex flex-col gap-3 text-xs">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/60 p-3">
+    <div className="flex flex-col gap-3 text-xs text-[var(--app-text)]">
+      <div className="app-card flex flex-wrap items-center justify-between gap-2 p-3">
         <div>
-          <span className="font-semibold text-white">S7 Shot Plan & S8 Timed Animatic</span>
-          <div className="text-[11px] text-slate-400">
+          <span className="font-semibold">S7 Shot Plan & S8 Timed Animatic</span>
+          <div className="text-[11px] text-[var(--app-muted)]">
             {plan.shots.length} shot(s) · {uncoveredBeats.length} uncovered beat(s)
             {plan.animatic ? ` · Animatic: ${plan.animatic.baselineTotalDurationSec}s` : ''}
           </div>
@@ -80,7 +80,7 @@ export const BreakdownStage: React.FC<BreakdownStageProps> = ({
             type="button"
             disabled={busy || plan.sequences.length === 0}
             onClick={handlePlanShots}
-            className="rounded bg-indigo-600 px-3 py-1 text-white disabled:opacity-50"
+            className="app-button app-primary min-h-0 px-3 py-1 text-xs"
           >
             {busy ? 'Planning...' : 'Plan Shots (S7)'}
           </button>
@@ -88,7 +88,7 @@ export const BreakdownStage: React.FC<BreakdownStageProps> = ({
             type="button"
             disabled={plan.shots.length === 0}
             onClick={handleBuildAnimatic}
-            className="rounded border border-emerald-600 px-3 py-1 text-emerald-300 disabled:opacity-50"
+            className="app-button app-secondary min-h-0 px-3 py-1 text-xs"
           >
             Build Animatic (S8)
           </button>
@@ -96,20 +96,20 @@ export const BreakdownStage: React.FC<BreakdownStageProps> = ({
       </div>
 
       {uncoveredBeats.length > 0 && (
-        <div className="rounded-lg border border-amber-700/60 bg-amber-950/40 p-2.5 text-[11px] text-amber-200">
+        <div className="status-chip status-chip--warm w-full justify-start whitespace-normal p-2.5 text-[11px]">
           Uncovered beat(s): {uncoveredBeats.map((b) => b.title).join(', ')}
         </div>
       )}
 
       <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
         {plan.shots.slice(0, 12).map((sh) => (
-          <div key={sh.id} className="rounded-lg border border-slate-800 bg-slate-950/60 p-2.5">
-            <div className="flex items-center justify-between font-medium text-white">
+          <div key={sh.id} className="app-card p-2.5">
+            <div className="flex items-center justify-between font-medium">
               <span>{sh.contract.shotId} — {sh.targetDurationSec}s</span>
-              <span className="text-[11px] text-slate-400">{sh.contract.cameraMotion?.kind || 'locked-off'}</span>
+              <span className="text-[11px] text-[var(--app-muted)]">{sh.contract.cameraMotion?.kind || 'locked-off'}</span>
             </div>
-            <div className="mt-1 text-[11px] text-slate-300">{sh.contract.scene_purpose}</div>
-            <div className="mt-0.5 text-[11px] text-slate-400">
+            <div className="mt-1 text-[11px]">{sh.contract.scene_purpose}</div>
+            <div className="mt-0.5 text-[11px] text-[var(--app-muted)]">
               Audience learns: {sh.contract.audienceInformation}
             </div>
           </div>

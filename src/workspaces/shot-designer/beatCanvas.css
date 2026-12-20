@@ -358,9 +358,9 @@ body[data-theme="light"] .beat-canvas-flow .react-flow {
 }
 
 .beat-canvas-flow .react-flow__minimap {
-  border: 1px solid #344055;
-  border-radius: 0.35rem;
-  background: #111827;
+  border: 1px solid var(--app-border);
+  border-radius: var(--radius-sm);
+  background: var(--app-panel);
 }
 
 .beat-canvas-empty {

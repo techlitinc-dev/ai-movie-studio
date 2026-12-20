@@ -69,15 +69,15 @@ export const PolishStage: React.FC<PolishStageProps> = ({
   };
 
   return (
-    <div className="flex flex-col gap-3 text-xs">
-      <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
+    <div className="flex flex-col gap-3 text-xs text-[var(--app-text)]">
+      <div className="app-card p-3">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <span className="font-semibold text-white">10-Pass Dialogue Doctor</span>
+          <span className="font-semibold">10-Pass Dialogue Doctor</span>
           <button
             type="button"
             disabled={busy || plan.scenes.length === 0 || selectedPasses.length === 0}
             onClick={handleRunDoctor}
-            className="rounded bg-indigo-600 px-3 py-1 text-white disabled:opacity-50"
+            className="app-button app-primary min-h-0 px-3 py-1 text-xs"
           >
             {busy ? 'Running...' : 'Run Selected Passes'}
           </button>
@@ -88,10 +88,8 @@ export const PolishStage: React.FC<PolishStageProps> = ({
               key={pass}
               type="button"
               onClick={() => togglePass(pass)}
-              className={`rounded-full border px-2.5 py-0.5 capitalize ${
-                selectedPasses.includes(pass)
-                  ? 'border-indigo-500 bg-indigo-900/50 text-indigo-100'
-                  : 'border-slate-700 bg-slate-900 text-slate-400'
+              className={`status-chip cursor-pointer capitalize ${
+                selectedPasses.includes(pass) ? 'status-chip--accent' : ''
               }`}
             >
               {pass}
@@ -100,21 +98,21 @@ export const PolishStage: React.FC<PolishStageProps> = ({
         </div>
       </div>
 
-      <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
+      <div className="app-card p-3">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <span className="font-semibold text-white">
+          <span className="font-semibold">
             Table Read Estimate: {tableReadReport.totalDurationSec}s (speech {tableReadReport.breakdown.speechSec}s · pauses {tableReadReport.breakdown.pauseSec}s · action {tableReadReport.breakdown.actionEstimateSec}s)
           </span>
           <button
             type="button"
             disabled={busy || tableReadReport.lines.length === 0}
             onClick={handleLiveTableRead}
-            className="rounded border border-emerald-600 px-2.5 py-1 text-emerald-300 disabled:opacity-50"
+            className="status-chip status-chip--success cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
           >
             Play Live Table Read
           </button>
         </div>
-        <div className="text-[11px] text-slate-400">
+        <div className="text-[11px] text-[var(--app-muted)]">
           {lintIssues.length === 0
             ? 'Deterministic linters: 0 issues.'
             : `${lintIssues.length} lint finding(s): ${lintIssues.slice(0, 3).map((i) => i.code).join(', ')}`}

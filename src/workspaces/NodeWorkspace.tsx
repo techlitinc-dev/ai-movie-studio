@@ -3528,7 +3528,8 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                   value={paletteSearch}
                   onChange={(event) => setPaletteSearch(event.target.value)}
                   placeholder="Search nodes"
-                  className="app-input py-2 pl-9 text-xs"
+                  className="app-input py-2 text-xs"
+                  style={{ paddingLeft: '2.25rem' }}
                 />
               </div>
               <div className="mt-3 flex flex-wrap gap-2">

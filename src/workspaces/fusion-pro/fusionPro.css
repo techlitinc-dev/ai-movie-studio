@@ -21,7 +21,7 @@
   background: var(--fx-bg);
   color: var(--fx-text);
   font-size: 11.5px;
-  color-scheme: light dark;
+  color-scheme: inherit;
 }
 .fsh-root button { font: inherit; }
 .fsh-root select, .fsh-root input, .fsh-root textarea { font: inherit; color: var(--fx-text); background: var(--app-bg); border: 1px solid var(--fx-line-strong); border-radius: 3px; }

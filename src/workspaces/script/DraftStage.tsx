@@ -45,11 +45,14 @@ export const DraftStage: React.FC<DraftStageProps> = ({
     }
   };
 
+  const stageCardClass =
+    'app-card p-2.5 text-left transition-colors hover:border-[var(--app-accent)] disabled:opacity-50';
+
   return (
-    <div className="flex flex-col gap-3 text-xs">
-      <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
+    <div className="flex flex-col gap-3 text-xs text-[var(--app-text)]">
+      <div className="app-card p-3">
         <div className="mb-2 flex items-center justify-between">
-          <span className="font-semibold text-white">S1 — Creative Contract & Format</span>
+          <span className="font-semibold">S1 — Creative Contract & Format</span>
           <button
             type="button"
             disabled={busyStage !== null || !brief.trim()}
@@ -65,7 +68,7 @@ export const DraftStage: React.FC<DraftStageProps> = ({
                 return res.plan;
               })
             }
-            className="rounded bg-indigo-600 px-2.5 py-1 text-white disabled:opacity-50"
+            className="app-button app-primary min-h-0 px-2.5 py-1 text-xs"
           >
             {busyStage === 'S1 Contract' ? 'Running...' : 'Draft Contract'}
           </button>
@@ -75,14 +78,14 @@ export const DraftStage: React.FC<DraftStageProps> = ({
           onChange={(e) => setBrief(e.target.value)}
           rows={2}
           placeholder="Brief premise, emotional tone, format goals..."
-          className="w-full rounded border border-slate-700 bg-slate-900 p-2 text-slate-100"
+          className="app-textarea w-full"
         />
         <div className="mt-2 flex items-center gap-2">
           <input
             value={residueDraft}
             onChange={(e) => setResidueDraft(e.target.value)}
             placeholder="Target residue (human-only approval)"
-            className="flex-1 rounded border border-slate-700 bg-slate-900 px-2 py-1 text-slate-100"
+            className="app-input flex-1"
           />
           <button
             type="button"
@@ -91,7 +94,7 @@ export const DraftStage: React.FC<DraftStageProps> = ({
                 draft.creativeContract.targetResidue = residueDraft.trim();
               }, ['contract'])
             }
-            className="rounded border border-emerald-600 px-2.5 py-1 text-emerald-300 hover:bg-emerald-900/40"
+            className="status-chip status-chip--success cursor-pointer"
           >
             Save Residue (Human)
           </button>
@@ -111,10 +114,10 @@ export const DraftStage: React.FC<DraftStageProps> = ({
               return res.plan;
             })
           }
-          className="rounded-lg border border-slate-700 bg-slate-800/80 p-2.5 text-left hover:border-indigo-500 disabled:opacity-50"
+          className={stageCardClass}
         >
-          <div className="font-semibold text-white">S2 Story & Sequences</div>
-          <div className="text-[11px] text-slate-400">{plan.sequences.length} sequence(s)</div>
+          <div className="font-semibold">S2 Story & Sequences</div>
+          <div className="text-[11px] text-[var(--app-muted)]">{plan.sequences.length} sequence(s)</div>
         </button>
 
         <button
@@ -129,10 +132,10 @@ export const DraftStage: React.FC<DraftStageProps> = ({
               return res.plan;
             })
           }
-          className="rounded-lg border border-slate-700 bg-slate-800/80 p-2.5 text-left hover:border-indigo-500 disabled:opacity-50"
+          className={stageCardClass}
         >
-          <div className="font-semibold text-white">S3 Cast & Acting Bibles</div>
-          <div className="text-[11px] text-slate-400">{plan.characterOrder.length} character(s)</div>
+          <div className="font-semibold">S3 Cast & Acting Bibles</div>
+          <div className="text-[11px] text-[var(--app-muted)]">{plan.characterOrder.length} character(s)</div>
         </button>
 
         <button
@@ -150,10 +153,10 @@ export const DraftStage: React.FC<DraftStageProps> = ({
               return res.plan;
             })
           }
-          className="rounded-lg border border-slate-700 bg-slate-800/80 p-2.5 text-left hover:border-indigo-500 disabled:opacity-50"
+          className={stageCardClass}
         >
-          <div className="font-semibold text-white">S4 Playable Beats</div>
-          <div className="text-[11px] text-slate-400">{plan.beats.length} beat(s)</div>
+          <div className="font-semibold">S4 Playable Beats</div>
+          <div className="text-[11px] text-[var(--app-muted)]">{plan.beats.length} beat(s)</div>
         </button>
 
         <button
@@ -171,10 +174,10 @@ export const DraftStage: React.FC<DraftStageProps> = ({
               return res.plan;
             })
           }
-          className="rounded-lg border border-slate-700 bg-slate-800/80 p-2.5 text-left hover:border-indigo-500 disabled:opacity-50"
+          className={stageCardClass}
         >
-          <div className="font-semibold text-white">S5 Scenes & Dialogue</div>
-          <div className="text-[11px] text-slate-400">{plan.scenes.length} scene(s)</div>
+          <div className="font-semibold">S5 Scenes & Dialogue</div>
+          <div className="text-[11px] text-[var(--app-muted)]">{plan.scenes.length} scene(s)</div>
         </button>
       </div>
     </div>

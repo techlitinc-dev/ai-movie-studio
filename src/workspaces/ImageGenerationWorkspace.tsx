@@ -3687,7 +3687,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                               void handleGenerate();
                             }
                           }}
-                          placeholder="Describe the image: subject, action, setting, light, mood… (⌘↵ to create)"
+                          placeholder={`Describe the image: subject, action, setting, light, mood… (${typeof document !== 'undefined' && document.documentElement.dataset.platform === 'mac' ? '⌘+Enter' : 'Ctrl+Enter'} to create)`}
                           className="app-textarea h-28"
                           data-automation-id="image-gen.prompt"
                         />
@@ -3796,7 +3796,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                       </div>
                     </div>
 
-                    <div className="sticky bottom-0 z-10 -mx-6 border-t border-white/6 bg-[rgb(var(--app-bg-rgb)/0.92)] px-6 py-4 backdrop-blur-xl" data-automation-id="image-gen.generate-bar">
+                    <div className="generation-action-bar sticky bottom-0 z-10 -mx-6 px-6 py-4" data-automation-id="image-gen.generate-bar">
                       <div className="flex flex-wrap items-center gap-3">
                         <button
                           onClick={() => void handleGenerate()}
