@@ -9296,6 +9296,7 @@ function App() {
                 onLogout={handleLogout}
                 onOpenAbout={() => setShowAbout(true)}
                 onOpenSettings={() => setShowSettings(true)}
+                onOpenAssistant={() => setIsAssistantVisible(true)}
                 onOpenPricing={() => setShowPricing(true)}
                 onOpenDesignSystem={() => {
                     if (canOpenDesignSystem) {

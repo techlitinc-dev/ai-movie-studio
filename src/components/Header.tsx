@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AppLogoIcon, UndoIcon, RedoIcon, InfoIcon, SettingsIcon, FolderIcon, ChevronRightIcon, ChevronDownIcon } from './icons';
+import { AppLogoIcon, UndoIcon, RedoIcon, InfoIcon, SettingsIcon, FolderIcon, ChevronRightIcon, ChevronDownIcon, WandSparklesIcon } from './icons';
 import { Theme, User, UserProfile, Workspace } from '../types';
 import { UIMode, UI_MODE_META } from '../config/uiModes';
 import type { ResolvedWorkspaceNav } from '../config/workspaceNav';
@@ -26,6 +26,7 @@ interface HeaderProps {
     onLogout?: () => void;
     onOpenAbout?: () => void;
     onOpenSettings?: () => void;
+    onOpenAssistant?: () => void;
     onOpenPricing?: () => void;
     onOpenDesignSystem?: () => void;
     canOpenDesignSystem?: boolean;
@@ -96,6 +97,7 @@ const Header: React.FC<HeaderProps> = ({
     onLogout,
     onOpenAbout,
     onOpenSettings,
+    onOpenAssistant,
     onOpenPricing,
     onOpenDesignSystem,
     canOpenDesignSystem = true,
@@ -272,6 +274,14 @@ const Header: React.FC<HeaderProps> = ({
                                         ))}
                                     </div>
                                     <div className="app-workspace-menu__footer">
+                                        <button
+                                            type="button"
+                                            role="menuitem"
+                                            className="app-menu-item"
+                                            onClick={() => { setShowWorkspaceMenu(false); onOpenAssistant?.(); }}
+                                        >
+                                            <WandSparklesIcon className="w-4 h-4" /> <span>AI Assistant…</span>
+                                        </button>
                                         <button
                                             type="button"
                                             role="menuitem"
@@ -503,6 +513,9 @@ const Header: React.FC<HeaderProps> = ({
                                     )}
 
                                     <div className="app-menu__section app-menu__section--list">
+                                        <button onClick={() => { onOpenAssistant?.(); setShowProfileMenu(false); }} className="app-menu-item">
+                                            <WandSparklesIcon className="w-4 h-4" /> <span>AI Assistant…</span>
+                                        </button>
                                         <button onClick={() => { onOpenSettings?.(); setShowProfileMenu(false); }} className="app-menu-item">
                                             <SettingsIcon className="w-4 h-4" /> <span>Settings & API Keys…</span>
                                             <kbd className="app-menu-item__kbd">⌘,</kbd>
