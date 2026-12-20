@@ -173,27 +173,48 @@ function createWindow() {
   // Remove the default menu bar for a cinematic look
   win.setMenuBarVisibility(false);
 
+  const MIN_ZOOM_LEVEL = -5;
+  const MAX_ZOOM_LEVEL = 5;
+  const ZOOM_STEP = 0.5;
+
   const resetZoom = () => {
     if (win.isDestroyed()) return;
     win.webContents.setZoomFactor(1);
     win.webContents.setZoomLevel(0);
   };
 
+  const adjustZoom = (delta) => {
+    if (win.isDestroyed()) return;
+    const current = win.webContents.getZoomLevel();
+    const next = Math.min(MAX_ZOOM_LEVEL, Math.max(MIN_ZOOM_LEVEL, current + delta));
+    win.webContents.setZoomLevel(next);
+  };
+
   // Prevent accidental pinch-zoom from leaving the UI huge.
   win.webContents.setVisualZoomLevelLimits(1, 1).catch(() => {});
-  win.webContents.on('zoom-changed', resetZoom);
 
   win.webContents.on('before-input-event', (event, input) => {
-    const isZoomShortcut =
-      (input.control || input.meta) &&
-      !input.alt &&
-      (input.key === '+' || input.key === '=' || input.key === '-' || input.key === '0');
     const isPinchGesture =
       input.type === 'gesturePinchBegin' ||
       input.type === 'gesturePinchUpdate' ||
       input.type === 'gesturePinchEnd';
 
-    if (isZoomShortcut || isPinchGesture) {
+    if (isPinchGesture) {
+      event.preventDefault();
+      return;
+    }
+
+    if (input.type !== 'keyDown' || !(input.control || input.meta) || input.alt) {
+      return;
+    }
+
+    if (input.key === '+' || input.key === '=') {
+      event.preventDefault();
+      adjustZoom(ZOOM_STEP);
+    } else if (input.key === '-' || input.key === '_') {
+      event.preventDefault();
+      adjustZoom(-ZOOM_STEP);
+    } else if (input.key === '0') {
       event.preventDefault();
       resetZoom();
     }
@@ -273,9 +294,6 @@ function createWindow() {
   } else {
     win.loadFile(path.join(__dirname, '../dist/studio.html'));
   }
-
-  win.webContents.on('did-finish-load', resetZoom);
-  win.on('focus', resetZoom);
 
   // Open external links (like Gumroad) in the default browser, not the app window
   win.webContents.setWindowOpenHandler(({ url }) => {
