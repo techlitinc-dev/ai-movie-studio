@@ -1,0 +1,783 @@
+{
+  "$comment": "AI Movie Studio — Story Spine stage output schemas. Each stages/<file> must validate against the matching schema. s4/s5/s7 accept either a single stage object or { perSequence: [ { sequenceId, ...stage fields } ] } — the importer runs them sequence by sequence.",
+  "agentPackVersion": 1,
+  "stages": {
+    "stages/s1-contract.json": {
+      "stageId": "s1-contract",
+      "required": true,
+      "summary": "Creative contract: audience, genre promise, dramatic question, entry emotion, content boundaries, format.",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "titleSuggestion",
+          "logline",
+          "genrePromise",
+          "audience",
+          "entryEmotion",
+          "dramaticQuestion",
+          "emotionalMixture",
+          "contentBoundaries",
+          "proposedTargetResidueOptions",
+          "recommendedResidueIndex",
+          "targetRuntimeSec",
+          "assumptionsToConfirm"
+        ],
+        "properties": {
+          "titleSuggestion": {
+            "type": "string"
+          },
+          "logline": {
+            "type": "string"
+          },
+          "genrePromise": {
+            "type": "string"
+          },
+          "audience": {
+            "type": "string"
+          },
+          "entryEmotion": {
+            "type": "string"
+          },
+          "dramaticQuestion": {
+            "type": "string"
+          },
+          "emotionalMixture": {
+            "type": "string"
+          },
+          "contentBoundaries": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "proposedTargetResidueOptions": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "label",
+                "statement",
+                "proofEventSketch",
+                "riskNote"
+              ],
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "statement": {
+                  "type": "string"
+                },
+                "proofEventSketch": {
+                  "type": "string"
+                },
+                "riskNote": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "recommendedResidueIndex": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2
+          },
+          "targetRuntimeSec": {
+            "type": "number",
+            "minimum": 10
+          },
+          "assumptionsToConfirm": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "stages/s2-story.json": {
+      "stageId": "s2-story",
+      "required": true,
+      "summary": "Story card (want/need/wound, forces, costs, lowest agency moment, final choice) + sequences with summaries.",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "storyCard",
+          "sequences",
+          "initialFacts",
+          "setupPayoffs"
+        ],
+        "properties": {
+          "storyCard": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "title",
+              "logline",
+              "want",
+              "need",
+              "protectiveBelief",
+              "arcType",
+              "opposingForces",
+              "finalCostlyChoice",
+              "openingImage",
+              "finalImage"
+            ],
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "logline": {
+                "type": "string"
+              },
+              "want": {
+                "type": "string"
+              },
+              "need": {
+                "type": "string"
+              },
+              "protectiveBelief": {
+                "type": "string"
+              },
+              "arcType": {
+                "type": "string"
+              },
+              "opposingForces": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "finalCostlyChoice": {
+                "type": "string"
+              },
+              "openingImage": {
+                "type": "string"
+              },
+              "finalImage": {
+                "type": "string"
+              }
+            }
+          },
+          "sequences": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "clientKey",
+                "label",
+                "dramaticQuestion",
+                "weight"
+              ],
+              "properties": {
+                "clientKey": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "dramaticQuestion": {
+                  "type": "string"
+                },
+                "weight": {
+                  "type": "number",
+                  "minimum": 0.01
+                }
+              }
+            }
+          },
+          "initialFacts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "clientKey",
+                "statement"
+              ],
+              "properties": {
+                "clientKey": {
+                  "type": "string"
+                },
+                "statement": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "setupPayoffs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "clientKey",
+                "label",
+                "setupDescription",
+                "payoffDescription"
+              ],
+              "properties": {
+                "clientKey": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "setupDescription": {
+                  "type": "string"
+                },
+                "payoffDescription": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "stages/s3-characters.json": {
+      "stageId": "s3-characters",
+      "required": true,
+      "summary": "Cast: acting bibles — psychology with observable behaviors, body/gait/face/voice habits, idiolect, arc stages.",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "characters"
+        ],
+        "properties": {
+          "characters": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "speakerLabel",
+                "description",
+                "coreWant",
+                "defenseMechanism",
+                "voiceBaseline",
+                "neverSayList"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "speakerLabel": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "coreWant": {
+                  "type": "string"
+                },
+                "defenseMechanism": {
+                  "type": "string"
+                },
+                "voiceBaseline": {
+                  "type": "string"
+                },
+                "neverSayList": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "signaturePhrases": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "dominantHand": {
+                  "type": "string"
+                },
+                "restingFace": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "stages/s4-beats.json": {
+      "stageId": "s4-beats",
+      "required": true,
+      "summary": "Playable beats per sequence: motive/goal/obstacle/tactic, from/to state, emotional shift, target seconds.",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "beats"
+        ],
+        "properties": {
+          "beats": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "clientKey",
+                "title",
+                "summary",
+                "fromState",
+                "toState",
+                "stimulus",
+                "intention",
+                "action",
+                "reaction",
+                "motive",
+                "obstacle",
+                "stakes",
+                "subtext",
+                "intensityCeiling",
+                "targetSeconds"
+              ],
+              "properties": {
+                "clientKey": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "summary": {
+                  "type": "string"
+                },
+                "fromState": {
+                  "type": "string"
+                },
+                "toState": {
+                  "type": "string"
+                },
+                "stimulus": {
+                  "type": "string"
+                },
+                "intention": {
+                  "type": "string"
+                },
+                "action": {
+                  "type": "string"
+                },
+                "reaction": {
+                  "type": "string"
+                },
+                "motive": {
+                  "type": "string"
+                },
+                "obstacle": {
+                  "type": "string"
+                },
+                "stakes": {
+                  "type": "string"
+                },
+                "subtext": {
+                  "type": "string"
+                },
+                "intensityCeiling": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "targetSeconds": {
+                  "type": "number",
+                  "minimum": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "stages/s5-scenes.json": {
+      "stageId": "s5-scenes",
+      "required": true,
+      "summary": "Scene cards: slugline, cast, goal/conflict/turn, acting per character, full dialogue lines with subtext and delivery.",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "scenes"
+        ],
+        "properties": {
+          "scenes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "slugline",
+                "locationName",
+                "storyDay",
+                "sceneGoal",
+                "obstacle",
+                "valueAtStake",
+                "entryCharge",
+                "exitCharge",
+                "turnDescription",
+                "presentCharacterNames",
+                "blocks"
+              ],
+              "properties": {
+                "slugline": {
+                  "type": "string"
+                },
+                "locationName": {
+                  "type": "string"
+                },
+                "storyDay": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "sceneGoal": {
+                  "type": "string"
+                },
+                "obstacle": {
+                  "type": "string"
+                },
+                "valueAtStake": {
+                  "type": "string"
+                },
+                "entryCharge": {
+                  "type": "string",
+                  "enum": [
+                    "+",
+                    "-",
+                    "neutral"
+                  ]
+                },
+                "exitCharge": {
+                  "type": "string",
+                  "enum": [
+                    "+",
+                    "-",
+                    "neutral"
+                  ]
+                },
+                "turnDescription": {
+                  "type": "string"
+                },
+                "presentCharacterNames": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "blocks": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "kind",
+                      "text"
+                    ],
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "action",
+                          "dialogue",
+                          "transition"
+                        ]
+                      },
+                      "text": {
+                        "type": "string"
+                      },
+                      "speakerLabel": {
+                        "type": "string"
+                      },
+                      "parenthetical": {
+                        "type": "string"
+                      },
+                      "subtext": {
+                        "type": "string"
+                      },
+                      "tactic": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "stages/s6-polishes.json": {
+      "stageId": "s6-polish",
+      "required": false,
+      "summary": "Optional Dialogue Doctor patches over s5 scenes.",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "patches"
+        ],
+        "properties": {
+          "patches": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "sceneId",
+                "rationale",
+                "operations"
+              ],
+              "properties": {
+                "sceneId": {
+                  "type": "string"
+                },
+                "rationale": {
+                  "type": "string"
+                },
+                "operations": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "op",
+                      "reason"
+                    ],
+                    "properties": {
+                      "op": {
+                        "type": "string",
+                        "enum": [
+                          "keep",
+                          "rewrite-line",
+                          "cut-line",
+                          "replace-action"
+                        ]
+                      },
+                      "lineId": {
+                        "type": "string"
+                      },
+                      "blockId": {
+                        "type": "string"
+                      },
+                      "newText": {
+                        "type": "string"
+                      },
+                      "reason": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "stages/s7-shots.json": {
+      "stageId": "s7-shots",
+      "required": true,
+      "summary": "Shot contracts: per scene, linked beats, framing, camera + whyMove, performance, lighting, sound, linked dialogue lines.",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "shots"
+        ],
+        "properties": {
+          "shots": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "sceneId",
+                "beatIds",
+                "dialogueRole",
+                "targetDurationSec",
+                "scenePurpose",
+                "audienceInformation",
+                "pointOfView",
+                "startState",
+                "primaryAction",
+                "peakPoseSummary",
+                "endPoseSummary",
+                "performance",
+                "framing",
+                "subjectScreenPlacement",
+                "cameraKind",
+                "cameraAmplitude",
+                "cameraSpeed",
+                "cameraWhyMove",
+                "lighting",
+                "ambientMotionInFrame",
+                "sound",
+                "linkedLineIds"
+              ],
+              "properties": {
+                "sceneId": {
+                  "type": "string"
+                },
+                "beatIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "dialogueRole": {
+                  "type": "string"
+                },
+                "targetDurationSec": {
+                  "type": "number",
+                  "minimum": 1
+                },
+                "scenePurpose": {
+                  "type": "string"
+                },
+                "audienceInformation": {
+                  "type": "string"
+                },
+                "pointOfView": {
+                  "type": "string"
+                },
+                "startState": {
+                  "type": "string"
+                },
+                "primaryAction": {
+                  "type": "string"
+                },
+                "peakPoseSummary": {
+                  "type": "string"
+                },
+                "endPoseSummary": {
+                  "type": "string"
+                },
+                "performance": {
+                  "type": "string"
+                },
+                "framing": {
+                  "type": "string"
+                },
+                "subjectScreenPlacement": {
+                  "type": "string",
+                  "enum": [
+                    "left-third",
+                    "center",
+                    "right-third"
+                  ]
+                },
+                "cameraKind": {
+                  "type": "string"
+                },
+                "cameraAmplitude": {
+                  "type": "string",
+                  "enum": [
+                    "minimal",
+                    "small",
+                    "medium",
+                    "large"
+                  ]
+                },
+                "cameraSpeed": {
+                  "type": "string",
+                  "enum": [
+                    "very-slow",
+                    "slow",
+                    "steady",
+                    "brisk",
+                    "fast",
+                    "snap"
+                  ]
+                },
+                "cameraWhyMove": {
+                  "type": "string"
+                },
+                "lighting": {
+                  "type": "string"
+                },
+                "ambientMotionInFrame": {
+                  "type": "string"
+                },
+                "sound": {
+                  "type": "string"
+                },
+                "linkedLineIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "stages/s7-prompts.json": {
+      "stageId": "s7-prompts",
+      "required": false,
+      "summary": "Optional per-shot generation prompts (imagePrompt + videoPrompt) keyed by sceneId + orderInScene.",
+      "schema": null
+    }
+  },
+  "promptsFile": {
+    "file": "stages/s7-prompts.json",
+    "required": false,
+    "schema": {
+      "type": "object",
+      "required": [
+        "prompts"
+      ],
+      "properties": {
+        "prompts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "sceneId",
+              "orderInScene",
+              "imagePrompt",
+              "videoPrompt"
+            ],
+            "properties": {
+              "sceneId": {
+                "type": "string",
+                "description": "Scene id as used in s5/s7 (e.g. \"sc-1\")."
+              },
+              "orderInScene": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Shot order within the scene, 1-based."
+              },
+              "imagePrompt": {
+                "type": "string",
+                "description": "Full still-image generation prompt for the key frame."
+              },
+              "videoPrompt": {
+                "type": "string",
+                "description": "Full motion/video generation prompt."
+              },
+              "preferredImageModel": {
+                "type": "string"
+              },
+              "preferredVideoModel": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

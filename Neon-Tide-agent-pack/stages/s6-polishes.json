@@ -1,0 +1,94 @@
+{
+  "patches": [
+    {
+      "sceneId": "sc-1",
+      "rationale": "Dialogue Doctor audit across all 10 passes (objective, tactic, subtext, exposition, voice, listening, economy, breath, aloud, continuity). All three logbook lines use Mara's clipped maritime diction, avoid neverSayList terms, carry clear procedural concealment subtext, and fit comfortably inside 8–10s H3 clips at 1.8–2.1 words/sec.",
+      "operations": [
+        {
+          "op": "keep",
+          "lineId": "sc1-line-1",
+          "reason": "Establishes seal intact + 4-second sweep setup cleanly without exposition; 6 words (~3.2s) fits generous breathing room."
+        },
+        {
+          "op": "keep",
+          "lineId": "sc1-line-2",
+          "reason": "Anchors the blank final watch reel and flat sea baseline; crisp declarative triplets match Mara's idiolect."
+        },
+        {
+          "op": "keep",
+          "lineId": "sc1-line-3",
+          "reason": "Marks the dusk-to-night world rule threshold concisely without announcing the premise aloud."
+        }
+      ]
+    },
+    {
+      "sceneId": "sc-2",
+      "rationale": "Verified empirical escalation from skepticism to recognition. Each spoken line is paired with a preceding silent observation beat and fits inside 8–9s H3 coverage with no overlap.",
+      "operations": [
+        {
+          "op": "keep",
+          "lineId": "sc2-line-1",
+          "reason": "Hardware metric ('Three-eighty hertz') earns the mystery through analog discipline; rejects 'buoy drift' cleanly."
+        },
+        {
+          "op": "keep",
+          "lineId": "sc2-line-2",
+          "reason": "Minimal 7-word proof statement delivers the blackout-test turn without raw emotion adjectives."
+        },
+        {
+          "op": "keep",
+          "lineId": "sc2-line-3",
+          "reason": "Lands the 3-second vs 4-second cadence payoff setup and uses signature phrase 'Mark the time.' naturally."
+        }
+      ]
+    },
+    {
+      "sceneId": "sc-3",
+      "rationale": "Exterior gallery wind-level delivery audit: concise maritime radio format avoids theatrical monologue and respects Cast (1) boundary (dead static reply, zero invented extra actor).",
+      "operations": [
+        {
+          "op": "keep",
+          "lineId": "sc3-line-1",
+          "reason": "Authentic Channel 16 position report (~4.8s); motivates speaking aloud naturally in open air."
+        },
+        {
+          "op": "keep",
+          "lineId": "sc3-line-2",
+          "reason": "Uses signature phrase 'No reply on sixteen.' to register institutional solitude cleanly after 5s dead static beat."
+        }
+      ]
+    },
+    {
+      "sceneId": "sc-4",
+      "rationale": "Climax economy check: stripped all thematic explanation so the final costly choice speaks through physical wire-snap, beam-tilt, and overload. Shortened pulse call to three beats ('One. Pause. Hold.') to lock breath with the iron shutter lever.",
+      "operations": [
+        {
+          "op": "keep",
+          "lineId": "sc4-line-1",
+          "reason": "Crystallizes the dilemma in concrete action ('one pull down') rather than abstract regret."
+        },
+        {
+          "op": "keep",
+          "lineId": "sc4-line-2",
+          "reason": "Six-word irreversible commitment line matches rapid surgical handwork cleanly."
+        },
+        {
+          "op": "keep",
+          "lineId": "sc4-line-3",
+          "reason": "Three slow rhythmic beats match the 3-second sea tempo directly inside a 10s H3 shutter shot."
+        }
+      ]
+    },
+    {
+      "sceneId": "sc-5",
+      "rationale": "Aftermath restraint check: kept only one whisper-soft log closure line before pure visual-acoustic final image so the neon-cyan ring carries the target residue without verbal explanation.",
+      "operations": [
+        {
+          "op": "keep",
+          "lineId": "sc5-line-1",
+          "reason": "Callback to both 'Still turning.' and 'Mark the time.' closes Mara's arc in 7 words; leaves final 20s pure silent witness."
+        }
+      ]
+    }
+  ]
+}

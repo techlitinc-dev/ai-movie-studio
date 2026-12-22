@@ -1,0 +1,102 @@
+{
+  "storyCard": {
+    "title": "Neon Tide",
+    "logline": "On the final night before her near-future lighthouse is decommissioned, a disciplined keeper discovers that the black sea below only answers after dark — and must break her sealed protocol to reply before sunrise kills the lamp forever.",
+    "want": "Complete her final watch checklist at Station 9—log clean readings, keep the tamper seal intact, power down the Fresnel lens on schedule at dawn, and leave her thirty-one-year record spotless.",
+    "need": "Stop substituting sterile procedure for witness; answer the living signal in front of her even though naming the unverified costs her spotless record, her station's last filament, and the comfort of silence.",
+    "protectiveBelief": "Discipline is silence: years ago, logging an unverified night frequency got her tape confiscated and her testimony dismissed as drift. Since then she believes keeping the beam on its fixed four-second schedule and writing 'No Anomalies Observed' is the only way to keep her post and her peace.",
+    "arcType": "truth-telling",
+    "opposingForces": [
+      "The Decommissioning Protocol & Automated Shutdown Relay: a rational, satellite-era safety transition designed to standardize coastal navigation and close Station 9 cleanly at sunrise—enforced physically by a tamper-sealed brass override and a ticking shutdown countdown console.",
+      "The World Rule ('The sea answers only at night'): every passing minute pushes toward dawn, shrinking an irreplaceable one-night window before the station goes dark permanently.",
+      "Mara's Own Habit of Restraint: thirty-one years of precise hands, clipped log entries, and defensive neutrality that pull her back toward flipping the master breaker down and pretending the tide is ordinary."
+    ],
+    "finalCostlyChoice": "Inside the final sixty seconds of the automated shutdown countdown, instead of pulling the master breaker down for a clean exit, Mara snaps the red tamper wire on the manual override, brakes the Fresnel rotation motor, angles the warm sodium beam straight down at the black water, patches her only untouched official magnetic log reel into the analog-digital pulse transmitter, and manually shutters a three-second cadence to match the sea's rhythm until the overloaded filament blows into darkness. Cost: she destroys her clean decommissioning record, ends Station 9's lamp prematurely, and still receives no neat translation—only a vast symmetrical neon-cyan ring blooming on the water while the battery-backed tape keeps turning.",
+    "openingImage": "Dead-symmetrical wide frame of the Station 9 lantern room at last dusk: Mara centered behind the brass Fresnel assembly, warm sodium beam slicing left-to-right across a slate-black horizon and a completely dark, silent tide below.",
+    "finalImage": "Exact symmetrical mirror frame at deep night: the warm sodium lamp above is dead and cooling to faint amber embers, Mara stands centered facing the black glass with both hands resting loose off the console, while directly underneath the tower a vast symmetrical neon-cyan tide ring pulses once across the sea and the battery-backed tape reel turns softly inside the dark room."
+  },
+  "sequences": [
+    {
+      "clientKey": "seq-1",
+      "label": "Dusk Watch",
+      "dramaticQuestion": "Will Mara close out Station 9's final twilight watch cleanly inside her fixed routine?",
+      "weight": 0.19
+    },
+    {
+      "clientKey": "seq-2",
+      "label": "First Answer",
+      "dramaticQuestion": "When full night falls and the dark sea pulses back in neon-cyan, is it instrument reflection—or a genuine nocturnal answer?",
+      "weight": 0.22
+    },
+    {
+      "clientKey": "seq-3",
+      "label": "The Test and the Silence",
+      "dramaticQuestion": "With harbor radio dead and the shutdown alarm chiming behind her, will Mara report and retreat—or face the signal on its own terms?",
+      "weight": 0.18
+    },
+    {
+      "clientKey": "seq-4",
+      "label": "Final Transmission",
+      "dramaticQuestion": "Inside the final shutdown window, will Mara preserve her spotless record in silence or break the seal and burn out the lamp to answer?",
+      "weight": 0.41
+    }
+  ],
+  "initialFacts": [
+    {
+      "clientKey": "fact-1",
+      "statement": "Station 9 is scheduled for permanent decommissioning at dawn; satellite navigation has replaced the coastal lighthouse."
+    },
+    {
+      "clientKey": "fact-2",
+      "statement": "Mara has been keeper of Station 9 for thirty-one years and prides herself on precise, verifiable entries in both analog tape and paper checklists."
+    },
+    {
+      "clientKey": "fact-3",
+      "statement": "World rule: the sea below Station 9 never answers during daylight or dusk; bioluminescent neon-cyan pulses and acoustic harmonics appear strictly after full nightfall."
+    },
+    {
+      "clientKey": "fact-4",
+      "statement": "Station 9's Fresnel lamp is regulated to a fixed four-second mechanical sweep with a tamper-sealed brass manual override switch."
+    },
+    {
+      "clientKey": "fact-5",
+      "statement": "Twelve years earlier, Mara logged an unverified after-dark frequency from this same trench; authorities dismissed it as drift and scrubbed her tape, shaping her habit of silence."
+    },
+    {
+      "clientKey": "fact-6",
+      "statement": "The official magnetic reel-to-reel watch deck has a dedicated battery backup and is labeled 'FINAL WATCH — SEAL AT 05:00'; the console countdown relay kills the main lamp power automatically when the shutdown window expires."
+    }
+  ],
+  "setupPayoffs": [
+    {
+      "clientKey": "sp-1",
+      "label": "Red Wire Tamper Seal",
+      "setupDescription": "In seq-1, Mara inspects the red wire-and-wax tamper seal on the brass manual override cover and dictates into her log that the seal is intact.",
+      "payoffDescription": "In seq-4, Mara snaps that exact red wire seal with her gloved thumb and needle-nose pliers, accepting an official breach to brake the lens downward."
+    },
+    {
+      "clientKey": "sp-2",
+      "label": "Four-Second vs Three-Second Cadence",
+      "setupDescription": "In seq-1, Mara checks her brass wristwatch against the steady four-second mechanical click of the Fresnel rotation.",
+      "payoffDescription": "In seq-2, the neon tide answers on a three-second lag outside her beam sweep; in seq-4, Mara abandons the regulated four-second cycle and manually shutters a three-second tempo to answer in the sea's rhythm."
+    },
+    {
+      "clientKey": "sp-3",
+      "label": "Official Final Watch Reel",
+      "setupDescription": "In seq-1, Mara threads a fresh blank magnetic reel labeled 'FINAL WATCH — SEAL AT 05:00' onto the analog-digital deck, whose phosphor trace stays dead flat at dusk.",
+      "payoffDescription": "In seq-4, Mara patches that reel directly into the pulse emitter so her manual answer and the sea's full nocturnal reply imprint onto the official station record, spinning on battery power after the lamp dies."
+    },
+    {
+      "clientKey": "sp-4",
+      "label": "Printed Decommissioning Checklist",
+      "setupDescription": "In seq-1, Mara neatly checks routine boxes in graphite above the pre-printed attestation line 'NO ANOMALIES OBSERVED.'",
+      "payoffDescription": "In seq-4 (sc-5), she presses the graphite pencil hard across that printed line, striking it out cleanly without erasing the record beneath."
+    },
+    {
+      "clientKey": "sp-5",
+      "label": "Warm Sodium Beam Blackout Test",
+      "setupDescription": "In seq-1, the warm sodium lamp is established as the sole bright reflection over a completely dark dusk sea.",
+      "payoffDescription": "In seq-2, Mara kills the shutter briefly to disprove reflection—and the sea glows neon-cyan on its own in total blackness; in seq-4, she redirects that warm sodium beam straight down as an intentional invitation before the filament burns out."
+    }
+  ]
+}

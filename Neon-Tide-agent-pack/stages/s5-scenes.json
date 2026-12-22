@@ -1,0 +1,280 @@
+{
+  "scenes": [
+    {
+      "slugline": "INT. LIGHTHOUSE LANTERN ROOM - DUSK",
+      "locationName": "Lighthouse",
+      "storyDay": 1,
+      "sceneGoal": "Complete the final twilight inspection of Station 9 cleanly—verify the red tamper seal, start the official closing watch reel, and confirm the dusk sea is quiet before nightfall.",
+      "obstacle": "The looming finality of permanent decommissioning at dawn and the faint magnetic pull of a horizon turning dark.",
+      "valueAtStake": "Control vs. loss of finality — finishing thirty-one years of disciplined watch with a spotless, unchallenged record.",
+      "entryCharge": "neutral",
+      "exitCharge": "-",
+      "turnDescription": "The last thin band of amber dusk disappears behind the ocean horizon and the automated shutdown relay silently clicks into its overnight countdown, shifting Station 9 into its final hours before permanent dark.",
+      "presentCharacterNames": [
+        "Mara"
+      ],
+      "blocks": [
+        {
+          "kind": "action",
+          "text": "Dead-symmetrical wide frame of the circular lantern room at last dusk. Curved glass mullions frame a slate-black sea horizon. Centered inside the brass Fresnel lens carriage stands MARA (58), charcoal waxed-canvas keeper coat over a salt-faded navy turtleneck. Behind her, the warm sodium lamp rotates on its regulated four-second sweep, painting alternating amber stripes across dark painted iron."
+        },
+        {
+          "kind": "action",
+          "text": "Mara squares a printed decommissioning checklist flush to the seam of the console desk. Her left wrist rises into the sodium glow; she watches the brass second hand sweep cleanly across four ticks. Her right fingertip brushes the red wire-and-wax tamper seal latched across the brass override box without disturbing it."
+        },
+        {
+          "kind": "dialogue",
+          "speakerLabel": "MARA",
+          "parenthetical": "low into the desk condenser mic, steady logbook cadence",
+          "text": "Twenty-one forty. Seal intact. Four-second sweep.",
+          "subtext": "If every lock stays unbroken tonight, I walk down those stairs with my thirty-one years untouched.",
+          "tactic": "Anchor herself in verified procedure"
+        },
+        {
+          "kind": "action",
+          "text": "On the analog-digital watch rack beside the desk, a fresh magnetic tape reel marked 'FINAL WATCH — SEAL AT 05:00' sits mounted beside an amber CRT oscilloscope displaying a dead-flat horizontal line. Mara threads the dark leader cleanly around both brass tension rollers, taps RECORD, and watches the reels engage."
+        },
+        {
+          "kind": "dialogue",
+          "speakerLabel": "MARA",
+          "parenthetical": "eyes steady on the flat amber CRT line, clipped",
+          "text": "Final reel seated. Surface flat. Nothing past the breakwater.",
+          "subtext": "I want this tape to come off blank at sunrise—I do not want the water to prove me wrong again.",
+          "tactic": "Confirm emptiness into the official archive"
+        },
+        {
+          "kind": "action",
+          "text": "She lays her graphite pencil strictly parallel to the printed checklist header reading 'NO ANOMALIES OBSERVED.' Outside the symmetrical center pane, the last copper slit of dusk sinks below the horizon. The outer glass turns pitch black. Above the console door, an amber shutdown clock clicks downward once with a dry metallic relay snap."
+        },
+        {
+          "kind": "dialogue",
+          "speakerLabel": "MARA",
+          "parenthetical": "gaze lingering straight out the dark center pane, quiet",
+          "text": "Dusk gone. Station clocks to dawn.",
+          "subtext": "The only hours left are the dark ones—and I already know what used to live in them.",
+          "tactic": "Acknowledge the threshold without naming what she expects"
+        },
+        {
+          "kind": "action",
+          "text": "Mara rests her right thumb briefly on the cool brass rail of the iron stair hatch, turns once toward the empty black glass, and steps down into the floor below."
+        }
+      ]
+    },
+    {
+      "slugline": "INT. LIGHTHOUSE WATCH ROOM - NIGHT",
+      "locationName": "Lighthouse",
+      "storyDay": 1,
+      "sceneGoal": "Determine whether the sudden low-frequency harmonic spike on the CRT oscilloscope is electrical bleed, lamp reflection, or a real signal from the sea after nightfall.",
+      "obstacle": "Twelve years of defensive skepticism and the fact that her own rotating warm sodium lamp illuminates the water outside.",
+      "valueAtStake": "Certainty vs. illusion — trusting what she observes after dark enough to stop brushing it aside as drift.",
+      "entryCharge": "-",
+      "exitCharge": "+",
+      "turnDescription": "Mara drops the manual blackout shutter to plunge the ocean into total darkness—and watches a symmetrical neon-cyan pulse rise off the black water completely on its own, ticking every three seconds inside the gap of her four-second lamp.",
+      "presentCharacterNames": [
+        "Mara"
+      ],
+      "blocks": [
+        {
+          "kind": "action",
+          "text": "Symmetrical interior frame of the cramped watch room below the lantern. Narrow salt-rimed porthole centered behind the analog-digital console rack. Warm tungsten desk lamp illuminates Mara's weathered hands as she reaches toward a tin of loose-leaf tea. Suddenly, a smooth harmonic sine wave lifts off the flat amber CRT line—matched by a faint sub-bass pulse traveling up through the iron floorboards."
+        },
+        {
+          "kind": "action",
+          "text": "Mara's hand halts mid-reach. She tilts her head five degrees toward the CRT speaker, turns the brass gain dial two deliberate clicks clockwise, and slides her stool two inches closer to the phosphor glass."
+        },
+        {
+          "kind": "dialogue",
+          "speakerLabel": "MARA",
+          "parenthetical": "close to the reel deck mic, jaw level, unhurried",
+          "text": "Three-eighty hertz. Holding steady. That is not buoy drift.",
+          "subtext": "I recognize the shape of this return—and I refuse to call it error before checking.",
+          "tactic": "Test and pin the observation strictly to hardware metrics"
+        },
+        {
+          "kind": "action",
+          "text": "A faint cyan wash brushes the salt-crusted porthole behind her shoulder, completely out of color with the warm sodium sweep above. Mara rises cleanly, steps centered between console and porthole, and pulls the heavy black iron shutter kill-handle downward. Above, the rotating warm sodium beam vanishes. The room drops to tiny amber dial glow and pure night outside."
+        },
+        {
+          "kind": "action",
+          "text": "Mara holds her open palm flat against the iron window frame, counting silently with the wall clock. One. Two. Three. Directly below in the pitch-black water, thin veins of neon-cyan bioluminescence swell upward in a crisp horizontal ring—completely independent of the shuttered lamp."
+        },
+        {
+          "kind": "dialogue",
+          "speakerLabel": "MARA",
+          "parenthetical": "barely above the low hum vibrating the glass, lips unhurried",
+          "text": "Shutter closed. Lamp dark. Water still lit.",
+          "subtext": "It is not my beam bouncing back. My excuse just ran out.",
+          "tactic": "State the undeniable physical proof aloud so she cannot rationalize it away"
+        },
+        {
+          "kind": "action",
+          "text": "She throws the shutter handle back up. Warm sodium light floods the cliff arc again. Standing centered with her left wristwatch held up beside the salt-stained glass, Mara counts the offset between the orange beam sweep and the blue-green flare in the trough. On her paper checklist margin, she writes a crisp '3s' beside the printed '4s.' She snaps the amber RECORD latch on the deck down to locked."
+        },
+        {
+          "kind": "dialogue",
+          "speakerLabel": "MARA",
+          "parenthetical": "low, corner of mouth easing a fraction, speaking to the tape",
+          "text": "Three seconds. It waits inside my gap. Mark the time.",
+          "subtext": "It is not noise—it is timing itself against my light. I am keeping this on the official reel.",
+          "tactic": "Commit the nocturnal pattern to permanent record instead of discarding it"
+        }
+      ]
+    },
+    {
+      "slugline": "EXT. LIGHTHOUSE GALLERY DECK - NIGHT",
+      "locationName": "Lighthouse",
+      "storyDay": 1,
+      "sceneGoal": "Verify the glowing nocturnal return directly from open air and report it to harbor traffic on Channel 16 so the mainland shares responsibility.",
+      "obstacle": "Severe coastal wind, zero visible vessel hulls, and a mainland harbor system that no longer staffs night watch on the old band.",
+      "valueAtStake": "Shared institutional backing vs. total solitude — discovering she stands completely alone with the decision.",
+      "entryCharge": "+",
+      "exitCharge": "-",
+      "turnDescription": "Channel 16 returns only flat wind-washed static, leaving no authority to escalate to—just as the lantern room's amber shutdown alarm begins chiming behind her glass.",
+      "presentCharacterNames": [
+        "Mara"
+      ],
+      "blocks": [
+        {
+          "kind": "action",
+          "text": "Symmetrical exterior wide shot from dead-center on the curved iron gallery deck beneath the towering glass lantern. Salt wind drives thin mist across the warm sodium beam slicing overhead. Mara pushes open the heavy iron bulkhead door behind her, steps straight out to the exact center of the rail, sets both palms lightly on cold damp iron, and looks down over the rim into the black cliff drop."
+        },
+        {
+          "kind": "action",
+          "text": "Far below on the pitch-black ocean floor of the frame, clean symmetrical streaks of neon-cyan pulse outward in rhythmic three-second rings with zero mast lights, zero wake, and zero vessel hull anywhere near them. Loose salt-damp strands pull back from Mara's temples in the gust."
+        },
+        {
+          "kind": "action",
+          "text": "She unclips the portable analog VHF handset from her belt with her left hand, shields the mic grille slightly from wind with her collar, and depresses PTT firmly with her right thumb."
+        },
+        {
+          "kind": "dialogue",
+          "speakerLabel": "MARA",
+          "parenthetical": "raised cleanly over salt wind, crisp maritime dispatch tone",
+          "text": "Station Nine on sixteen. Unlisted surface light off south cliff.",
+          "subtext": "Take this off my hands—log it, witness it, tell me what the rules say to do.",
+          "tactic": "Pass authority upward to the mainland harbor desk"
+        },
+        {
+          "kind": "action",
+          "text": "She releases PTT and waits five full seconds. Only flat, empty VHF static hisses from the speaker grille against the low ocean surge. She checks the tiny green channel readout once, lowers the handset smoothly against her wool thigh, and lets her shoulders settle a quarter-inch lower."
+        },
+        {
+          "kind": "dialogue",
+          "speakerLabel": "MARA",
+          "parenthetical": "quiet into the wind, handset lowered off her chin",
+          "text": "No reply on sixteen. Nobody sits that desk now.",
+          "subtext": "There is no committee left to blame or hide behind tonight. It is just me and the water.",
+          "tactic": "Accept total solitude on the watch"
+        },
+        {
+          "kind": "action",
+          "text": "Behind her through the thick curved glass panes of the lantern room, the amber shutdown pre-warning light begins pulsing steadily, accompanied by a muffled metallic chime. Mara turns her head sharply over her right shoulder toward the chime, casts one last steady glance straight down at the neon-cyan ring surging beneath the cliff, clips the VHF shut on her belt, and strides purposefully back through the iron door."
+        }
+      ]
+    },
+    {
+      "slugline": "INT. LIGHTHOUSE LANTERN ROOM - NIGHT",
+      "locationName": "Lighthouse",
+      "storyDay": 1,
+      "sceneGoal": "Decide before the automated shutdown locks Station 9 dark—pull the master breaker down cleanly or breach the red tamper seal and redirect the lamp to answer the sea.",
+      "obstacle": "The ticking sixty-second countdown relay, aging analog hardware running into overload, and thirty-one years of conditioning toward safe silence.",
+      "valueAtStake": "Clean retirement record and station preservation vs. costly witness — speaking once in the dark at the price of her lamp and her spotless log.",
+      "entryCharge": "-",
+      "exitCharge": "+",
+      "turnDescription": "Instead of flipping the safe shutdown breaker down, Mara snaps the red wire tamper seal, brakes the Fresnel lens downward, patches her official watch reel into the pulse emitter, and manually shutters a three-second answer until the overloaded filament blows into total blackness.",
+      "presentCharacterNames": [
+        "Mara"
+      ],
+      "blocks": [
+        {
+          "kind": "action",
+          "text": "Dead-symmetrical wide interior of the lantern room. Red digital countdown digits tick down past 00:60 beside the humming brass Fresnel housing. Warm sodium sweeps alternate harshly with shadows across Mara as she takes her position centered between two boxes mounted on opposite flanks of the control pedestal: left, the bare master shutdown breaker; right, the brass manual override locked under its red wire tamper seal."
+        },
+        {
+          "kind": "action",
+          "text": "Mara lays her right index fingertip lightly against the cold steel guard of the master shutdown breaker. She does not press down. Her eyes dart once from the spinning final reel to the red countdown numbers, then straight out into the black pane where neon-cyan flickers faintly below the sill. One slow breath catches and holds in her chest."
+        },
+        {
+          "kind": "dialogue",
+          "speakerLabel": "MARA",
+          "parenthetical": "barely above the humming transformer, flat self-inventory",
+          "text": "Sixty seconds to lock. Clean exit is one pull down.",
+          "subtext": "One tap buys my quiet pension and my spotless file—and repeats the silence I swallowed twelve years ago.",
+          "tactic": "Name the safe bribe plainly so she can weigh what it costs"
+        },
+        {
+          "kind": "action",
+          "text": "Mara lifts her fingertip off the shutdown breaker cleanly. She draws needle-nose pliers from her coat pocket, closes the steel jaws across the red wire tamper seal, and snaps it cleanly in two. The red wax fragment drops onto the iron grating. Her shoulders drop; her breathing evens out instantly."
+        },
+        {
+          "kind": "action",
+          "text": "Working with surgical precision, she throws the brass override latch open, hauls the heavy iron motor brake to halt the rotating Fresnel carriage dead-center toward the sea, cranks the vertical pitch wheel downward until the intense warm sodium cone plunges straight through the lower glass onto the black water, and jams the braided audio patch cable from her official watch reel directly into the optical pulse emitter jack."
+        },
+        {
+          "kind": "dialogue",
+          "speakerLabel": "MARA",
+          "parenthetical": "voice steady and low, locked to the task",
+          "text": "Override open. Seal broken. Beam down.",
+          "subtext": "No going back now—the official tape carries both of us.",
+          "tactic": "Seal the irreversible commitment aloud"
+        },
+        {
+          "kind": "action",
+          "text": "The analog voltage needle swings hard into the red overload band. A rising high-pitched electrical whine layers over the deep sea hum. Mara plants both boots squarely, grips the hot iron manual shutter lever with her gloved right hand, and watches the glowing water straight below instead of the danger gauge."
+        },
+        {
+          "kind": "dialogue",
+          "speakerLabel": "MARA",
+          "parenthetical": "spaced evenly across three slow counts matching her arm",
+          "text": "One. Pause. Hold.",
+          "subtext": "Listen—this time a human hand answers back on your own tempo.",
+          "tactic": "Send an unmistakable human cadence across the dark water"
+        },
+        {
+          "kind": "action",
+          "text": "She drops the shutter, waits three silent ticks, pulls it wide, and holds it steady against the trembling metal frame. Inside the brass Fresnel drum, the overdriven sodium filament flares blinding amber-white—cracks loudly in a single bright arc—and dies instantaneously. Every overhead light snaps black. A thin ribbon of pale smoke curls softly off the brass hood as Mara leaves her hand resting lightly on the cooling lever, unflinching."
+        }
+      ]
+    },
+    {
+      "slugline": "INT. LIGHTHOUSE LANTERN ROOM - NIGHT",
+      "locationName": "Lighthouse",
+      "storyDay": 1,
+      "sceneGoal": "Own the breached closing logbook honestly and remain present before the darkened glass to receive whatever happens next.",
+      "obstacle": "Dead cooling iron, ruined lamp, zero guarantee the sea will answer again, and no explanation waiting for her.",
+      "valueAtStake": "Regret vs. witnessed meaning — discovering whether speaking honestly into silence is worth the irreversible loss.",
+      "entryCharge": "-",
+      "exitCharge": "+",
+      "turnDescription": "After Mara strikes out 'NO ANOMALIES OBSERVED' on the official checklist, a colossal symmetrical neon-cyan ring blooms once across the black tide directly underneath her darkened tower—answering her silence with light while the battery-backed reel keeps recording.",
+      "presentCharacterNames": [
+        "Mara"
+      ],
+      "blocks": [
+        {
+          "kind": "action",
+          "text": "Near-total darkness inside the circular lantern room. Faint ticking of cooling brass and glass. The sole interior light is the warm dim amber glow of the battery-backed VU meters on the analog-digital watch deck—where both reels marked 'FINAL WATCH — SEAL AT 05:00' continue turning softly without pause."
+        },
+        {
+          "kind": "action",
+          "text": "Mara turns calmly from the dead shutter lever to the desk illuminated by the amber meters. She lifts her graphite pencil with steady fingers, places the tip firmly against the left edge of the pre-printed line 'NO ANOMALIES OBSERVED,' and draws one straight, unwavering horizontal graphite line all the way across it. She sets the pencil parallel to the page seam."
+        },
+        {
+          "kind": "dialogue",
+          "speakerLabel": "MARA",
+          "parenthetical": "whisper-soft near the amber VU glow, fully settled",
+          "text": "Line struck. Still turning. Mark the time.",
+          "subtext": "Even if the sea never flashes again, I left an honest watch behind.",
+          "tactic": "Close the logbook with plain truth instead of silence"
+        },
+        {
+          "kind": "action",
+          "text": "She steps forward into dead-center symmetry facing the curved black lantern panes—exact physical mirror of the opening frame. Both arms hang relaxed away from the console; hands open and still. Above her, the dead Fresnel glass holds nothing but faint ember warmth cooling down to grey."
+        },
+        {
+          "kind": "action",
+          "text": "A deep, calm harmonic chord swells once through the iron floor and cold glass. Directly beneath the blackened lighthouse cliff, a colossal symmetrical neon-cyan tide ring expands outward across the pitch-black ocean—bathing Mara's weathered cheekbones, steady grey-brown eyes, and the dark curved prisms in quiet luminous blue-green light. Her lips stay closed; the crease at the corners of her mouth softens barely a millimeter. Behind her, inside the shadowed room, the amber VU needles nudge gently upward as the magnetic tape keeps turning."
+        }
+      ]
+    }
+  ]
+}

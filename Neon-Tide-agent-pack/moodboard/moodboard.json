@@ -1,0 +1,29 @@
+{
+  "categories": [
+    {
+      "id": "lighting",
+      "label": "Lighting"
+    }
+  ],
+  "items": [
+    {
+      "id": "m1",
+      "categoryId": "lighting",
+      "label": "Dusk beam",
+      "notes": "warm sodium",
+      "kind": "image",
+      "sourceLabel": "",
+      "imageFile": "moodboard/lighting/01"
+    },
+    {
+      "id": "m2",
+      "categoryId": "lighting",
+      "label": "",
+      "notes": "",
+      "text": "Keep frames symmetrical",
+      "kind": "note",
+      "sourceLabel": ""
+    }
+  ],
+  "connectors": []
+}

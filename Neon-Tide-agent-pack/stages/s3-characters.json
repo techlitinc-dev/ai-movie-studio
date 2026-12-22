@@ -1,0 +1,34 @@
+{
+  "characters": [
+    {
+      "name": "Mara",
+      "speakerLabel": "MARA",
+      "description": "Keeper of Station 9, late 50s (58). Weathered coastal features, fine crow's-feet around steady grey-brown eyes, silver-streaked dark hair drawn back into a tight low knot with two loose salt-damp strands at the temples. Medium-lean, upright build with squared shoulders conditioned by three decades of iron ladders. Wears a heavy charcoal waxed-canvas keeper coat over a salt-faded navy knit turtleneck, matte wool trousers, scuffed black rubber sea boots, and a worn brass analog wristwatch strapped to her left wrist. Her defining physical signature is precise, economical hands: weathered knuckles, faint oil staining beneath short clipped fingernails, fingertips that align objects flush to table edges and pause a half-second above a toggle before throwing it. Gait: measured heel-to-toe tread with minimal hip sway, keeping one palm near brass handrails without gripping unless weather demands it. Observable listening habits: head tilts five degrees toward the acoustic source, jaw unclenches only on the second exhale, blinks slow to every three to four seconds when concentrating, lips stay fully closed whenever she is receiving a tone. Prohibited stereotypes: never depicted as frail, forgetful, erratic, hysterical, or hallucinating; her competence stays razor-sharp from first frame to last.",
+      "coreWant": "To finish Station 9's final decommissioning watch with clean verified entries and zero breaches—while privately needing to know that thirty-one years of keeping watch meant something more than turning a scheduled light off in the dark.",
+      "defenseMechanism": "Procedural containment: when confronted with something unverified or deeply stirring, she narrates numbers, timestamps, and hardware states into the tape recorder, squares a prop parallel to the console seam, takes one slow nasal exhale, and avoids direct adjectives or speculation. Under escalating stakes (seq-3 to seq-4), her restraint leaks through tiny breaks—a finger lingering three seconds on the red tamper wire, a shortened exhale, a pen held stationary until graphite marks the paper dot, then releasing her clipped posture only after the final costly switch is thrown.",
+      "voiceBaseline": "Low alto (slightly dry and salt-roughened), quiet close-mic register, unhurried maritime cadence around 1.8 to 2.2 words per second. Crisp final consonants, clipped logbook phrasing stripped of filler words ('um', 'uh', 'well'), short declarative clauses separated by deliberate listening pauses of 0.8 to 1.6 seconds. Volume rises only slightly when speaking over exterior gallery wind; in the lantern room she speaks barely above the mechanical clock tick.",
+      "neverSayList": [
+        "I feel",
+        "It's a miracle",
+        "Maybe it's aliens",
+        "Are you there?",
+        "Hello?",
+        "I'm scared",
+        "After all these years",
+        "This changes everything",
+        "They were right",
+        "I've lost my mind",
+        "Goodbye, old friend"
+      ],
+      "signaturePhrases": [
+        "Seal intact.",
+        "Four-second sweep.",
+        "No reply on sixteen.",
+        "Still turning.",
+        "Mark the time."
+      ],
+      "dominantHand": "right (writes, flips switches, and operates manual shutter lever with right hand; checks wristwatch, steadies tape reel, and holds VHF handset with left hand)",
+      "restingFace": "Level brow, mouth relaxed and closed with slight downward crease at the corners, steady gaze fixed slightly beyond the glass toward the horizon line; chin held neutral, minimal unnecessary blinking or head bobbing."
+    }
+  ]
+}

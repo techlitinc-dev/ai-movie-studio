@@ -1,0 +1,45 @@
+{
+  "titleSuggestion": "Neon Tide",
+  "logline": "On the final night before her near-future lighthouse is decommissioned, a disciplined keeper discovers that the black sea below only answers after dark — and must break her sealed protocol to reply before sunrise kills the lamp forever.",
+  "genrePromise": "Slow-burn melancholic sci-fi noir chamber drama: analog-digital maritime tactility, patient large-format symmetrical framing, and an eerie nocturnal mystery resolved through a single costly human choice rather than spectacle or exposition.",
+  "audience": "Adults who respond to contemplative, tactile near-future sci-fi shorts (in the register of atmospheric chamber mysteries and coastal noir), festival programmers, and fans of visual-acoustic storytelling with restrained performance.",
+  "entryEmotion": "Quiet, salt-worn solitude laced with institutional finality — the hushed precision of closing down a working room for the last time.",
+  "dramaticQuestion": "Will Mara seal her thirty-one-year watch in clean silence as ordered, or burn out her station's last lamp to answer a night signal from the sea that may never be explained?",
+  "emotionalMixture": "Melancholic ache mixed with hushed awe, stubborn dignity, and unresolved wonder — uplifted by courage to witness without erasing the cost of losing her post, her clean record, and her certainty.",
+  "contentBoundaries": [
+    "No gore, graphic injury, or shock horror jump-scares; tension stays psychological, acoustic, and luminous.",
+    "No sci-fi monster reveals, alien exposition dumps, or technobabble solutions — the sea's answer remains mysterious and physical.",
+    "No sentimental swelling score before Mara's physical override gesture earns it; honor restrained noir silence.",
+    "Preserve dignity and realism for an aging working woman (late 50s); avoid tropes of fragility, cognitive decline, or 'lonely old woman hallucinating.'",
+    "Keep production strictly anchored to the single Lighthouse location (lantern room, watch room, gallery deck) and Mara as the sole on-screen human character."
+  ],
+  "proposedTargetResidueOptions": [
+    {
+      "label": "Witness Over Silence",
+      "statement": "Staying quiet protects your record, but answering the unknown—even once, even at a cost—is what keeps a watch alive.",
+      "proofEventSketch": "Mara snaps the red tamper seal, brakes the warm sodium Fresnel lens downward toward the water, splices her final official log reel into the pulse emitter, and manually shutters a three-second cadence until the lamp overloads and goes dark—triggering a vast symmetrical neon-cyan ring on the sea below while the battery tape reel keeps recording.",
+      "riskNote": "Must keep Mara's cost unmistakably tangible (ruined decommissioning record, blown lamp, no neat translation) so the choice reads as costly integrity rather than reckless curiosity."
+    },
+    {
+      "label": "Grief Without Closure",
+      "statement": "You do not have to understand what answers you in the dark in order to acknowledge that something heard you.",
+      "proofEventSketch": "After Mara's deliberate three-second flash blows the filament, the station sits in ticking darkness while the sea replies once with a brighter, wider ring—offering recognition without explanation or rescue.",
+      "riskNote": "If the ending leans too passive or vague, cold viewers may miss that Mara actively forced the exchange by sacrificing the station's shutdown seal."
+    },
+    {
+      "label": "The Cost of Obedience",
+      "statement": "A clean logbook signed in silence feels safer than an unverified truth—until the last night forces you to decide what the light was actually for.",
+      "proofEventSketch": "Mara draws one straight graphite line through 'No Anomalies Observed' on her printed decommissioning checklist while the glowing neon tide swells directly underneath her darkened tower.",
+      "riskNote": "Needs careful pacing in Sequence 1 to establish the procedural pride she is giving up; otherwise crossing out the checklist line feels merely administrative."
+    }
+  ],
+  "recommendedResidueIndex": 0,
+  "targetRuntimeSec": 240,
+  "assumptionsToConfirm": [
+    "Director's moodboard image moodboard/lighting/01.png appeared as a flat solid-green placeholder swatch; visual lighting honors the explicit moodboard text note ('warm sodium' dusk beam) and sticky note ('Keep frames symmetrical') paired with the 'Neon Tide' title and noir brief.",
+    "Brief specifies Cast (1): Mara. To honor that strictly, Mara is the sole human on screen and no secondary radio dispatcher actor is introduced; the sea answers via non-human bioluminescent-optical pulses and analog-digital harmonic carrier tones.",
+    "Mara's motivation for speaking aloud is grounded in authentic keeper procedure: she dictates entries into a magnetic reel-to-reel watch log and tests a dead VHF channel as part of her decommissioning checklist.",
+    "Runtime is set to 240 seconds (4:00) for a tight, festival-ready large-format realist short with 4 sequences, 5 scenes, and 26 shots (8–11s each).",
+    "Color contrast pairs warm sodium-amber practicals (2000–2700K) against near-black coastal slate and restrained neon-cyan bioluminescent pulses from the sea (appearing strictly after full nightfall)."
+  ]
+}
