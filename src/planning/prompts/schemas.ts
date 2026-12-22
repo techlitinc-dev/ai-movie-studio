@@ -326,6 +326,148 @@ export const S7_SHOTS_SCHEMA: JsonSchema = {
   },
 };
 
+export const S7B_REVIEW_SCHEMA: JsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['verdict'],
+  properties: {
+    verdict: { type: 'string', enum: ['pass', 'pass-with-notes', 'revise'] },
+    globalNotes: { type: 'array', items: { type: 'string' } },
+    acting: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        plasticSkinRisk: { type: 'string', enum: ['low', 'medium', 'high'] },
+        artificialActingFindings: {
+          type: 'array',
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['shotKey', 'issue', 'rewrite'],
+            properties: {
+              shotKey: { type: 'string', description: 'e.g. "sc-2/1" = agent scene 2, shot order 1.' },
+              issue: { type: 'string' },
+              rewrite: { type: 'string', description: 'Replacement performance direction (observable behavior, not adjectives).' },
+            },
+          },
+        },
+        skinTextureDirective: { type: 'string', description: 'Note confirming skin-texture / no-retouching clauses were added to prompts.' },
+      },
+    },
+    mood: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        paletteLightCoherence: { type: 'string', enum: ['pass', 'fail'] },
+        findings: {
+          type: 'array',
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['sceneId', 'issue', 'fix'],
+            properties: {
+              sceneId: { type: 'string' },
+              issue: { type: 'string' },
+              fix: { type: 'string' },
+            },
+          },
+        },
+      },
+    },
+    cinematic: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        unmotivatedCameraFindings: {
+          type: 'array',
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['shotKey', 'issue', 'fix'],
+            properties: {
+              shotKey: { type: 'string' },
+              issue: { type: 'string' },
+              fix: { type: 'string' },
+            },
+          },
+        },
+        coverageNotes: { type: 'array', items: { type: 'string' } },
+      },
+    },
+    story: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        logicHoles: {
+          type: 'array',
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['where', 'issue', 'fix'],
+            properties: {
+              where: { type: 'string' },
+              issue: { type: 'string' },
+              fix: { type: 'string' },
+            },
+          },
+        },
+        agencyChecks: { type: 'string', enum: ['pass', 'fail'] },
+      },
+    },
+    dialogue: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        replacedLines: {
+          type: 'array',
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['lineId', 'before', 'after', 'why'],
+            properties: {
+              lineId: { type: 'string', description: 'Agent numbering, e.g. "sc2-line-1".' },
+              before: { type: 'string' },
+              after: { type: 'string' },
+              why: { type: 'string' },
+            },
+          },
+        },
+        aloudRhythm: { type: 'string', enum: ['pass', 'fail'] },
+      },
+    },
+    promptPatches: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        imagePromptPatches: {
+          type: 'array',
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['shotKey', 'replace'],
+            properties: {
+              shotKey: { type: 'string' },
+              replace: { type: 'string', description: 'Full replacement image prompt.' },
+            },
+          },
+        },
+        videoPromptPatches: {
+          type: 'array',
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['shotKey', 'replace'],
+            properties: {
+              shotKey: { type: 'string' },
+              replace: { type: 'string', description: 'Full replacement video prompt.' },
+            },
+          },
+        },
+      },
+    },
+  },
+};
+
 export const STAGE_SCHEMA_REGISTRY: Record<string, JsonSchema> = {
   's1-contract': S1_CONTRACT_SCHEMA,
   's2-story': S2_STORY_SCHEMA,
@@ -334,4 +476,5 @@ export const STAGE_SCHEMA_REGISTRY: Record<string, JsonSchema> = {
   's5-scenes': S5_SCENES_SCHEMA,
   's6-polish': S6_PATCHES_SCHEMA,
   's7-shots': S7_SHOTS_SCHEMA,
+  's7b-review': S7B_REVIEW_SCHEMA,
 };

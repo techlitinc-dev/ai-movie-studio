@@ -6,6 +6,8 @@
  */
 
 import type { ReferenceItem, StoryBible } from '../types';
+import { createDefaultCategorizedMoodboard, type CategorizedMoodboard, type MoodboardItem } from '../data/moodboardTypes';
+import { encode } from '../utils/helpers';
 import type { MoviePlan } from '../planning/types';
 import { applyPlanTransaction, initMoviePlan } from '../planning/store';
 import { computeContentHash } from '../planning/hash';
@@ -17,6 +19,9 @@ import { S4BeatsEngine } from '../planning/stages/s4Beats';
 import { S5ScenesEngine } from '../planning/stages/s5Scenes';
 import { S6PolishEngine } from '../planning/stages/s6Polish';
 import { S7ShotsEngine } from '../planning/stages/s7Shots';
+import { S7bReviewEngine } from '../planning/stages/s7bReview';
+import { auditH3MechanicalPrompt, assertDialogueInPrompt } from '../prompt-profiles/h3Common';
+import { resolveMediaBackend } from '../prompt-profiles/resolveMediaBackend';
 import type { StageEngine } from '../planning/stages/engineTypes';
 import { DomainValidationError } from '../planning/stages/engineTypes';
 import { readZip, zipEntryText, type ZipEntry } from './zip';
@@ -28,6 +33,12 @@ import {
   projectReferencesFromPlan,
   type SceneReferenceExtras,
 } from '../services/referenceProjection';
+
+import {
+  computePlanShardHash,
+  computeShardHash,
+  type PlanShardData,
+} from '../planning/shards';
 
 type ElectronProjectApi = {
   selectFile?: (payload?: { filters?: Array<{ name: string; extensions: string[] }> }) => Promise<string | null>;
@@ -48,6 +59,8 @@ export type ImportAgentPackResult = {
   plan?: MoviePlan;
   referencesNext?: ReferenceItem[];
   storyBiblePatch?: Partial<StoryBible>;
+  /** Merged moodboard when the package carried moodboard items/images (round-trip). */
+  moodboardNext?: CategorizedMoodboard;
   stagesApplied: string[];
   warnings: string[];
   stats?: { sequences: number; beats: number; scenes: number; shots: number; lines: number; characters?: number; environments?: number; props?: number };
@@ -242,12 +255,34 @@ export const applyAgentPackEntries = async (input: {
 
     const sequenceIds = () => plan.sequences.map((s) => s.id);
 
-    // Agent-side scene numbering ("sc-1") is positional: plan scene ids in creation order.
+    // Agent-side scene numbering ("sc-1") is positional: scenes created by this import's
+    // s5 stage, in creation order. When s5 is absent (shots-only pack) or scenes already
+    // existed in the plan, fall back positionally to the plan's own scene order.
     const orderedSceneIds: string[] = [];
+    let warnedPositionalFallback = false;
+    const sceneByAgentNumber = (sceneNum: number) => {
+      const createdId = orderedSceneIds[sceneNum - 1];
+      const scene = createdId
+        ? plan.scenes.find((s) => s.id === createdId)
+        : plan.scenes[sceneNum - 1];
+      if (scene && !createdId && !warnedPositionalFallback) {
+        warnedPositionalFallback = true;
+        result.warnings.push(
+          'Agent scene numbers (sc-N) were resolved positionally against the existing plan scenes — include stages/s5-scenes.json in the package for unambiguous mapping.',
+        );
+      }
+      return scene;
+    };
     const mapAgentSceneRef = (raw: unknown): string | null => {
       const match = AGENT_SCENE_NUM_RE.exec(String(raw ?? '').trim());
       if (!match) return null;
-      return orderedSceneIds[Number(match[1]) - 1] ?? null;
+      return sceneByAgentNumber(Number(match[1]))?.id ?? null;
+    };
+    const mapAgentLineRef = (raw: unknown): string | null => {
+      if (typeof raw !== 'string') return null;
+      const match = AGENT_LINE_NUM_RE.exec(raw.trim());
+      if (!match) return null;
+      return sceneByAgentNumber(Number(match[1]))?.dialogueLines[Number(match[2]) - 1]?.id ?? null;
     };
     const resolveSceneRef = (raw: unknown, knownScenes: Set<string>): string | null => {
       const direct = normalizeSceneId(raw);
@@ -256,10 +291,68 @@ export const applyAgentPackEntries = async (input: {
       return mapped && knownScenes.has(mapped) ? mapped : null;
     };
 
+    // Per-sequence shard packs (large-film layout): plan-shards/seq-N.json drive s4/s5/s7
+    // for the sequences listed in CHANGES.json (incremental) or all shard files present.
+    const SHARD_PATH_RE = /^(?:.*\/)?plan-shards\/(seq-\d+)\.json$/i;
+    const shardEntries = entries.filter((entry) => SHARD_PATH_RE.test(normalizeZipEntryPath(entry.path)));
+    const changesRaw = getJson('CHANGES.json') as
+      | { sequences?: Array<{ sequenceId?: unknown; hash?: unknown }> }
+      | undefined;
+    const changesFilter = new Set<string>(
+      Array.isArray(changesRaw?.sequences)
+        ? changesRaw.sequences
+            .map((entry) => normalizeSequenceId(entry?.sequenceId))
+            .filter((id): id is string => Boolean(id))
+        : [],
+    );
+    const shardDrivenSequences = new Set<string>();
+    if (shardEntries.length > 0) {
+      const sorted = [...shardEntries].sort((a, b) =>
+        normalizeZipEntryPath(a.path).localeCompare(normalizeZipEntryPath(b.path)));
+      for (const entry of sorted) {
+        const seqId = SHARD_PATH_RE.exec(normalizeZipEntryPath(entry.path))?.[1]?.toLowerCase();
+        if (!seqId) continue;
+        if (changesFilter.size > 0 && !changesFilter.has(seqId)) continue;
+        const data = JSON.parse(zipEntryText(entry)) as PlanShardData;
+        const incomingHash = computeShardHash(data);
+        let currentHash: string | null = null;
+        try {
+          currentHash = existingPlan ? computePlanShardHash(existingPlan, seqId) : null;
+        } catch {
+          currentHash = null; // sequence not in current plan
+        }
+        if (currentHash === incomingHash) continue; // unchanged content
+        plan = applyPlanTransaction(
+          plan,
+          (draft) => {
+            const idx = draft.sequences.findIndex((s) => s.id === seqId);
+            if (idx >= 0) draft.sequences[idx] = { ...draft.sequences[idx], ...data.sequence, id: seqId };
+            else draft.sequences.push({ ...data.sequence, id: seqId });
+          },
+          { actor: 'human-ui', nowIso: new Date().toISOString(), nodeIdsTouched: ['sequences'] },
+        );
+        if (data.beats.length > 0) runEngine(S4BeatsEngine, { beats: data.beats }, { sequenceId: seqId }, `s4-beats (${seqId})`);
+        if (data.scenes.length > 0) {
+          const before = new Set(plan.scenes.map((s) => s.id));
+          runEngine(S5ScenesEngine, { scenes: data.scenes }, { sequenceId: seqId }, `s5-scenes (${seqId})`);
+          for (const scene of plan.scenes) {
+            if (!before.has(scene.id)) orderedSceneIds.push(scene.id);
+          }
+        }
+        if (data.shots.length > 0) runEngine(S7ShotsEngine, { shots: data.shots }, { sequenceId: seqId }, `s7-shots (${seqId})`);
+        shardDrivenSequences.add(seqId);
+      }
+      if (shardDrivenSequences.size > 0) {
+        result.warnings.push(
+          `Applied ${shardDrivenSequences.size} sequence shard(s)${changesFilter.size > 0 ? ' listed in CHANGES.json' : ''}.`,
+        );
+      }
+    }
+
     // Cross-stage inference: shots link agent scene numbers ("sc-2") to sequence-keyed beats
     // ("seq1-beat-1"), from which we learn which sequence each flat scenes-list entry
     // belongs to when the agent did not use perSequence grouping.
-    const s7raw = getJson('stages/s7-shots.json');
+    const s7raw = shardDrivenSequences.size === 0 ? getJson('stages/s7-shots.json') : undefined;
     const agentSceneSeq = new Map<number, string>();
     const agentSceneSeqConflict = new Set<number>();
     const agentSceneBeats = new Map<number, string[]>();
@@ -333,7 +426,7 @@ export const applyAgentPackEntries = async (input: {
       fail();
     };
 
-    const s4raw = getJson('stages/s4-beats.json');
+    const s4raw = shardDrivenSequences.size === 0 ? getJson('stages/s4-beats.json') : undefined;
     if (s4raw !== undefined) {
       for (const group of resolveGroups(s4raw, 'beats', 'stages/s4-beats.json')) {
         if (group.items.length === 0) continue;
@@ -341,7 +434,7 @@ export const applyAgentPackEntries = async (input: {
       }
     }
 
-    const s5raw = getJson('stages/s5-scenes.json');
+    const s5raw = shardDrivenSequences.size === 0 ? getJson('stages/s5-scenes.json') : undefined;
     if (s5raw !== undefined) {
       for (const group of resolveGroups(s5raw, 'scenes', 'stages/s5-scenes.json', { inferFromAgentScenes: true })) {
         if (group.items.length === 0) continue;
@@ -352,13 +445,14 @@ export const applyAgentPackEntries = async (input: {
         }
       }
       // Link scenes to the beats the agent attached to them via s7 ("sc-2" ↔ "seq1-beat-3").
-      if (agentSceneBeats.size > 0 && orderedSceneIds.length > 0 && plan.beats.length > 0) {
+      if (agentSceneBeats.size > 0 && plan.beats.length > 0) {
         const nowIso = new Date().toISOString();
         plan = applyPlanTransaction(
           plan,
           (draft) => {
             for (const [sceneNum, keys] of agentSceneBeats) {
-              const scene = draft.scenes.find((sc) => sc.id === orderedSceneIds[sceneNum - 1]);
+              const sceneId = orderedSceneIds[sceneNum - 1] ?? plan.scenes[sceneNum - 1]?.id;
+              const scene = sceneId ? draft.scenes.find((sc) => sc.id === sceneId) : undefined;
               if (!scene) continue;
               const beatIds = [...new Set(
                 keys
@@ -389,15 +483,13 @@ export const applyAgentPackEntries = async (input: {
                 const o = { ...(op as Record<string, unknown>) };
                 if (typeof o.lineId === 'string') {
                   const m = AGENT_LINE_NUM_RE.exec(o.lineId.trim());
-                  const lineId = m
-                    ? plan.scenes.find((s) => s.id === (orderedSceneIds[Number(m[1]) - 1] ?? ''))?.dialogueLines[Number(m[2]) - 1]?.id
-                    : undefined;
+                  const lineId = m ? mapAgentLineRef(o.lineId) : undefined;
                   if (lineId) o.lineId = lineId;
                 }
                 if (typeof o.blockId === 'string') {
                   const m = AGENT_BLOCK_NUM_RE.exec(o.blockId.trim());
                   const blockId = m
-                    ? plan.scenes.find((s) => s.id === (orderedSceneIds[Number(m[1]) - 1] ?? ''))?.blocks[Number(m[2]) - 1]?.id
+                    ? sceneByAgentNumber(Number(m[1]))?.blocks[Number(m[2]) - 1]?.id
                     : undefined;
                   if (blockId) o.blockId = blockId;
                 }
@@ -417,16 +509,20 @@ export const applyAgentPackEntries = async (input: {
 
     if (s7raw !== undefined) {
       const knownScenes = new Set(plan.scenes.map((s) => s.id));
+      // At large-plan scale, positional sc-N ids are ambiguous — require explicit ids.
+      if (knownScenes.size > 50) {
+        const usesPositional = groupBySequence(s7raw, 'shots')
+          .flatMap((g) => g.items)
+          .some((shot) => AGENT_SCENE_NUM_RE.test(String((shot as Record<string, unknown> | null)?.sceneId ?? '').trim()));
+        if (usesPositional) {
+          throw new Error(
+            'stages/s7-shots.json uses positional scene ids (sc-N) in a plan with more than 50 scenes. Use explicit scene-seq-<n>-<m> ids at this scale.',
+          );
+        }
+      }
       const knownBeats = new Set(plan.beats.map((b) => b.id));
       const knownLineIds = new Set(plan.scenes.flatMap((s) => s.dialogueLines.map((l) => l.id)));
       const sceneSeqById = new Map(plan.scenes.map((s) => [s.id, s.sequenceId]));
-      const mapAgentLineRef = (raw: unknown): string | null => {
-        if (typeof raw !== 'string') return null;
-        const match = AGENT_LINE_NUM_RE.exec(raw.trim());
-        if (!match) return null;
-        const scene = plan.scenes.find((s) => s.id === (orderedSceneIds[Number(match[1]) - 1] ?? ''));
-        return scene?.dialogueLines[Number(match[2]) - 1]?.id ?? null;
-      };
       const shotsBySequence = new Map<string, Array<Record<string, unknown>>>();
       for (const shot of groupBySequence(s7raw, 'shots').flatMap((g) => g.items)) {
         const s = { ...((shot ?? {}) as Record<string, unknown>) };
@@ -483,6 +579,113 @@ export const applyAgentPackEntries = async (input: {
         { actor: 'human-ui', nowIso, nodeIdsTouched: ['shots'] },
       );
       result.stagesApplied.push('s7-prompts');
+    }
+
+    // Director's Review (optional in older packs, expected in v2): dialogue rewrites and
+    // prompt patches are validated and applied through the real s7b engine.
+    const s7braw = getJson('stages/s7b-review.json');
+    if (s7braw !== undefined) {
+      const raw = s7braw as Record<string, unknown>;
+      const dialogue = (raw.dialogue && typeof raw.dialogue === 'object' ? raw.dialogue : {}) as Record<string, unknown>;
+      const replacedLines = Array.isArray(dialogue.replacedLines)
+        ? dialogue.replacedLines.map((entry) => {
+            if (!entry || typeof entry !== 'object') return entry;
+            const line = { ...(entry as Record<string, unknown>) };
+            if (typeof line.lineId === 'string') {
+              const mapped = mapAgentLineRef(line.lineId);
+              if (mapped) line.lineId = mapped;
+            }
+            return line;
+          })
+        : dialogue.replacedLines;
+      runEngine(
+        S7bReviewEngine,
+        { ...raw, dialogue: { ...dialogue, replacedLines } },
+        { sceneIds: plan.scenes.map((s) => s.id) },
+        's7b-review',
+      );
+      const review = plan.directorReview;
+      if (review) {
+        if (review.verdict !== 'pass') {
+          result.warnings.push(
+            `Director's Review verdict: ${review.verdict} — ${review.findingCount} finding(s), ` +
+              `${review.appliedDialogueRewrites} dialogue rewrite(s), ${review.appliedPromptPatches} prompt patch(es) applied.`,
+          );
+        }
+        for (const note of review.globalNotes.slice(0, 5)) {
+          result.warnings.push(`Director's Review: ${note}`);
+        }
+        for (const finding of review.findings ?? []) {
+          if (result.warnings.length > 40) break;
+          result.warnings.push(
+            `Director's Review [${finding.category}]${finding.where ? ` ${finding.where}` : ''}: ${finding.issue}` +
+              `${finding.fix ? ` → ${finding.fix}` : ''}`,
+          );
+        }
+      }
+    } else if (plan.shots.length > 0) {
+      result.warnings.push(
+        "This package has no stages/s7b-review.json (Director's Review) — acting, mood, cinematic, story and dialogue were not independently audited.",
+      );
+    }
+
+    // Compiled-prompt coverage + H3 mechanical lint (pure verifier, works on any pack).
+    if (plan.shots.length > 0) {
+      const missingPromptShots: string[] = [];
+      for (const shot of plan.shots) {
+        const label = `${shot.sceneId}#${shot.orderInScene + 1}`;
+        // Mechanical anti-plastic guard: a prompt that puts people on camera must carry
+        // a skin-texture clause, even if the agent ignored the written rules.
+        const sceneForShot = plan.scenes.find((sc) => sc.id === shot.sceneId);
+        if ((sceneForShot?.presentCharacterIds?.length ?? 0) > 0) {
+          const imagePrompt = (shot.lastCompiledImagePrompt ?? '').trim();
+          if (imagePrompt && !/\bskin\b/i.test(imagePrompt)) {
+            result.warnings.push(
+              `Shot ${label}: scene has on-camera characters but the image prompt has no skin-texture clause — add "natural skin texture, no beauty retouching".`,
+            );
+          }
+        }
+        const prompt = (shot.lastCompiledPrompt ?? '').trim();
+        if (!prompt) {
+          missingPromptShots.push(label);
+          continue;
+        }
+        const modelId = shot.preferredVideoModel;
+        if (!modelId) continue;
+        const backend = resolveMediaBackend(modelId, { kind: 'video' });
+        if (!backend.backendKey.startsWith('h3-')) continue;
+        const spoken = shot.spokenLines.filter((l) => (l.surfaceText ?? '').trim());
+        const vocalEventKinds: Array<'on-camera' | 'os' | 'vo'> = spoken.map((l) =>
+          l.presentationInShot === 'voiceover-over-action'
+            ? ('vo' as const)
+            : l.presentationInShot === 'speaker-O.S.-reaction-shot'
+              ? ('os' as const)
+              : ('on-camera' as const),
+        );
+        const issues = [
+          ...auditH3MechanicalPrompt(prompt, {}),
+          ...assertDialogueInPrompt(
+            prompt,
+            spoken.map((l) => l.surfaceText),
+            {
+              speakerKeys: spoken.map((l) => l.speakerRefId || l.speakerLabel),
+              vocalEventKinds,
+            },
+          ),
+        ];
+        const errors = issues.filter((i) => i.severity === 'error');
+        if (errors.length > 0) {
+          result.warnings.push(
+            `Shot ${label}: H3 prompt lint (${modelId}): ${errors.map((e) => e.ruleId).join(', ')}`,
+          );
+        }
+      }
+      if (missingPromptShots.length > 0) {
+        result.warnings.push(
+          `No compiled generation prompt for ${missingPromptShots.length} shot(s): ` +
+            `${missingPromptShots.slice(0, 8).join(', ')}${missingPromptShots.length > 8 ? '…' : ''}.`,
+        );
+      }
     }
 
     if (result.stagesApplied.length === 0) {
@@ -568,6 +771,84 @@ export const applyAgentPackEntries = async (input: {
         },
         { actor: 'human-ui', nowIso: new Date().toISOString(), nodeIdsTouched: ['characters'] },
       );
+    }
+
+    // Round-trip: approved reference images carried in the package attach to the matching
+    // projected references by name + type, so imported plans keep their faces and places.
+    const MIME_BY_EXT: Record<string, string> = {
+      png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp',
+      gif: 'image/gif', svg: 'image/svg+xml', bmp: 'image/bmp', avif: 'image/avif',
+    };
+    const imageEntryDataUrl = (imageFile: unknown): string | null => {
+      if (typeof imageFile !== 'string' || !imageFile.trim()) return null;
+      const entry = findEntry(imageFile.trim());
+      if (!entry) return null;
+      const ext = (imageFile.split('.').pop() ?? 'png').toLowerCase();
+      return `data:${MIME_BY_EXT[ext] ?? 'image/png'};base64,${encode(entry.data)}`;
+    };
+    const refManifestRaw = getJson('references/references.json') as { references?: Array<Record<string, unknown>> } | undefined;
+    if (Array.isArray(refManifestRaw?.references)) {
+      let attached = 0;
+      for (const manifestRef of refManifestRaw.references) {
+        const url = imageEntryDataUrl(manifestRef?.imageFile);
+        const name = String(manifestRef?.name ?? '').trim().toLowerCase();
+        const type = String(manifestRef?.type ?? '').trim().toLowerCase();
+        if (!url || !name) continue;
+        const target = refProjection.references.find(
+          (r) => r.name.trim().toLowerCase() === name && (!type || r.type === type),
+        );
+        if (!target) continue;
+        target.imageUrl = url;
+        attached += 1;
+      }
+      if (attached > 0) result.warnings.push(`Attached ${attached} reference image(s) carried in the package.`);
+    }
+
+    // Round-trip: moodboard items/notes/images returned in the package merge into the board.
+    const moodManifestRaw = getJson('moodboard/moodboard.json') as { items?: Array<Record<string, unknown>> } | undefined;
+    if (Array.isArray(moodManifestRaw?.items)) {
+      const baseBoard: CategorizedMoodboard = storyBible.categorizedMoodboard ?? createDefaultCategorizedMoodboard();
+      const knownSourceUrls = new Set(
+        baseBoard.items.map((item) => item.sourceUrl).filter((value): value is string => Boolean(value)),
+      );
+      const importedItems: MoodboardItem[] = [];
+      moodManifestRaw.items.forEach((manifestItem, index) => {
+        const sourceUrl = typeof manifestItem?.sourceUrl === 'string' ? manifestItem.sourceUrl : '';
+        if (sourceUrl && knownSourceUrls.has(sourceUrl)) return;
+        const webUrl = /^https?:\/\//i.test(sourceUrl) ? sourceUrl : '';
+        const url = imageEntryDataUrl(manifestItem?.imageFile) ?? webUrl;
+        const kind = manifestItem?.kind === 'text' || manifestItem?.kind === 'note' ? manifestItem.kind : 'image';
+        const text = typeof manifestItem?.text === 'string' ? manifestItem.text : '';
+        if (kind === 'image' && !url) return;
+        let categoryId = typeof manifestItem?.categoryId === 'string' && manifestItem.categoryId
+          ? manifestItem.categoryId
+          : 'uncategorized';
+        if (!baseBoard.categories.some((cat) => cat.id === categoryId)) categoryId = 'uncategorized';
+        importedItems.push({
+          id: `mood-import-${index + 1}-${Date.now().toString(36)}`,
+          kind,
+          url: url || undefined,
+          text: text || undefined,
+          label: String(manifestItem?.label ?? ''),
+          notes: typeof manifestItem?.notes === 'string' ? manifestItem.notes : undefined,
+          categoryId,
+          createdAt: new Date().toISOString(),
+          sourceType: 'upload',
+          sourceUrl: sourceUrl || undefined,
+          sourceLabel: typeof manifestItem?.sourceLabel === 'string' ? manifestItem.sourceLabel : undefined,
+          layout: {
+            x: 80 + (importedItems.length % 5) * 360,
+            y: 80 + Math.floor(importedItems.length / 5) * 300,
+            width: 320,
+            height: 240,
+            zIndex: baseBoard.items.length + importedItems.length + 1,
+          },
+        });
+      });
+      if (importedItems.length > 0) {
+        result.moodboardNext = { ...baseBoard, items: [...baseBoard.items, ...importedItems] };
+        result.warnings.push(`Imported ${importedItems.length} moodboard item(s) carried in the package.`);
+      }
     }
 
     result.referencesNext = refProjection.references;

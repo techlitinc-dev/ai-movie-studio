@@ -967,8 +967,21 @@ export type MoviePlan = {
     predictedRisks?: string[];
   }>;
   audienceSummaryReports?: AudienceSummaryReport[];
+  /** Disk sharding: when the plan is stored as a manifest + per-sequence shard files. */
+  shardFiles?: Array<{ sequenceId: string; file: string; hash: string }>;
   nodeBuiltAgainst: Record<string, Record<string, number>>;
   scriptAssemblyMeta?: { lastAssembledHash: string; updatedAt: string };
+  /** Result of the last Director's Review (s7b-review) run, for UI surfacing. */
+  directorReview?: {
+    verdict: 'pass' | 'pass-with-notes' | 'revise';
+    globalNotes: string[];
+    findingCount: number;
+    appliedDialogueRewrites: number;
+    appliedPromptPatches: number;
+    findings?: Array<{ category: string; where: string; issue: string; fix?: string }>;
+    /** Two-tier review: per-sequence verdicts aggregated by the rollup pass. */
+    rollupBySequence?: Array<{ sequenceId: string; verdict: 'pass' | 'pass-with-notes' | 'revise'; findings: number }>;
+  };
   creativeBrief?: string;
   bannedCliches?: string[];
   storyCardLockedFields?: string[];

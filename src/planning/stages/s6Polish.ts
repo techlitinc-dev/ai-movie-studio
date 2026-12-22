@@ -70,6 +70,13 @@ export const applyScenePatches = (
           line.language || 'en',
           line.delivery?.pace || 'normal',
         );
+        // Keep shot-level spokenLines snapshots in sync — projections and prompt
+        // verification read surfaceText from the snapshot when the line is unavailable.
+        for (const shot of draft.shots) {
+          for (const ref of shot.spokenLines) {
+            if (ref.dialogueLineId === op.lineId) ref.surfaceText = op.newText;
+          }
+        }
         changed = true;
       } else if (op.op === 'cut-line' && op.lineId) {
         const idx = scene.dialogueLines.findIndex((l) => l.id === op.lineId);

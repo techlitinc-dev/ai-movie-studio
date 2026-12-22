@@ -44,6 +44,16 @@ import {
   hydrateMoviePlanFromPersistence,
   sanitizeMoviePlanForPersistence,
 } from '../planning/persistence.ts';
+import {
+  isShardedPlanManifest,
+  mergePlanShards,
+  splitPlanToShards,
+  type PlanShardData,
+} from '../planning/shards.ts';
+import type { MoviePlan } from '../planning/types.ts';
+
+/** Last-written shard hashes per project folder — drives dirty-shard-only writes on save. */
+const lastWrittenShardHashes = new Map<string, Map<string, string>>();
 
 type ProjectSnapshot = {
   storyBible: StoryBible;
@@ -1287,10 +1297,29 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
 
   if (activeMoviePlan && api.writeProjectFile) {
     const sanitizedPlan = sanitizeMoviePlanForPersistence(activeMoviePlan);
+    const { manifest, shards } = splitPlanToShards(sanitizedPlan);
+    const prevHashes = lastWrittenShardHashes.get(folderPath);
+    const nextHashes = new Map<string, string>();
+    // Drop shard files whose sequence disappeared (e.g. sequence deleted).
+    if (api.deleteProjectFile && prevHashes) {
+      for (const [file] of prevHashes) {
+        if (!shards.some((shard) => shard.file === file)) {
+          await api.deleteProjectFile({ folderPath, relativePath: file }).catch(() => undefined);
+        }
+      }
+    }
+    // Write only dirty shards; the manifest goes last so a crash mid-write leaves
+    // the previous manifest (which tolerates missing shards on load).
+    for (const shard of shards) {
+      nextHashes.set(shard.file, shard.hash);
+      if (prevHashes?.get(shard.file) === shard.hash) continue;
+      await api.writeProjectFile({ folderPath, relativePath: shard.file, data: shard.json, encoding: 'utf8' });
+    }
+    lastWrittenShardHashes.set(folderPath, nextHashes);
     await api.writeProjectFile({
       folderPath,
       relativePath: STORY_PLAN_FILENAME,
-      data: JSON.stringify(sanitizedPlan),
+      data: JSON.stringify(manifest),
       encoding: 'utf8',
     });
   }
@@ -1473,7 +1502,25 @@ export const loadProjectFromFolder = async (folderPath: string) => {
         const rawPlan = new TextDecoder().decode(planBytes);
         const parsedPlan = JSON.parse(rawPlan);
         if (isValidMoviePlanPayload(parsedPlan)) {
-          const hydrated = hydrateMoviePlanFromPersistence(parsedPlan, mediaItems);
+          let planPayload: MoviePlan = parsedPlan;
+          if (isShardedPlanManifest(parsedPlan)) {
+            // Reassemble per-sequence shards (large-film storage format).
+            const shardPayloads: Array<{ file: string; data: PlanShardData }> = [];
+            for (const ref of parsedPlan.shardFiles ?? []) {
+              try {
+                const shardBytes = await api.readProjectFile!({ folderPath: resolvedFolderPath, relativePath: ref.file });
+                if (shardBytes) shardPayloads.push({ file: ref.file, data: JSON.parse(new TextDecoder().decode(shardBytes)) });
+              } catch (error) {
+                console.warn(`[projectService] Could not read plan shard ${ref.file}:`, error);
+              }
+            }
+            const merged = mergePlanShards(parsedPlan, shardPayloads);
+            for (const issue of merged.issues) {
+              console.warn(`[projectService] Plan shard issue: ${issue.file}: ${issue.message}`);
+            }
+            planPayload = merged.plan;
+          }
+          const hydrated = hydrateMoviePlanFromPersistence(planPayload, mediaItems);
           storyBible = {
             ...storyBible,
             moviePlan: hydrated,

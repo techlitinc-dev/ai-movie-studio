@@ -22,7 +22,8 @@ const STAGE_FILES: Array<{ file: string; id: string; required: boolean; summary:
   { file: 'stages/s5-scenes.json', id: 's5-scenes', required: true, summary: 'Scene cards: slugline, cast, goal/conflict/turn, acting per character, full dialogue lines with subtext and delivery.' },
   { file: 'stages/s6-polishes.json', id: 's6-polish', required: false, summary: 'Optional Dialogue Doctor patches over s5 scenes.' },
   { file: 'stages/s7-shots.json', id: 's7-shots', required: true, summary: 'Shot contracts: per scene, linked beats, framing, camera + whyMove, performance, lighting, sound, linked dialogue lines.' },
-  { file: 'stages/s7-prompts.json', id: 's7-prompts', required: false, summary: 'Optional per-shot generation prompts (imagePrompt + videoPrompt) keyed by sceneId + orderInScene.' },
+  { file: 'stages/s7-prompts.json', id: 's7-prompts', required: false, summary: 'Optional per-shot generation prompts (imagePrompt + videoPrompt) keyed by sceneId + orderInScene. Every prompt must carry minute production detail — shot size, angle, placement, identity/wardrobe locks, environment anchors, lighting direction + color temperature, palette, texture/no-retouch clauses, timed beats, micro-behaviors, specific sound, and continuity in/out.' },
+  { file: 'stages/s7b-review.json', id: 's7b-review', required: true, summary: "Director's Review — hostile-critic pass over the finished package: acting realism (no artificial acting, no plastic skin), mood/palette coherence, cinematic design, story logic, dialogue rewrites, and full-replacement prompt patches." },
 ];
 
 export const buildPlanSchemaDoc = (): string => {
@@ -53,8 +54,16 @@ export const buildPlanSchemaDoc = (): string => {
               properties: {
                 sceneId: { type: 'string', description: 'Scene id as used in s5/s7 (e.g. "sc-1").' },
                 orderInScene: { type: 'integer', minimum: 1, description: 'Shot order within the scene, 1-based.' },
-                imagePrompt: { type: 'string', description: 'Full still-image generation prompt for the key frame.' },
-                videoPrompt: { type: 'string', description: 'Full motion/video generation prompt.' },
+                imagePrompt: {
+                  type: 'string',
+                  description:
+                    'Full still-image generation prompt for the key frame. One frozen instant (no motion verbs). Must include: shot size + camera height/angle + subject placement; identity locks (hair, fabric, wear, props, handedness); environment anchors (geometry, furniture, fg/mg/bg, geography side, eyeline); lighting (source direction, hardness, Kelvin temperature, practicals, time/weather); 2-3 named palette colors; texture/optics with "natural skin texture, no beauty retouching"; continuity matches to the previous shot; exclusions.',
+                },
+                videoPrompt: {
+                  type: 'string',
+                  description:
+                    'Full motion/video generation prompt. MiniMax H3 style: subject_definitions, summary, retention_analysis, detailed_description, overall_soundscape, non_diegetic_music. Timed beats with second ranges ("From 0s to 3s ..."); acting as baseline -> trigger -> restrained visible cue -> settled state with named micro-behaviors; one main camera move (type + amplitude + speed + why) or explicit locked-off; specific sound (room tone, per-action foley, <d>[Language] dialogue with (SN) ids); identity/wardrobe/light locks; incoming/outgoing continuity state.',
+                },
                 preferredImageModel: { type: 'string' },
                 preferredVideoModel: { type: 'string' },
               },
@@ -149,21 +158,47 @@ production package; AI Movie Studio imports it and generates the media.
    psychology — never raw emotion adjectives. Continuity states carry forward.
 8. Shots: motivate every camera move (\`cameraWhyMove\`; locked-off is valid), respect the
    180° axis, cut on completed thoughts/actions, and link every shot to its beat(s).
-9. When writing \`stages/s7-prompts.json\`, compile full, model-ready prompts: image prompt
-   (one frozen key frame, identity/wardrobe/lighting locks) and video prompt
-   (MiniMax H3 style: temporal beats + audio, preserve/change locks). Include them for
-   every shot — the studio will store them as the compiled prompts.
+9. When writing \`stages/s7-prompts.json\`, compile full, model-ready prompts with MINUTE
+   production detail — a stranger could shoot the shot from your text alone:
+   IMAGE prompt (one frozen instant, no motion verbs): shot size + camera height/angle +
+   subject screen placement; identity locks down to hair strands, fabric, wear and
+   condition, signature props/jewelry, visible handedness; environment anchors (room
+   geometry, key furniture, foreground/midground/background, geography side + eyeline
+   direction); lighting (source direction, hardness, color temperature in Kelvin, practicals,
+   time of day/weather); 2–3 named palette colors; texture/optics (grain, lens feel, depth
+   of field, natural skin texture, no beauty retouching); continuity matches to the previous
+   shot (wardrobe/prop/light state); exclusions (no text, no watermark, no extra people).
+   VIDEO prompt (MiniMax H3 style): the six official sections; timed beats with second
+   ranges that fit the duration ("From 0s to 3s …"); acting as baseline → trigger →
+   restrained visible cue → settled state with named micro-behaviors (a blink, one swallow,
+   a breath, a hand that stops); exactly one main camera move (type + amplitude + speed +
+   why) or an explicit locked-off statement; specific sound (room tone, per-action foley,
+   dialogue verbatim in <d>[Language] …</d> with (SN) ids when spoken); identity/wardrobe/
+   light locks repeated; incoming state from the previous shot and outgoing state to the
+   next. Include them for every shot — the studio will store them as the compiled prompts.
 10. Quality bar: a human director could shoot your package without asking a single
     clarification question. If a choice is ambiguous, decide and log it in \`stages/NOTES.md\`.
+11. Acting must read as real human behavior: baseline → trigger → restrained visible cue →
+    settled state. Never stack emotion adjectives, never write posed symmetric faces, and
+    never leave a prompt without a natural-skin-texture / no-retouching clause.
+12. After all stages, run the Director's Review (\`stages/s7b-review.json\`) and rewrite
+    weak spots — do not just annotate them.
 
 ## Package contents
 
 - \`brief.md\` — story idea, logline, world, characters, director persona, style
 - \`moodboard/\` — director's visual references (${input.moodboardImageCount} image(s)) + \`moodboard.json\` (categories, notes, sticky notes)
+- \`references/\` — approved character & environment reference images from the project (if any) + \`references.json\` manifest; treat these as the locked faces and places
 - \`skills/\` — the studio's ai-film craft skills (read them)
 ${skillsList.split('\n').map((l) => `  ${l}`).join('\n')}
 - \`templates/plan.schema.json\` — exact output schemas per stage
-- \`plan.json\` — current Story Spine plan state. ${planNote}
+- \`plan.json\` — Story Spine manifest (contract, story, characters, gates). The per-sequence
+  content lives in \`plan-shards/seq-N.json\` — read those for beats/scenes/shots.
+  ${planNote}
+- \`plan-shards/seq-N.json\` — one shard per sequence (beats, scenes, shots, sequence card).
+  Edit shards in place for the sequences you change; keep ids stable.
+- \`CHANGES.json\` — sequence hashes. Re-export it listing only the sequences you actually
+  modified (with their new hashes) so the studio re-imports just those.
 
 ## What you write (stages/)
 
@@ -171,7 +206,8 @@ ${stageList}
 
 ## Hand back
 
-Put your stage files in \`stages/\` (and prompts in \`stages/s7-prompts.json\`), re-zip the
+Put your stage files in \`stages/\` (prompts in \`stages/s7-prompts.json\`, the Director's
+Review in \`stages/s7b-review.json\`), re-zip the
 folder, and the director imports it in AI Movie Studio → Script Hub → "Import Agent Package".
 Everything written above autofills: contract, story, characters and acting bibles,
 environments, props, beats, screenplay, shot contracts, and per-shot generation
@@ -188,22 +224,54 @@ it and generate every asset. Work in this folder (or the unzipped copy).
 
 DO THIS, IN ORDER:
 1. Read README.md, then brief.md (director's intent), then every file in skills/.
+   If \`references/references.json\` exists, treat the listed images as the approved,
+   locked faces and places — your prompts must match them, not reinvent them.
 2. Read templates/plan.schema.json — your stage outputs must validate.
 3. Write the stage files in order, each before moving on:
 ${STAGE_FILES.filter((s) => s.required).map((s) => `   - ${s.file} — ${s.summary}`).join('\n')}
    Optional: ${optionalStages}.
-4. Write stages/s7-prompts.json — for EVERY shot in s7: imagePrompt (frozen key frame with
-   identity/wardrobe/lighting locks) and videoPrompt (temporal beats + audio; MiniMax H3
-   prompting style). Key each entry by sceneId + orderInScene (1-based).
+4. Write stages/s7-prompts.json — for EVERY shot in s7, keyed by sceneId + orderInScene
+   (1-based). Minute detail is mandatory; a stranger must be able to shoot the shot from
+   your text alone:
+   - imagePrompt: one frozen instant (no motion verbs). Shot size + camera height/angle +
+     subject placement; identity locks down to hair strands, fabric, wear/condition,
+     signature props/jewelry, visible handedness; environment anchors (geometry, key
+     furniture, foreground/midground/background, geography side, eyeline direction);
+     lighting (source direction, hardness, Kelvin color temperature, practicals, time of
+     day/weather); 2-3 named palette colors; texture/optics (grain, lens feel, depth of
+     field) with "natural skin texture, no beauty retouching"; continuity matches to the
+     previous shot; exclusions (no text, no watermark, no extra people).
+   - videoPrompt: MiniMax H3 six sections (subject_definitions, summary, retention_analysis,
+     detailed_description, overall_soundscape, non_diegetic_music). Timed beats with second
+     ranges inside the duration ("From 0s to 3s ..."); acting as baseline -> trigger ->
+     restrained visible cue -> settled state with named micro-behaviors (blink, swallow,
+     breath, a hand that stops); exactly one main camera move (type + amplitude + speed +
+     why) or an explicit locked-off statement; specific sound (room tone, per-action foley,
+     dialogue verbatim in <d>[Language] ...</d> with (SN) ids); identity/wardrobe/light
+     locks repeated; incoming state from the previous shot and outgoing state to the next.
 5. Write stages/references.json (recommended, optional) — environments (every distinct room,
    set or exterior location with visual description + master imagePrompt) and props (hero
    props with description + prompt + propStatePrompt). Characters in s3-characters.json and
    scene locations in s5-scenes.json import automatically; this file gives richer prompts.
    Never include generated image or video files — the studio generates all media itself.
-6. Re-check: every id referenced across files exists; every beat is playable; every camera
+6. Run the Director's Review and write stages/s7b-review.json: re-read the whole package as
+   a hostile critic who never saw the prompt. Verify acting is observable human behavior —
+   baseline → trigger → restrained visible cue → settled state; no stacked emotion
+   adjectives; no plastic skin (every image/video prompt must state natural skin texture and
+   no beauty retouching); mood, palette and light direction are coherent per scene; every
+   camera move has a dramatic reason; story logic and agency hold; dialogue is subtext-first
+   and speakable aloud. Audit every prompt for minute detail: image prompts must carry shot
+   size, angle, placement, identity/wardrobe locks, environment anchors, lighting direction
+   with Kelvin temperature, named palette, texture/no-retouch clause and exclusions; video
+   prompts must carry timed second-ranged beats, named micro-behaviors, one motivated camera
+   move or an explicit locked-off statement, specific sound, and incoming/outgoing
+   continuity state. Emit dialogue.replacedLines (full new text, agent line ids) and
+   promptPatches (full replacement prompts, shotKey "sc-<scene>/<order>") for anything weak.
+   Rewrite — do not just annotate.
+7. Re-check: every id referenced across files exists; every beat is playable; every camera
    move has a whyMove; every emotional note is observable behavior, not an adjective;
-   every scene's dialogue lines carry subtext + delivery.
-7. Write stages/NOTES.md with every directorial decision you made that the brief did not
+   every scene's dialogue lines carry subtext + delivery; every shot in s7 has both prompts.
+8. Write stages/NOTES.md with every directorial decision you made that the brief did not
    dictate.
 
 RETURN: the same folder re-zipped (or the folder itself), with stages/ filled.

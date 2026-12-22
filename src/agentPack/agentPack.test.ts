@@ -69,16 +69,32 @@ test('agent kit documents every stage file and builds prompt/readme for the titl
   assert.ok(schemaDoc.stages['stages/s1-contract.json'].schema);
   assert.ok(schemaDoc.stages['stages/s7-shots.json'].schema);
   assert.equal(schemaDoc.stages['stages/s7-shots.json'].required, true);
+  assert.ok(schemaDoc.stages['stages/s7b-review.json'].schema);
+  assert.equal(schemaDoc.stages['stages/s7b-review.json'].required, true);
   assert.ok(schemaDoc.promptsFile.schema);
 
   const readme = buildReadme({ title: 'Neon Tide', moodboardImageCount: 3, hasPlan: false });
   assert.match(readme, /Neon Tide/);
   assert.match(readme, /3 image/);
   assert.match(readme, /stages\/s7-prompts\.json/);
+  assert.match(readme, /stages\/s7b-review\.json/);
+  assert.match(readme, /references\//);
+  assert.match(readme, /MINUTE\s+production detail/);
 
   const prompt = buildAgentPrompt({ title: 'Neon Tide', moodboardImageCount: 0, hasPlan: true });
   assert.match(prompt, /MISSION/);
   assert.match(prompt, /s7-prompts\.json/);
+  assert.match(prompt, /s7b-review\.json/);
+  assert.match(prompt, /Director's Review/);
+  assert.match(prompt, /Kelvin/);
+  assert.match(prompt, /micro-behaviors/);
+
+  const imageDesc = schemaDoc.promptsFile.schema.properties.prompts.items.properties.imagePrompt.description;
+  const videoDesc = schemaDoc.promptsFile.schema.properties.prompts.items.properties.videoPrompt.description;
+  assert.match(imageDesc, /Kelvin/);
+  assert.match(imageDesc, /natural skin texture/);
+  assert.match(videoDesc, /timed beats|Timed beats/i);
+  assert.match(videoDesc, /non_diegetic_music/);
 });
 
 test('zip entry text strips a UTF-8 BOM (agent-written files)', async () => {
@@ -421,4 +437,277 @@ test('agent pack import returns characters, environments, props, parentheticals 
   assert.equal(res.stats?.characters, 1);
   assert.ok((res.stats?.environments ?? 0) >= 2);
   assert.equal(res.stats?.props, 1);
+});
+
+test("s7b-review applies dialogue rewrites and prompt patches and stores the verdict", async () => {
+  const teA = new TextEncoder();
+  const j = (v: unknown) => teA.encode(JSON.stringify(v));
+  const s7b = {
+    verdict: 'revise',
+    globalNotes: ['Tightened sc-1 acting to observable behavior.'],
+    acting: {
+      plasticSkinRisk: 'medium',
+      artificialActingFindings: [
+        { shotKey: 'sc-1/1', issue: 'Blank stare held too long.', rewrite: 'She blinks twice, gaze drops to the logbook, then returns.' },
+      ],
+      skinTextureDirective: 'Added natural skin texture / no-retouching clauses to all image prompts.',
+    },
+    mood: { paletteLightCoherence: 'pass', findings: [] },
+    cinematic: { unmotivatedCameraFindings: [], coverageNotes: ['A reaction insert after the sc-1 turn would help.'] },
+    story: { logicHoles: [], agencyChecks: 'pass' },
+    dialogue: {
+      replacedLines: [{ lineId: 'sc1-line-1', before: 'Mark the time.', after: 'Mark it now.', why: 'Sharper urgency, same idiolect.' }],
+      aloudRhythm: 'pass',
+    },
+    promptPatches: {
+      imagePromptPatches: [],
+      videoPromptPatches: [{ shotKey: 'sc-1/1', replace: 'REPLACED VIDEO PROMPT' }],
+    },
+  };
+  const bytes = createZip([
+    { path: 'stages/s2-story.json', data: j({ storyCard, sequences: [
+      { clientKey: 'seq-1', label: 'Only', dramaticQuestion: 'Q?', weight: 1 },
+    ], initialFacts: [], setupPayoffs: [] }) },
+    { path: 'stages/s5-scenes.json', data: j({ scenes: [makeScene('INT. ROOM - DAY', true)] }) },
+    { path: 'stages/s7-shots.json', data: j({ shots: [{ ...makeShot('sc-1', []), dialogueRole: 'speaker-coverage', linkedLineIds: ['sc1-line-1'] }] }) },
+    { path: 'stages/s7-prompts.json', data: j({ prompts: [
+      { sceneId: 'sc-1', orderInScene: 1, imagePrompt: 'FROZEN FRAME PROMPT', videoPrompt: 'MOTION PROMPT' },
+    ] }) },
+    { path: 'stages/s7b-review.json', data: j(s7b) },
+  ]);
+  const res = await applyAgentPackBytes({ bytes, storyBible: {} as never, references: [], existingPlan: undefined });
+  assert.equal(res.ok, true, res.error);
+  assert.ok(res.stagesApplied.includes('s7b-review'));
+
+  const line = res.plan?.scenes[0].dialogueLines[0];
+  assert.equal(line?.surfaceText, 'Mark it now.');
+  // Shot-level spokenLines snapshots stay in sync with the rewritten line.
+  assert.equal(res.plan?.shots[0].spokenLines[0]?.surfaceText, 'Mark it now.');
+
+  const shot = res.plan?.shots[0];
+  assert.equal(shot?.lastCompiledPrompt, 'REPLACED VIDEO PROMPT');
+  assert.equal(shot?.lastCompiledImagePrompt, 'FROZEN FRAME PROMPT');
+
+  assert.equal(res.plan?.directorReview?.verdict, 'revise');
+  assert.equal(res.plan?.directorReview?.appliedDialogueRewrites, 1);
+  assert.equal(res.plan?.directorReview?.appliedPromptPatches, 1);
+  const finding = res.plan?.directorReview?.findings?.find((f) => f.category === 'acting');
+  assert.ok(finding && /Blank stare/.test(finding.issue) && /blinks twice/.test(finding.fix ?? ''));
+  assert.ok(res.warnings.some((w) => w.includes("Director's Review verdict: revise")));
+  assert.ok(res.warnings.some((w) => w.includes('[acting]') && w.includes('Blank stare')));
+});
+
+test('import warns when shots have no compiled generation prompt (coverage check)', async () => {
+  const teB = new TextEncoder();
+  const j = (v: unknown) => teB.encode(JSON.stringify(v));
+  const bytes = createZip([
+    { path: 'stages/s2-story.json', data: j({ storyCard, sequences: [
+      { clientKey: 'seq-1', label: 'Only', dramaticQuestion: 'Q?', weight: 1 },
+    ], initialFacts: [], setupPayoffs: [] }) },
+    { path: 'stages/s5-scenes.json', data: j({ scenes: [makeScene('INT. ROOM - DAY', true)] }) },
+    { path: 'stages/s7-shots.json', data: j({ shots: [makeShot('sc-1', [])] }) },
+  ]);
+  const res = await applyAgentPackBytes({ bytes, storyBible: {} as never, references: [], existingPlan: undefined });
+  assert.equal(res.ok, true, res.error);
+  assert.ok(res.warnings.some((w) => w.includes('No compiled generation prompt for 1 shot')));
+});
+
+test('import lints non-H3 video prompts on shots pinned to an H3 backend', async () => {
+  const teC = new TextEncoder();
+  const j = (v: unknown) => teC.encode(JSON.stringify(v));
+  const bytes = createZip([
+    { path: 'stages/s2-story.json', data: j({ storyCard, sequences: [
+      { clientKey: 'seq-1', label: 'Only', dramaticQuestion: 'Q?', weight: 1 },
+    ], initialFacts: [], setupPayoffs: [] }) },
+    { path: 'stages/s5-scenes.json', data: j({ scenes: [makeScene('INT. ROOM - DAY', true)] }) },
+    { path: 'stages/s7-shots.json', data: j({ shots: [makeShot('sc-1', [])] }) },
+    { path: 'stages/s7-prompts.json', data: j({ prompts: [
+      { sceneId: 'sc-1', orderInScene: 1, imagePrompt: 'FROZEN FRAME PROMPT', videoPrompt: 'MOTION PROMPT', preferredVideoModel: 'minimax-h3-ref2va' },
+    ] }) },
+  ]);
+  const res = await applyAgentPackBytes({ bytes, storyBible: {} as never, references: [], existingPlan: undefined });
+  assert.equal(res.ok, true, res.error);
+  assert.ok(res.warnings.some((w) => w.includes('H3 prompt lint') && w.includes('H3_MISSING_SECTION')));
+});
+
+test('round-trip: moodboard items and reference images carried in the package are imported', async () => {
+  const teD = new TextEncoder();
+  const j = (v: unknown) => teD.encode(JSON.stringify(v));
+  const pngBytes = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+  const bytes = createZip([
+    { path: 'stages/s2-story.json', data: j({ storyCard, sequences: [
+      { clientKey: 'seq-1', label: 'Only', dramaticQuestion: 'Q?', weight: 1 },
+    ], initialFacts: [], setupPayoffs: [] }) },
+    { path: 'stages/s5-scenes.json', data: j({ scenes: [makeScene('INT. LIGHTHOUSE LANTERN ROOM - DUSK', false)] }) },
+    { path: 'stages/s7-shots.json', data: j({ shots: [makeShot('sc-1', [])] }) },
+    { path: 'moodboard/moodboard.json', data: j({ items: [
+      { categoryId: 'lighting', label: 'Dusk ref', kind: 'image', imageFile: 'moodboard/lighting/01.png' },
+    ] }) },
+    { path: 'moodboard/lighting/01.png', data: pngBytes },
+    { path: 'references/references.json', data: j({ references: [
+      { name: 'Lighthouse Lantern Room', type: 'environment', imageFile: 'references/environment/01-room.png' },
+    ] }) },
+    { path: 'references/environment/01-room.png', data: pngBytes },
+  ]);
+  const res = await applyAgentPackBytes({ bytes, storyBible: {} as never, references: [], existingPlan: undefined });
+  assert.equal(res.ok, true, res.error);
+
+  const env = res.referencesNext?.find((r) => r.type === 'environment' && r.name === 'Lighthouse Lantern Room');
+  assert.ok(env?.imageUrl?.startsWith('data:image/png;base64,'), 'environment reference image attached from package');
+
+  const imported = res.moodboardNext?.items.filter((item) => item.id.startsWith('mood-import-'));
+  assert.equal(imported?.length, 1);
+  assert.equal(imported?.[0].categoryId, 'lighting');
+  assert.ok(imported?.[0].url?.startsWith('data:image/png;base64,'));
+  assert.ok(res.warnings.some((w) => w.includes('moodboard item(s)')));
+});
+
+test('import flags image prompts that put people on camera without a skin-texture clause', async () => {
+  const teE = new TextEncoder();
+  const j = (v: unknown) => teE.encode(JSON.stringify(v));
+  const bytes = createZip([
+    { path: 'stages/s2-story.json', data: j({ storyCard, sequences: [
+      { clientKey: 'seq-1', label: 'Only', dramaticQuestion: 'Q?', weight: 1 },
+    ], initialFacts: [], setupPayoffs: [] }) },
+    { path: 'stages/s5-scenes.json', data: j({ scenes: [makeScene('INT. ROOM - DAY', true)] }) },
+    { path: 'stages/s7-shots.json', data: j({ shots: [makeShot('sc-1', [])] }) },
+    { path: 'stages/s7-prompts.json', data: j({ prompts: [
+      { sceneId: 'sc-1', orderInScene: 1, imagePrompt: 'A polished woman smiles in a bright studio.', videoPrompt: 'MOTION PROMPT' },
+    ] }) },
+  ]);
+  const res = await applyAgentPackBytes({ bytes, storyBible: {} as never, references: [], existingPlan: undefined });
+  assert.equal(res.ok, true, res.error);
+  assert.ok(res.warnings.some((w) => w.includes('skin-texture clause')));
+});
+
+test('s7-only pack resolves sc-N scene refs positionally against the existing plan', async () => {
+  const teF = new TextEncoder();
+  const j = (v: unknown) => teF.encode(JSON.stringify(v));
+  const baseBytes = createZip([
+    { path: 'stages/s2-story.json', data: j({ storyCard, sequences: [
+      { clientKey: 'seq-1', label: 'Only', dramaticQuestion: 'Q?', weight: 1 },
+    ], initialFacts: [], setupPayoffs: [] }) },
+    { path: 'stages/s5-scenes.json', data: j({ scenes: [makeScene('INT. ROOM - DAY', true)] }) },
+    { path: 'stages/s7-shots.json', data: j({ shots: [makeShot('sc-1', [])] }) },
+  ]);
+  const first = await applyAgentPackBytes({ bytes: baseBytes, storyBible: {} as never, references: [], existingPlan: undefined });
+  assert.equal(first.ok, true, first.error);
+
+  // Re-import shots only (no s5 in the pack) — sc-1 must resolve against the existing plan.
+  const shotsOnlyBytes = createZip([
+    { path: 'stages/s7-shots.json', data: j({ shots: [makeShot('sc-1', [])] }) },
+  ]);
+  const second = await applyAgentPackBytes({ bytes: shotsOnlyBytes, storyBible: {} as never, references: [], existingPlan: first.plan });
+  assert.equal(second.ok, true, second.error);
+  assert.equal(second.plan?.shots[0]?.sceneId, first.plan?.scenes[0]?.id);
+  assert.ok(second.warnings.some((w) => w.includes('positionally')));
+});
+
+test('shard pack applies only the sequences listed in CHANGES.json (incremental import)', async () => {
+  const { splitPlanToShards, sequenceShardData } = await import('../planning/shards');
+  const teG = new TextEncoder();
+  const j = (v: unknown) => teG.encode(JSON.stringify(v));
+  const baseBytes = createZip([
+    { path: 'stages/s2-story.json', data: j({ storyCard, sequences: [
+      { clientKey: 'seq-1', label: 'A', dramaticQuestion: 'Q1?', weight: 0.5 },
+      { clientKey: 'seq-2', label: 'B', dramaticQuestion: 'Q2?', weight: 0.5 },
+    ], initialFacts: [], setupPayoffs: [] }) },
+    { path: 'stages/s4-beats.json', data: j({ beats: [
+      makeBeat('seq1-beat-1', 'One'), makeBeat('seq2-beat-1', 'Two'),
+    ] }) },
+    { path: 'stages/s5-scenes.json', data: j({ scenes: [makeScene('INT. A - DAY', true), makeScene('EXT. B - NIGHT', false)] }) },
+    { path: 'stages/s7-shots.json', data: j({ shots: [
+      makeShot('sc-1', ['seq1-beat-1']), makeShot('sc-2', ['seq2-beat-1']),
+    ] }) },
+  ]);
+  const first = await applyAgentPackBytes({ bytes: baseBytes, storyBible: {} as never, references: [], existingPlan: undefined });
+  assert.equal(first.ok, true, first.error);
+  assert.equal(first.plan?.sequences.length, 2);
+
+  // Agent returns a shard pack touching only seq-1 (label change).
+  const shardData = sequenceShardData(first.plan!, 'seq-1');
+  const modified = { ...shardData, sequence: { ...shardData.sequence, label: 'A (revised)' } };
+  const res = await applyAgentPackBytes({
+    bytes: createZip([
+      { path: 'plan-shards/seq-1.json', data: j(modified) },
+      { path: 'CHANGES.json', data: j({ sequences: [{ sequenceId: 'seq-1', hash: 'anything' }] }) },
+    ]),
+    storyBible: {} as never,
+    references: [],
+    existingPlan: first.plan,
+  });
+  assert.equal(res.ok, true, res.error);
+  assert.ok(res.stagesApplied.includes('s5-scenes (seq-1)'));
+  assert.ok(!res.stagesApplied.some((label) => label.includes('seq-2')));
+  assert.ok(res.warnings.some((w) => w.includes('CHANGES.json')));
+  assert.equal(res.plan?.sequences.find((s) => s.id === 'seq-1')?.label, 'A (revised)');
+});
+
+test('shard pack skips sequences whose content hash is unchanged', async () => {
+  const { sequenceShardData } = await import('../planning/shards');
+  const teH = new TextEncoder();
+  const j = (v: unknown) => teH.encode(JSON.stringify(v));
+  const baseBytes = createZip([
+    { path: 'stages/s2-story.json', data: j({ storyCard, sequences: [
+      { clientKey: 'seq-1', label: 'Only', dramaticQuestion: 'Q?', weight: 1 },
+    ], initialFacts: [], setupPayoffs: [] }) },
+    { path: 'stages/s5-scenes.json', data: j({ scenes: [makeScene('INT. A - DAY', true)] }) },
+    { path: 'stages/s7-shots.json', data: j({ shots: [makeShot('sc-1', [])] }) },
+  ]);
+  const first = await applyAgentPackBytes({ bytes: baseBytes, storyBible: {} as never, references: [], existingPlan: undefined });
+  assert.equal(first.ok, true, first.error);
+
+  const res = await applyAgentPackBytes({
+    bytes: createZip([
+      { path: 'plan-shards/seq-1.json', data: j(sequenceShardData(first.plan!, 'seq-1')) },
+    ]),
+    storyBible: {} as never,
+    references: [],
+    existingPlan: first.plan,
+  });
+  assert.equal(res.ok, true, res.error);
+  assert.ok(!res.stagesApplied.some((label) => label.includes('(seq-')), 'unchanged shard must be skipped');
+});
+
+test('positional sc-N ids are rejected in plans with more than 50 scenes', async () => {
+  const { applyPlanTransaction } = await import('../planning/store');
+  const teI = new TextEncoder();
+  const j = (v: unknown) => teI.encode(JSON.stringify(v));
+  const baseBytes = createZip([
+    { path: 'stages/s2-story.json', data: j({ storyCard, sequences: [
+      { clientKey: 'seq-1', label: 'Only', dramaticQuestion: 'Q?', weight: 1 },
+    ], initialFacts: [], setupPayoffs: [] }) },
+    { path: 'stages/s5-scenes.json', data: j({ scenes: [makeScene('INT. A - DAY', true)] }) },
+    { path: 'stages/s7-shots.json', data: j({ shots: [makeShot('sc-1', [])] }) },
+  ]);
+  const first = await applyAgentPackBytes({ bytes: baseBytes, storyBible: {} as never, references: [], existingPlan: undefined });
+  assert.equal(first.ok, true, first.error);
+
+  const bigPlan = applyPlanTransaction(
+    first.plan!,
+    (draft) => {
+      for (let i = 0; i < 51; i += 1) {
+        draft.scenes.push({
+          id: `scene-extra-${i}`, sequenceId: 'seq-1', orderKey: `x-${i}`,
+          slugline: `INT. X${i} - DAY`, locationName: 'X', storyDay: 1,
+          sceneOwnerRefId: '', presentCharacterIds: [], characterObjectiveById: {},
+          valueAtStake: 'v', entryCharge: 'neutral', exitCharge: '-', sceneGoal: 'g',
+          obstacle: 'o', surfaceTopic: 't', realTopic: 'r', dialogueSceneType: 'confession',
+          blocks: [], dialogueLines: [],
+        } as never);
+      }
+    },
+    { actor: 'test', nowIso: new Date().toISOString(), nodeIdsTouched: ['scenes'] },
+  );
+
+  const res = await applyAgentPackBytes({
+    bytes: createZip([
+      { path: 'stages/s7-shots.json', data: j({ shots: [makeShot('sc-1', [])] }) },
+    ]),
+    storyBible: {} as never,
+    references: [],
+    existingPlan: bigPlan,
+  });
+  assert.equal(res.ok, false);
+  assert.match(res.error ?? '', /positional scene ids/);
 });

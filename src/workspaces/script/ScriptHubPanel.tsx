@@ -17,7 +17,11 @@ export interface ScriptHubPanelProps {
   references: ReferenceItem[];
   onChangeMoviePlan: (
     next: MoviePlan | undefined,
-    importExtras?: { referencesNext?: ReferenceItem[]; storyBiblePatch?: Partial<StoryBible> },
+    importExtras?: {
+      referencesNext?: ReferenceItem[];
+      storyBiblePatch?: Partial<StoryBible>;
+      moodboardNext?: import('../../data/moodboardTypes').CategorizedMoodboard;
+    },
   ) => void;
   onSyncStoryBiblePatch?: (patch: Partial<StoryBible>) => void;
   onNotify?: (message: string) => void;
@@ -72,7 +76,7 @@ export const ScriptHubPanel: React.FC<ScriptHubPanelProps> = ({
         ? await importAgentPack({ storyBible, references, existingPlan: plan })
         : await importAgentPackFromFolder({ storyBible, references, existingPlan: plan });
       if (res.ok && res.plan) {
-        onChangeMoviePlan(res.plan, { referencesNext: res.referencesNext, storyBiblePatch: res.storyBiblePatch });
+        onChangeMoviePlan(res.plan, { referencesNext: res.referencesNext, storyBiblePatch: res.storyBiblePatch, moodboardNext: res.moodboardNext });
         const stats = res.stats;
         const referenceSummary = stats?.characters !== undefined
           ? `, ${stats.characters} character(s), ${stats.environments ?? 0} environment(s)${stats.props ? `, ${stats.props} prop(s)` : ''}`

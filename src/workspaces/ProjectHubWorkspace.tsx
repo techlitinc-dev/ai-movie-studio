@@ -95,6 +95,7 @@ import ReadinessBadges from '../components/concept/ReadinessBadges';
 import EnvironmentTimeWeatherMatrix from '../components/concept/EnvironmentTimeWeatherMatrix';
 import { buildExpressionVariantPrompt, compileCharacterPrompt, compileEnvironmentPrompt, ENVIRONMENT_TIME_WEATHER_PRESETS, resolveExpressionTargets } from '../components/concept/promptCompilers';
 import { isStructuredShotPrompt, type ShotVideoPromptRequest } from '../utils/shotVideoPrompt';
+import { isH3OfficialPrompt } from '../prompt-profiles/h3FormatDetect';
 import { buildCharacterSheetPrompt, buildClaySculptPrompt, buildClaySheetPrompt, buildCreatureCombinePrompt, buildCreatureFacePrompt, buildMaterialSwatchPrompt, isCreatureReference } from '../utils/characterSheet';
 import { pickImageModel, pickVideoModel } from '../utils/modelAutoSelect';
 import { generateWorldFromImageUrl, generateWorldFromImageViews, generateWorldFromText, getWorldAssetUrls, hasWorldLabsApiKey, MarbleModel } from '../services/worldLabsService';
@@ -13317,15 +13318,18 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             // Block-structured prompts (acting task, final frame) go out as written: no appended
             // clauses, no per-model reshuffling, and no write-back that would stack additions.
             const structuredPrompt = !burstPrompt && isStructuredShotPrompt(motionPrompt);
-            if (movementPreset?.prompt && !structuredPrompt) {
+            // Official MiniMax H3 prompts (imported from agent packages or profile-compiled)
+            // must also go out byte-identical — appending clauses corrupts the section format.
+            const h3OfficialPrompt = !burstPrompt && isH3OfficialPrompt(motionPrompt);
+            if (movementPreset?.prompt && !structuredPrompt && !h3OfficialPrompt) {
                 motionPrompt = applyCameraMovementToPrompt(motionPrompt, movementPreset.prompt);
             }
-            if (shot.endFrameUrl) {
+            if (shot.endFrameUrl && !h3OfficialPrompt) {
                 motionPrompt = structuredPrompt
                     ? `${motionPrompt}\nThe end frame reference image is the final frame; match its composition.`
                     : `${motionPrompt}. End frame reference provided; match the final frame composition.`;
             }
-            if (!structuredPrompt) {
+            if (!structuredPrompt && !h3OfficialPrompt) {
                 motionPrompt = applyPersonaToPrompt(motionPrompt, shot);
                 motionPrompt = applyFilmingAspectRatioToPrompt(motionPrompt, shot);
             }
@@ -13358,11 +13362,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 ...filmingContextImageSuggestions.map((ref) => ref.name).filter(Boolean),
                 ...filmingContextVideoSuggestions.map((ref) => ref.name).filter(Boolean),
             ])).slice(0, 4);
-            if (filmingContinuityAnchors.length > 0 && !structuredPrompt) {
+            if (filmingContinuityAnchors.length > 0 && !structuredPrompt && !h3OfficialPrompt) {
                 motionPrompt = `${motionPrompt}. Continuity anchors: preserve ${filmingContinuityAnchors.join(', ')} across the shot.`;
             }
             // Kling wants short action + separate camera sentences, Veo cinematography-first with audio, Seedance numbered shots…
-            if (!structuredPrompt) motionPrompt = adaptPromptForModel(videoModel, motionPrompt, {
+            // (adaptPromptForModel already passes official H3 prompts through byte-identical.)
+            if (!structuredPrompt && !h3OfficialPrompt) motionPrompt = adaptPromptForModel(videoModel, motionPrompt, {
                 kind: 'video',
                 aspectRatio: resolveFilmingDeliveryAspectRatio() || resolveShotEffectiveAspectRatio(shot),
                 hasReferences: Boolean(referenceImageUrl),
@@ -13588,6 +13593,29 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     });
                 }
                 if (activeVideoModel === 'minimax-h3-reference-fal') {
+                    // Official H3 prompts (imported from agent packages or profile-compiled)
+                    // go to the model byte-identical: no legacy footer, server-side expansion
+                    // disabled so <d> dialogue and section order survive untouched.
+                    if (isH3OfficialPrompt(candidateMotionPrompt)) {
+                        // Verify dialogue verbatim before queueing: a user-edited prompt that
+                        // dropped or paraphrased a <d> line fails here instead of on a paid render.
+                        const spoken = (shot.spokenLines ?? []).filter((l) => (l.surfaceText ?? '').trim());
+                        return generateVideoWithFalMinimaxH3Reference(candidateMotionPrompt, {
+                            images: seedanceOmniImagePayloads.slice(0, 9),
+                            duration: normalizedDurationSeconds,
+                            aspectRatio: (shot.burstFrame?.aspectRatio as FalMinimaxH3AspectRatio | undefined) || 'adaptive',
+                            resolution: '768P',
+                            promptExpansion: 'disabled',
+                            expectedDialogue: spoken.map((l) => l.surfaceText),
+                            speakerKeys: spoken.map((l) => l.speakerRefId || l.speakerLabel),
+                            vocalEventKinds: spoken.map((l) =>
+                                l.presentationInShot === 'voiceover-over-action'
+                                    ? ('vo' as const)
+                                    : l.presentationInShot === 'speaker-O.S.-reaction-shot'
+                                        ? ('os' as const)
+                                        : ('on-camera' as const)),
+                        });
+                    }
                     // H3 names references "Image 1", "Image 2" … in the order they are sent.
                     const imageNames = [
                         ...(referenceImageUrl ? ['start frame (pose, framing, moment)'] : []),
@@ -15608,6 +15636,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                             setStoryBible((prev) => ({
                                                 ...prev,
                                                 ...proj.storyBiblePatch,
+                                                ...(importExtras?.moodboardNext ? { categorizedMoodboard: importExtras.moodboardNext } : {}),
                                                 moviePlan: nextPlan,
                                                 storySpineEnabled: true,
                                             }));

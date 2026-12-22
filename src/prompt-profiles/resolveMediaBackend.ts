@@ -48,6 +48,15 @@ export const resolveMediaBackend = (
       supportsNegativePrompt: false,
     };
   }
+  // Loose alias used by exported agent packs ("minimax-h3-ref2va").
+  if (id.includes('minimax-h3') && (id.includes('ref2va') || id.includes('reference'))) {
+    return {
+      backendKey: 'h3-ref2va-fal',
+      helper: 'generateVideoWithFalMinimaxH3Reference',
+      maxRefs: 9,
+      supportsNegativePrompt: false,
+    };
+  }
   if (id === 'minimax-h3-fal' || id.includes('minimax/h3/text-to-video') || id.includes('minimax/h3/image-to-video')) {
     return {
       backendKey: 'h3-base-fal',

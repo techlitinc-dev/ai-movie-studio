@@ -5,6 +5,7 @@
 import type { ReferenceItem, StoryBible } from '../types';
 import type { MoviePlan } from '../planning/types';
 import { AGENT_SKILLS } from '../skills';
+import { splitPlanToShards } from '../planning/shards';
 import { createZip, type ZipEntryInput } from './zip';
 import { AGENT_PACK_VERSION, buildAgentPrompt, buildPlanSchemaDoc, buildReadme } from './agentKit';
 
@@ -195,6 +196,33 @@ export const exportAgentPack = async (input: {
     }, null, 2),
   });
 
+  // Approved character/environment reference images so the agent can compare its prompts
+  // against the faces and places the director already approved.
+  const referenceImages = references.filter(
+    (r) => (r.type === 'character' || r.type === 'environment') && r.imageUrl,
+  );
+  const referenceManifest: Array<Record<string, string>> = [];
+  for (const ref of referenceImages) {
+    const resolved = ref.imageUrl ? await resolveImageBytes(ref.imageUrl) : null;
+    if (!resolved) {
+      imageFailures += 1;
+      continue;
+    }
+    const fileName = `references/${safeFilePart(ref.type)}/${String(referenceManifest.length + 1).padStart(2, '0')}-${safeFilePart(ref.name)}.${resolved.ext}`;
+    entries.push({ path: fileName, data: resolved.bytes });
+    imageCount += 1;
+    referenceManifest.push({
+      name: ref.name,
+      type: ref.type,
+      description: (ref.description || '').replace(/\n+/g, ' ').slice(0, 500),
+      imageFile: fileName,
+    });
+  }
+  entries.push({
+    path: 'references/references.json',
+    data: JSON.stringify({ references: referenceManifest }, null, 2),
+  });
+
   // Skills.
   for (const skill of AGENT_SKILLS) {
     entries.push({ path: `skills/${skill.folder}/SKILL.md`, data: skill.raw });
@@ -217,7 +245,20 @@ export const exportAgentPack = async (input: {
     }, null, 2),
   });
   if (plan) {
-    entries.push({ path: 'plan.json', data: JSON.stringify(plan, null, 2) });
+    // Large-film layout: manifest + per-sequence shards the agent edits and returns;
+    // CHANGES.json tells the studio which sequences to re-import.
+    const { manifest, shards } = splitPlanToShards(plan);
+    entries.push({ path: 'plan.json', data: JSON.stringify(manifest, null, 2) });
+    for (const shard of shards) {
+      entries.push({ path: shard.file, data: shard.json });
+    }
+    entries.push({
+      path: 'CHANGES.json',
+      data: JSON.stringify({
+        note: 'List only the sequences you actually modified, with the new content hash from the studio export, to make the import incremental.',
+        sequences: shards.map(({ sequenceId, hash }) => ({ sequenceId, hash })),
+      }, null, 2),
+    });
   }
 
   const zipBytes = createZip(entries);

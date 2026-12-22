@@ -139,9 +139,11 @@ const MoodboardWorkspace: React.FC<MoodboardWorkspaceProps> = ({ storyBible, set
     const updateBoard = useCallback((updater: (prev: CategorizedMoodboard) => CategorizedMoodboard) => {
         setStoryBible((prev) => ({
             ...prev,
-            categorizedMoodboard: updater(prev.categorizedMoodboard || createDefaultCategorizedMoodboard()),
+            // Fall back to the derived board (which already migrated legacy storyBible.moodboard
+            // items) so the first write-back does not wipe images that were only visible via the memo.
+            categorizedMoodboard: updater(prev.categorizedMoodboard || board),
         }));
-    }, [setStoryBible]);
+    }, [setStoryBible, board]);
 
     useEffect(() => {
         if (board.categories.some((cat) => cat.id === selectedCategoryId)) return;
